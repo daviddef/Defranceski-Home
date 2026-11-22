@@ -337,6 +337,9 @@ footer a { color: var(--ink-2); }
   .fam .go { grid-row: 1; grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* AdSense Auto ads reserves a box and marks it "unfilled" when no advertiser fills it (common on a new site); unfilled it shows as a plain white block
+   in the middle of the dark page (a 375px gap under the stats on a phone). Google documents hiding an unfilled unit; a filled one is untouched. */
+ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 </style>
 <script data-goatcounter="https://defranceskihome.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
