@@ -5,7 +5,7 @@
  * exactly as before without a map. Everything on the map is drawn from DOM nodes with textContent, never innerHTML, because place
  * names come from the link a visitor was sent. The map only DISPLAYS what the timeline already decided; it never decides an hour. */
 import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js";
-import { gcArc, reachFrom } from "./geo.js";
+import { gcArc, coverBox } from "./geo.js";
 import { icon } from "./icons.js";
 
 const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
@@ -118,12 +118,15 @@ export function createMap(host, { onPick } = {}) {
     if (!points.length) { map.setView([25, 15], 2, { animate: false }); return; }
     const me = points[0], wide = host.clientWidth > 700;
     if (points.length === 1) { map.setView([me.lat, me.lon], 4, { animate: false }); return; }
-    const r = reachFrom(me, points.slice(1)), dLon = Math.max(r.lon, 4), dLat = Math.max(r.lat, 4);
-    const box = L.latLngBounds([Math.max(-82, me.lat - dLat), me.lon - dLon], [Math.min(82, me.lat + dLat), me.lon + dLon]);
-    // Equal room on both sides keeps "me" in the true centre; the room covers the search box above and the meeting chip below, and the buttons at the side.
-    const padX = wide ? 100 : 36, padY = wide ? 110 : 130;
-    const zoom = Math.min(6, Math.max(map.getMinZoom(), map.getBoundsZoom(box, false, L.point(padX, padY))));
-    map.setView([me.lat, me.lon], zoom, { animate: false });
+    // Fit the places, not the world: the tightest box that holds them all, centred in the frame. A box that is only a few degrees
+    // across is given a little room so two neighbouring towns do not zoom to street level.
+    const c = coverBox(points), padLon = Math.max(0, (4 - c.lonSpan) / 2), padLat = Math.max(0, (4 - (c.north - c.south)) / 2);
+    const box = L.latLngBounds([Math.max(-82, c.south - padLat), c.west - padLon], [Math.min(82, c.north + padLat), c.east + padLon]);
+    // The room around it covers the search box above, the meeting chip below and the buttons at the side.
+    const padX = wide ? 110 : 40, padTop = wide ? 120 : 130, padBottom = wide ? 90 : 120;
+    const zoom = Math.min(6, Math.max(map.getMinZoom(), map.getBoundsZoom(box, false, L.point(padX * 2, padTop + padBottom))));
+    const centre = box.getCenter();
+    map.setView(map.unproject(map.project(centre, zoom).add([0, (padBottom - padTop) / 2]), zoom), zoom, { animate: false });
   }
 
   return {

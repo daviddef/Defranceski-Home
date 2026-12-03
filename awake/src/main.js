@@ -3,6 +3,9 @@ import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js";
 import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js";
 import { API_BASE, SEED_URL } from "./config.js";
 import { fetchHeadlines, ago } from "./news.js";
+import { weekPlan, weekStart } from "./week.js";
+import { parseAsk } from "./ask.js";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js";
 import { buildIcs } from "./ics.js";
 import { clockChanges } from "./watch.js";
 import { listGroups, saveGroup, deleteGroup } from "./groups.js";
@@ -35,6 +38,19 @@ function dayStart() { const { y, mo, d } = dayParts(); return zonedMidnight(anch
 const slotIndex = () => Math.max(0, Math.min(SLOTS - 1, Math.round((state.startMs - dayStart()) / STEP)));
 const fmtDay = (tz, ms) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(ms);
 const zones = () => state.places.map(p => p.timeZone);
+
+/* ---------- public holidays: loaded per country as places are added, then everything that shows a day re-renders ---------- */
+const holDocs = new Map();                                   // country code -> doc
+const ccOf = p => String((p && p.country) || "").toUpperCase();
+function ensureHolidays() {
+  let pending = 0;
+  for (const p of state.places) {
+    const c = ccOf(p);
+    if (/^[A-Z]{2}$/.test(c) && !holDocs.has(c)) { holDocs.set(c, null); pending++; loadHolidays(c).then(doc => { holDocs.set(c, doc); if (--pending === 0) renderMeet(); }); }
+  }
+}
+/** {name, level} when place i has a public holiday on the local day of `ms`, else null. */
+const holidayFor = (i, ms) => { const p = state.places[i]; return p ? holidayAt(holDocs.get(ccOf(p)), p.timeZone, ms) : null; };
 
 /* ---------- the timeline ---------- */
 function renderBoard() {
@@ -225,6 +241,16 @@ function openSheet(i) {
     s.append(icon("sunrise"), document.createTextNode(` ${sunInfo.rise}   `), icon("sunset"), document.createTextNode(` ${sunInfo.set}${sunInfo.approx ? " ≈" : ""}`)); foot.append(s); }
   else if (sunInfo) foot.append(el("span", "hsun", sunInfo.text));
   hero.append(foot);
+  {
+    const doc = holDocs.get(ccOf(p)), now = holidayFor(i, startMs);
+    if (now) { const n = el("p", "hnote"); n.append(el("b", "", LEVEL_WORDS[now.level] + ": "), document.createTextNode(now.name)); hero.append(n); }
+    const nx = nextHolidays(doc, tz, startMs + 86400000, 3);
+    if (nx.length) {
+      const n = el("p", "hnote"), day = ds => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(Date.parse(ds + "T12:00:00Z"));
+      n.append(el("b", "", "Next holidays: "), document.createTextNode(nx.map(h => `${day(h.date)} ${h.name}${h.level === "m" ? " (most regions)" : ""}`).join(" · ")));
+      hero.append(n);
+    } else if (!doc) hero.append(el("p", "hnote", "Public holidays for this country are not listed yet."));
+  }
   if (sh.own.ambiguous) hero.append(el("p", "hamb", `${sh.own.abbr} also means ${sh.own.ambiguous}: add the UTC offset when you say it.`));
 
   // Say it: one line to paste.
@@ -272,6 +298,7 @@ $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) $("shee
 
 /* ---------- the meeting: frame, per-place clocks, share link ---------- */
 function renderMeet() {
+  ensureHolidays();
   syncMap(); queueSaveLast();
   if (!state.places.length) { $("when").replaceChildren(); $("best").replaceChildren(); return; }
   const ds = dayStart(), i = slotIndex(), tz0 = anchor(), startMs = state.startMs, endMs = startMs + state.durMin * 60000;
@@ -295,6 +322,9 @@ function renderMeet() {
     const rel = idx ? relation(p.timeZone, tz0, state.places[0].name, startMs).text : "your reference clock";
     lt.querySelector(".ltx").textContent = `${zoneNames(p.timeZone, cc(p), startMs).abbr} · ${fmtDay(p.timeZone, startMs)}`;
     lt.title = `${p.name}: ${rel}`;
+    const nm = w.querySelector(".nm"); let tag = nm.querySelector(".hol"); const h = holidayFor(idx, startMs);
+    if (h) { if (!tag) { tag = el("span", "hol"); nm.append(tag); } tag.textContent = h.level === "n" ? "Holiday" : "Regional holiday"; tag.title = `${h.name}: ${LEVEL_WORDS[h.level]}`; tag.className = "hol " + h.level; }
+    else if (tag) tag.remove();
   });
 
   let msg = messageFor(state.places, startMs, endMs, state.durMin, null);
@@ -302,6 +332,7 @@ function renderMeet() {
   renderHowto(startMs);
   renderWatch(startMs);
   renderBest(ds);
+  renderWeek(ds);
   if ($("story").open) renderStory();
   $("day").value = `${dayParts().y}-${pad(dayParts().mo)}-${pad(dayParts().d)}`;
   $("dur").value = String(state.durMin);
@@ -344,9 +375,31 @@ function renderBest(ds) {
     }
     btn.append(who);
     btn.append(el("span", "verdict w" + b.worst, VERDICT[b.worst]));
+    const offs = state.places.map((p, i) => ({ p, h: holidayFor(i, b.startMs) })).filter(x => x.h && x.h.level === "n");
+    if (offs.length) btn.append(el("span", "hnote", "Public holiday: " + offs.map(x => `${x.p.name} (${x.h.name})`).join(", ")));
     btn.addEventListener("click", () => { setSlot(b.i); centerMeet(); });
     li.append(btn); out.append(li);
   });
+}
+
+/** This week: one chip a day with the best start, how kind it is to everyone, and whose weekend it lands on. Tap one to go there. */
+function renderWeek(ds) {
+  const ol = $("week"); ol.replaceChildren();
+  const tz0 = anchor(), plan = weekPlan(zones(), tz0, weekStart(tz0, state.startMs, Date.now()), state.durMin, { bands: bands(), nowMs: Date.now(), holiday: holidayFor });
+  const dayName = ms => new Intl.DateTimeFormat("en-GB", { timeZone: tz0, weekday: "short" }).format(ms), dayNum = ms => new Intl.DateTimeFormat("en-GB", { timeZone: tz0, day: "numeric", month: "short" }).format(ms);
+  for (const d of plan) {
+    const li = el("li"), btn = el("button", "wk w" + d.worst + (d.star ? " star" : "") + (d.weekend.length ? " wkend" : "")); btn.type = "button";
+    const hn = d.holidays.filter(h => h.level === "n"), hr = d.holidays.filter(h => h.level !== "n");
+    const names = [...new Set([...d.weekend, ...hn.map(h => h.i)])].map(i => state.places[i].name);
+    const why = [...d.weekend.filter(i => !hn.some(h => h.i === i)).map(i => `${state.places[i].name}: weekend`), ...hn.map(h => `${state.places[h.i].name}: ${h.name}`), ...hr.map(h => `${state.places[h.i].name}: ${h.name} (${h.level === "m" ? "most regions" : "some regions"})`)];
+    btn.disabled = d.past; btn.setAttribute("aria-pressed", String(d.dayMs === ds));
+    btn.title = `${dayName(d.dayMs)} ${dayNum(d.dayMs)}: ${clock(tz0, d.startMs)} ${state.places[0].name}. ${TIER_WORDS[d.worst][0].toUpperCase() + TIER_WORDS[d.worst].slice(1)} for the worst-placed person${names.length ? ". Day off for " + names.join(", ") : ""}${why.length ? " (" + why.join("; ") + ")" : ""}${d.past ? ". Already over" : ""}.`;
+    const top = el("span", "wd"); top.append(el("b", "", dayName(d.dayMs)), el("small", "", dayNum(d.dayMs)));
+    const mid = el("span", "wm"); mid.append(icon(moodOf(d.worst)), el("span", "wt", clock(tz0, d.startMs)));
+    btn.append(top, mid, el("span", "wx", d.star ? "★ best day" : names.length ? "day off: " + names.join(", ") : hr.length ? "holiday in parts of " + state.places[hr[0].i].name : TIER_WORDS[d.worst]));
+    btn.addEventListener("click", () => { state.live = false; syncLive(); const before = dayStart(); state.startMs = d.startMs; if (dayStart() !== before) renderBoard(); else renderMeet(); });
+    li.append(btn); ol.append(li);
+  }
 }
 
 /** The weekly-call watch: each week in the next year when a clock change moves this call for someone. */
@@ -431,7 +484,7 @@ function renderResults(res, q) {
     : "Record Atlas place search could not be reached, so this searched a built-in list of " + seed.length.toLocaleString("en-GB") + " larger places (small towns and villages are missing).");
 }
 function closeResults() { $("results").hidden = true; $("q").setAttribute("aria-expanded", "false"); }
-function choose(i) { const p = picks[i]; if (!p) return; addPlace(p); $("q").value = ""; closeResults(); $("q").focus(); }
+function choose(i) { const p = picks[i]; if (!p) return; if (p.ask) { closeResults(); $("q").value = ""; runAsk(p.ask); return; } addPlace(p); $("q").value = ""; closeResults(); $("q").focus(); }
 function markActive() {
   [...$("results").children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
   const a = $("results").children[active]; if (a) $("q").setAttribute("aria-activedescendant", a.id);
@@ -441,6 +494,8 @@ $("q").addEventListener("input", () => {
   clearTimeout(timer);
   const q = $("q").value.trim();
   if (q.length < 2) { closeResults(); setSource(""); return; }
+  const ask = parseAsk(q);
+  if (ask) { seq++; renderAsk(ask); return; }                // a plan, not a place name: show what it means and wait for Enter
   timer = setTimeout(async () => {
     const mine = ++seq, res = await findPlaces(q, { apiBase: API_BASE, seed });
     if (mine === seq && $("q").value.trim() === q) renderResults(res, q);
@@ -453,6 +508,71 @@ $("q").addEventListener("keydown", e => {
   else if (e.key === "Escape") closeResults();
 });
 $("q").addEventListener("blur", () => setTimeout(closeResults, 120));
+
+/* ---------- typing a plan: "meet with someone in Montreal at 8pm", "best time from Montreal, Brisbane, Singapore" ---------- */
+const nice = n => n.replace(/\b\p{L}/gu, c => c.toUpperCase());
+function describeAsk(a) {
+  const bits = [];
+  if (a.places.length) bits.push(a.replace ? `show ${a.places.map(nice).join(", ")}` : `add ${a.places.map(nice).join(", ")}`);
+  if (a.time) { const t = `${String(a.time.h).padStart(2, "0")}:${String(a.time.m).padStart(2, "0")}`; bits.push(`at ${t} ${a.timeFor != null && a.places[a.timeFor] ? "in " + nice(a.places[a.timeFor]) : "your first place's time"}`); }
+  else bits.push("find the best time");
+  if (a.day) bits.push(a.day.kind === "weekday" ? (a.day.next ? "next " : "on ") + ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][a.day.dow] : a.day.kind);
+  if (a.durMin) bits.push(`for ${a.durMin} min`);
+  return bits.join(" · ");
+}
+function renderAsk(a) {
+  const ul = $("results"); ul.replaceChildren(); picks = [{ ask: a }]; active = 0;
+  const li = el("li"); li.setAttribute("role", "option"); li.id = "r0"; li.setAttribute("aria-selected", "true");
+  li.append(el("span", "nm", "Plan it"), el("span", "sub", describeAsk(a) + " · press Enter"));
+  li.addEventListener("pointerdown", e => { e.preventDefault(); choose(0); });
+  ul.append(li); ul.hidden = false; $("q").setAttribute("aria-expanded", "true"); setSource("");
+}
+async function runAsk(a) {
+  setSource(a.places.length ? `Looking up ${a.places.map(nice).join(", ")}…` : "");
+  const found = await Promise.all(a.places.map(q => findPlaces(q, { apiBase: API_BASE, seed, limit: 8 })));
+  const chosen = found.map(r => r.places[0] || null), notes = [], shared = [];
+  found.forEach((r, i) => {
+    if (!r.places[0]) notes.push(`Could not find "${nice(a.places[i])}" in the Record Atlas (that does not mean it does not exist).`);
+    else {                                                   // only a real namesake (the same name in another country) is worth saying
+      const exact = r.places.filter(p => p.match === "name" || p.match === "other name");
+      if (new Set(exact.map(p => p.country)).size > 1) shared.push(`${r.places[0].name}, ${r.places[0].country}`);
+    }
+  });
+  if (shared.length) notes.push(`Several places share the name${shared.length > 1 ? "s" : ""}; I used the largest: ${shared.join("; ")}. Search it by name to pick another.`);
+  const picked = chosen.filter(Boolean), toPlace = p => ({ name: p.name, country: p.country || "", timeZone: p.timeZone, lat: p.lat ?? null, lon: p.lon ?? null });
+  const undo = { places: state.places.map(p => ({ ...p })), startMs: state.startMs, live: state.live, durMin: state.durMin };
+  const sameP = (x, y) => x.timeZone === y.timeZone && x.name === y.name && (x.country || "") === (y.country || "");
+  if (a.replace && picked.length >= 2) state.places = picked.filter((p, i) => picked.findIndex(q => sameP(q, p)) === i).map(toPlace).slice(0, MAX_PLACES);
+  else for (const p of picked) if (state.places.length < MAX_PLACES && !state.places.some(q => sameP(q, p))) state.places.push(toPlace(p));
+  if (!state.places.length) { setSource(notes.join(" ")); return; }
+  const target = a.timeFor != null && chosen[a.timeFor] ? Math.max(0, state.places.findIndex(q => sameP(q, chosen[a.timeFor]))) : 0;
+  const tz0 = state.places[0].timeZone, tzT = state.places[target].timeZone, nowMs = Date.now();
+  state.live = false; syncLive();
+  if (a.durMin) { state.durMin = a.durMin; $("dur").value = String(a.durMin); }
+  // the day: the one asked for, else the day on screen (today when it was live)
+  const baseMs = undo.live || undo.startMs == null ? nowMs : undo.startMs;
+  const dayOf = (tz, shift) => {
+    const p = partsAt(tz, baseMs); let k = shift;
+    if (a.day && a.day.kind === "tomorrow") k += 1;
+    if (a.day && a.day.kind === "weekday") { k += a.day.next ? 1 : 0; while (new Date(Date.UTC(p.y, p.mo - 1, p.d + k)).getUTCDay() !== a.day.dow) k++; }
+    const t = new Date(Date.UTC(p.y, p.mo - 1, p.d + k)); return zonedMidnight(tz, t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+  };
+  const over = ms => ms + state.durMin * 60000 <= nowMs;
+  if (a.time) {
+    let ms = dayOf(tzT, 0) + (a.time.h * 60 + a.time.m) * 60000;
+    if (!a.day && over(ms)) ms = dayOf(tzT, 1) + (a.time.h * 60 + a.time.m) * 60000;   // "at 8pm" said after 8pm means the next one
+    state.startMs = ms;
+  } else {
+    const ds = dayOf(tz0, 0), list = bestStarts(zones(), ds, state.durMin, 12, bestOpts());
+    state.startMs = (list.find(b => !over(b.startMs)) || list[0] || { startMs: ds + 18 * STEP }).startMs;
+  }
+  renderBoard();
+  const src = $("source"), undoBtn = el("button", "linkbtn", "Undo"); undoBtn.type = "button";
+  undoBtn.addEventListener("click", () => { state.places = undo.places; state.startMs = undo.startMs; state.durMin = undo.durMin; $("dur").value = String(undo.durMin); state.live = undo.live; syncLive(); setSource(""); renderBoard(); });
+  const when = `${fmtDay(tz0, state.startMs)}, ${clock(tz0, state.startMs)} ${state.places[0].name}`;
+  src.replaceChildren(document.createTextNode(`${a.time ? "Meeting set to" : "Best fit:"} ${when}. ${notes.join(" ")} `), undoBtn);
+  document.querySelector(".best") && document.querySelector(".best").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
 
 /* ---------- controls ---------- */
 /** "It is 15:00 in this zone": move the meeting so that place's clock reads that, on the date it already has there. */

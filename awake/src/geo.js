@@ -60,3 +60,16 @@ export function reachFrom(me, others) {
   }
   return { lon, lat: Math.min(lat, 80) };
 }
+
+/** The smallest box that holds every point: latitude is simply min to max; longitude is the shortest arc that covers them all, which is
+ *  the circle minus its biggest empty gap (Brisbane, Singapore, Zagreb and Montréal are covered going west from Brisbane, not by
+ *  walking east across the Pacific). `east` may pass 180 (a box over the dateline); `lonSpan` is its width in degrees. */
+export function coverBox(points) {
+  if (!points.length) return null;
+  const lons = points.map(p => ((p.lon % 360) + 540) % 360 - 180).sort((a, b) => a - b);
+  let gap = -1, at = 0;                                          // the gap that follows lons[at] (the last wraps to the first)
+  lons.forEach((l, i) => { const g = i === lons.length - 1 ? lons[0] + 360 - l : lons[i + 1] - l; if (g > gap) { gap = g; at = i; } });
+  const west = lons[(at + 1) % lons.length], east = west + (360 - gap);
+  const lats = points.map(p => p.lat);
+  return { south: Math.min(...lats), north: Math.max(...lats), west, east, lonSpan: east - west };
+}
