@@ -194,3 +194,50 @@ h2 small{font:500 13px var(--sans);color:var(--muted);margin-left:8px}
 .fimg{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:4px;box-shadow:0 0 0 1px var(--line2);background:var(--panel)}
 .fdates{color:var(--muted);font-size:12px}.ftags{font-size:11.5px;color:var(--muted)}
 .slink{font-size:13.5px}.sfoot{margin-top:10px}
+
+/* ---------- the map stage (Record Atlas look: satellite, glass panels, round buttons) ---------- */
+.stage{position:relative;margin:4px 0 14px}
+.glass{background:color-mix(in srgb,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line2);box-shadow:var(--shadow)}
+/* without a map (Leaflet did not load, or the browser is offline) the search box is just a box above the controls */
+.stage .finder{border-radius:18px;padding:8px}
+.stage .finder #q{box-shadow:none;border-color:transparent;background:transparent;padding:12px 14px;font-size:clamp(17px,2.6vw,22px)}
+.stage .finder #q:focus-visible{outline-offset:0;border-radius:12px}
+.stage .finder .fine{margin:2px 8px 4px;min-height:0}
+.stage .finder .fine:empty{display:none}
+.stage.hasmap .map{display:block;height:clamp(340px,60vh,580px);border-radius:24px;background:#16222b;box-shadow:var(--shadow);border:1px solid var(--line2);overflow:hidden}
+.stage.hasmap .finder{position:absolute;z-index:1200;left:14px;top:14px;width:min(640px,calc(100% - 84px))}
+.stage.hasmap .rail{position:absolute;z-index:1200;right:14px;top:14px;display:flex;flex-direction:column;gap:8px}
+.rb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--ink);border:1px solid var(--line2);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.rb:hover{border-color:var(--accent)}
+.rb[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.rb .ic{width:20px;height:20px}
+.chip{position:absolute;z-index:1200;left:14px;bottom:30px;max-width:calc(100% - 28px);border-radius:16px;padding:9px 14px;display:grid;gap:1px;pointer-events:none}
+.chip b{font:600 clamp(16px,2.4vw,20px)/1.2 var(--serif);font-variant-numeric:tabular-nums}
+.chip span{font-size:13px;font-weight:600;color:var(--muted)}
+.chip.w0 span{color:var(--t0)}.chip.w1 span{color:var(--t1)}.chip.w2 span,.chip.w3 span{color:var(--t2)}
+.stage.hasmap .leaflet-control-attribution{font-size:10px;background:color-mix(in srgb,var(--panel) 75%,transparent);color:var(--muted)}
+.stage.hasmap .leaflet-control-attribution a{color:var(--muted)}
+.leaflet-container{font-family:var(--sans)}
+/* pins: a ringed dot on the place, a glass label beside it */
+.pin{position:absolute;left:0;top:0;transform:translate(-10px,-50%);display:flex;align-items:center;gap:6px;pointer-events:none;white-space:nowrap;--pc:var(--t0)}
+.pin.t1{--pc:var(--t1)}.pin.t2{--pc:var(--t2)}.pin.t3{--pc:var(--t3bg)}
+.pin .dot{flex:none;width:20px;height:20px;border-radius:50%;background:var(--pc);border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.28),0 3px 10px rgba(0,0,0,.45)}
+.pin.approx .dot{border-style:dashed}
+.pin.flip{flex-direction:row-reverse;transform:translate(calc(-100% + 10px),-50%)}
+.pin .lab{display:flex;align-items:baseline;gap:6px;padding:3px 10px 3px 9px;border-radius:999px;background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--ink);border:1px solid var(--line2);box-shadow:0 2px 8px rgba(0,0,0,.35);font-size:13px}
+.pin .pn{font-weight:700;max-width:14ch;overflow:hidden;text-overflow:ellipsis}
+.pin .pt{font:600 15px var(--serif);font-variant-numeric:tabular-nums}
+.pin .pd{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pin .pd:empty{display:none}
+@media (max-width:640px){
+  .stage.hasmap .finder{right:14px;width:auto}
+  .stage.hasmap .map{height:clamp(360px,62vh,520px)}
+  #zin,#zout{display:none}                              /* pinch to zoom on a phone; the two that remain are fit and day/night */
+  .stage.hasmap .rail{top:auto;right:12px;bottom:34px;flex-direction:row}
+  .rb{width:40px;height:40px}
+  .chip{left:12px;bottom:34px;max-width:calc(100% - 118px)}
+  .pin .pn{max-width:9ch}
+}
+@media (prefers-reduced-motion:reduce){.rb,.pin{transition:none}}
+.stage.hasmap .leaflet-bottom.leaflet-right{margin:0 12px 6px 0}
+.stage.hasmap .leaflet-control-attribution{border-radius:8px;padding:1px 6px}

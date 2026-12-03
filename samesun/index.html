@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -24,13 +25,23 @@
     <p class="lead">Add the places. Drag the meeting. The overlap is the lens.</p>
   </section>
 
-  <section class="finder" aria-label="Add a place">
-    <label for="q" class="sr">Add a place by any name</label>
-    <div class="combo">
-      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Add a place: Pazin, Pisino, Brisbane, Harare…" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
-      <ul id="results" role="listbox" hidden></ul>
+  <section id="stage" class="stage" aria-label="Where everyone is, and who is awake">
+    <div id="map" class="map" hidden></div>
+    <div class="finder glass" aria-label="Add a place">
+      <label for="q" class="sr">Add a place by any name</label>
+      <div class="combo">
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Add a place: Pazin, Brisbane…" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+        <ul id="results" role="listbox" hidden></ul>
+      </div>
+      <p id="source" class="fine" aria-live="polite"></p>
     </div>
-    <p id="source" class="fine" aria-live="polite"></p>
+    <div id="rail" class="rail" role="group" aria-label="Map controls" hidden>
+      <button id="zin" type="button" class="rb" aria-label="Zoom in"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="zout" type="button" class="rb" aria-label="Zoom out"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="fit" type="button" class="rb" aria-label="Fit everyone in view"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="nightbtn" type="button" class="rb" aria-pressed="true" aria-label="Show day and night"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+    </div>
+    <div id="chip" class="chip glass" aria-live="polite" hidden><b id="chipwhen"></b><span id="chipsub"></span></div>
   </section>
 
   <section class="controls" aria-label="Meeting">
@@ -107,8 +118,9 @@
 
 <footer class="foot fine">
   Places and zones: <a href="https://recordatlas.org">Record Atlas</a> (GeoNames, CC BY 4.0). Zone boundaries: timezone-boundary-builder via timezonefinder (ODbL).
-  Zones are where a place is today. Hours are a planning guide, not a promise: check holidays and school terms yourself for now.
+  Satellite imagery: Esri, Maxar, Earthstar Geographics; map: Leaflet. Zones are where a place is today. Hours are a planning guide, not a promise: check holidays and school terms yourself for now.
 </footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

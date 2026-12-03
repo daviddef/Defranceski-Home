@@ -7,6 +7,8 @@ import { clockChanges } from "./watch.js";
 import { listGroups, saveGroup, deleteGroup } from "./groups.js";
 import { MODES, routinesHit, routineWindows, clashCount, promptText, toMin, fromMin, cleanRoutines, DEFAULT_ROUTINES } from "./profiles.js";
 import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText } from "./story.js";
+import { createMap } from "./map.js";
+import { pinPoint } from "./geo.js";
 import { zoneNames, rangeText, dayText, relation, messageFor, AMBIGUOUS, utcLabel } from "./say.js";
 
 const $ = id => document.getElementById(id);
@@ -111,8 +113,40 @@ function setSlot(i) {
   renderMeet();
 }
 
+/* ---------- the map (satellite, the sun's shadow, a pin per person) ---------- */
+let mapView = null;
+function initMap() {
+  const parts = ["map", "rail"];                           // shown first: Leaflet measures its box when it starts, and a hidden box measures zero
+  $("stage").classList.add("hasmap"); for (const id of parts) $(id).hidden = false;
+  mapView = createMap($("map"));
+  if (!mapView) { $("stage").classList.remove("hasmap"); for (const id of parts) $(id).hidden = true; return; }   // Leaflet did not load: the page works without a map
+  $("zin").addEventListener("click", () => mapView.zoomIn());
+  $("zout").addEventListener("click", () => mapView.zoomOut());
+  $("fit").addEventListener("click", () => mapView.fit());
+  $("nightbtn").addEventListener("click", () => $("nightbtn").setAttribute("aria-pressed", String(mapView.setNight(!mapView.night))));
+  mapView.invalidate();
+  window.addEventListener("load", () => mapView.invalidate());
+}
+/** Tell the map who is where and how their hour is for this meeting. It shows what the timeline decided; it decides nothing. */
+function syncMap() {
+  if (!mapView) return;
+  if (!state.places.length || state.startMs == null) { mapView.update({ places: [], sunMs: Date.now() }); $("chip").hidden = true; return; }
+  const startMs = state.startMs, endMs = startMs + state.durMin * 60000, tz0 = anchor(), score = windowScore(zones(), startMs, state.durMin, bands());
+  const rows = state.places.map(p => {
+    const sc = windowScore([p.timeZone], startMs, state.durMin, bands()), sh = dayShift(p.timeZone, tz0, startMs), pt = pinPoint(p, seed);
+    return { name: p.name, pt, tier: sc.worst, time: clock(p.timeZone, startMs), day: sh ? fmtDay(p.timeZone, startMs).split(" ")[0] : "",
+      tip: `${p.name}: ${clock(p.timeZone, startMs)}, ${TIER_WORDS[sc.worst]}${pt && pt.approx ? " (pin is the largest place in this time zone)" : ""}`, ok: sc.worst === 0 };
+  });
+  mapView.update({ places: rows, sunMs: startMs + state.durMin * 30000 });
+  const chip = $("chip"), good = rows.filter(r => r.ok).length;
+  chip.hidden = false; chip.className = "chip glass w" + score.worst;
+  $("chipwhen").textContent = `${fmtDay(tz0, startMs)}, ${clock(tz0, startMs)}–${clock(tz0, endMs)} ${state.places[0].name}`;
+  $("chipsub").textContent = good === rows.length ? (rows.length === 1 ? "In " + TIER_WORDS[0] : `Everyone is in ${TIER_WORDS[0]}`) : `${good} of ${rows.length} in ${TIER_WORDS[0]}`;
+}
+
 /* ---------- the meeting: frame, per-place clocks, share link ---------- */
 function renderMeet() {
+  syncMap();
   if (!state.places.length) { $("when").replaceChildren(); $("best").replaceChildren(); return; }
   const ds = dayStart(), i = slotIndex(), tz0 = anchor(), startMs = state.startMs, endMs = startMs + state.durMin * 60000;
   const meet = $("meet");
@@ -509,6 +543,7 @@ function load() {
 // replaceState (our own writes) never fires hashchange; a pasted or edited link does, and is read as a new plan.
 window.addEventListener("hashchange", load);
 (async () => {
+  initMap();
   try { seed = expandSeed(await (await fetch(SEED_URL)).json()); } catch { seed = []; }
   load();
   renderGroups();
