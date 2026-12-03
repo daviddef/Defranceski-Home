@@ -1,7 +1,7 @@
 /* The places you last used, kept on THIS device only (localStorage) so the app opens on them instead of starting from scratch.
  * Same promise as the saved groups: no account, no server, nothing leaves the browser. What is read back is untrusted (a corrupted
  * or hand-edited store must not break the page), so it goes through the same checks as a saved group. */
-import { normaliseGroup } from "./groups.js";
+import { normaliseGroup } from "./groups.js?v=f8b6093654";
 
 export const LAST_KEY = "samesun-last";
 

@@ -1,8 +1,8 @@
 /* The clock-change watch. A call that repeats every week keeps ONE person's clock fixed (the first place's: "every Tuesday at 17:00
  * in Brisbane"). When another place changes its clocks on a different date, the same call lands an hour earlier or later for them.
  * This walks the next 52 weeks of that call and reports each week the gap between two places moves, so nobody is surprised. */
-import { partsAt, offsetMin, zonedMidnight } from "./zones.js";
-import { zoneNames, timeText, dayText } from "./say.js";
+import { partsAt, offsetMin, zonedMidnight } from "./zones.js?v=f8b6093654";
+import { zoneNames, timeText, dayText } from "./say.js?v=f8b6093654";
 
 /** Occurrences of the weekly call at the same local time in the first place's zone. */
 export function occurrences(anchorTz, startMs, weeks = 52) {

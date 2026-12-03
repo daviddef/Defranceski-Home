@@ -1,9 +1,9 @@
 /* Saved groups ("Grandparents", "Zagreb office"): the places, the mode, the length and the family's routine times, kept on THIS
  * device only (localStorage). There is no account and no server, so nothing leaves the browser; clearing site data clears them.
  * Whatever is read back is treated as untrusted (a corrupted or hand-edited store must not break the page). */
-import { isZone } from "./zones.js";
-import { MAX_PLACES, DURATIONS } from "./share.js";
-import { MODE_IDS, cleanRoutines } from "./profiles.js";
+import { isZone } from "./zones.js?v=f8b6093654";
+import { MAX_PLACES, DURATIONS } from "./share.js?v=f8b6093654";
+import { MODE_IDS, cleanRoutines } from "./profiles.js?v=f8b6093654";
 
 export const KEY = "samesun-groups";
 export const MAX_GROUPS = 20;

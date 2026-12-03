@@ -1,7 +1,7 @@
 /* Saying a time the way people there say it: "9:00 am EST", "15:00 CET", "Mountain Standard Time", and what that is against UTC
  * and against your own clock. Everything comes from the platform's tz database (Intl); nothing is hand-typed except the few
  * abbreviations the platform has no name for, and a note about the ones that mean different things in different countries. */
-import { offsetMin, partsAt } from "./zones.js";
+import { offsetMin, partsAt } from "./zones.js?v=f8b6093654";
 
 const loc = (cc, ok = Intl.DateTimeFormat.supportedLocalesOf) => {
   const l = "en-" + String(cc || "").toUpperCase();

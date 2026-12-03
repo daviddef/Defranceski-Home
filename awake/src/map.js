@@ -4,9 +4,9 @@
  * Leaflet is loaded by index.html from a CDN. If it did not load (offline, blocked) createMap returns null and the page works
  * exactly as before without a map. Everything on the map is drawn from DOM nodes with textContent, never innerHTML, because place
  * names come from the link a visitor was sent. The map only DISPLAYS what the timeline already decided; it never decides an hour. */
-import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js";
-import { gcArc, coverBox } from "./geo.js";
-import { icon } from "./icons.js";
+import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=f8b6093654";
+import { gcArc, coverBox } from "./geo.js?v=f8b6093654";
+import { icon } from "./icons.js?v=f8b6093654";
 
 const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ATTRIBUTION = "Imagery &copy; Esri, Maxar, Earthstar Geographics";   // a fixed string of ours, not user text
@@ -118,9 +118,12 @@ export function createMap(host, { onPick } = {}) {
     if (!points.length) { map.setView([25, 15], 2, { animate: false }); return; }
     const me = points[0], wide = host.clientWidth > 700;
     if (points.length === 1) { map.setView([me.lat, me.lon], 4, { animate: false }); return; }
-    // Fit the places, not the world: the tightest box that holds them all, centred in the frame. A box that is only a few degrees
+    // Fit the places, not the world: the tightest box that holds them and their lines, centred in the frame. A box that is only a few degrees
     // across is given a little room so two neighbouring towns do not zoom to street level.
-    const c = coverBox(points), padLon = Math.max(0, (4 - c.lonSpan) / 2), padLat = Math.max(0, (4 - (c.north - c.south)) / 2);
+    // The box holds the dotted lines as well as the pins, so nothing runs off the edge: the line from the first place to each other
+    // place takes the short way round the globe, which is not always the short way across a flat map.
+    const shown = [...points]; for (const o of points.slice(1)) for (const [la, lo] of gcArc(me, o, 24)) shown.push({ lat: la, lon: lo });
+    const c = coverBox(shown), padLon = Math.max(0, (4 - c.lonSpan) / 2), padLat = Math.max(0, (4 - (c.north - c.south)) / 2);
     const box = L.latLngBounds([Math.max(-82, c.south - padLat), c.west - padLon], [Math.min(82, c.north + padLat), c.east + padLon]);
     // The room around it covers the search box above, the meeting chip below and the buttons at the side.
     const padX = wide ? 110 : 40, padTop = wide ? 120 : 130, padBottom = wide ? 90 : 120;

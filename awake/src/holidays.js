@@ -3,7 +3,7 @@
  * A place here has a country and a zone but no region, so a holiday carries how widely it applies: "n" the whole country, "m" most
  * regions, "r" some regions. Only "n" counts as a day off in the planning; the others are shown and worded as regional. Years
  * covered are 2026 to 2028; a date outside them says "not listed", never "no holiday". School terms and breaks are not held. */
-import { partsAt } from "./zones.js";
+import { partsAt } from "./zones.js?v=f8b6093654";
 
 const docs = new Map();                              // country code -> Promise<doc|null>, one fetch per country per session
 
