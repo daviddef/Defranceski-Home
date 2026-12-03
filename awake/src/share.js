@@ -12,7 +12,7 @@ const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g,
 
 export function encode(state) {
   const q = new URLSearchParams();
-  if (Number.isFinite(state.startMs)) q.set("t", new Date(Math.floor(state.startMs / 60000) * 60000).toISOString().slice(0, 16) + "Z");
+  if (!state.live && Number.isFinite(state.startMs)) q.set("t", new Date(Math.floor(state.startMs / 60000) * 60000).toISOString().slice(0, 16) + "Z");
   q.set("d", String(state.durMin));
   if (state.mode && state.mode !== "work") q.set("m", state.mode);
   const r = state.routines;

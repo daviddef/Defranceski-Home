@@ -11,6 +11,8 @@ import { saveLast, readLast } from "./last.js";
 import { sheetFor, sayLine } from "./zonesheet.js";
 import { createMap } from "./map.js";
 import { pinPoint } from "./geo.js";
+import { sunTimes } from "./sun.js";
+import { icon, moodOf } from "./icons.js";
 import { zoneNames, rangeText, dayText, relation, messageFor, AMBIGUOUS, utcLabel } from "./say.js";
 
 const $ = id => document.getElementById(id);
@@ -18,8 +20,10 @@ const STEP = 30 * 60000, SLOTS = 48;
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const cc = p => p.country || p.wording || "";
 const pad = n => String(n).padStart(2, "0");
+const nowStart = () => Math.floor(Date.now() / 60000) * 60000;
+const clockS = (tz, ms) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(ms);
 
-const state = { places: [], startMs: null, durMin: 60, mode: "work", routines: { ...DEFAULT_ROUTINES } };
+const state = { places: [], startMs: null, live: true, durMin: 60, mode: "work", routines: { ...DEFAULT_ROUTINES } };   // live: the meeting is "right now" and the clocks tick
 const bands = () => MODES[state.mode].bands;
 const family = () => state.mode === "family";
 let seed = [];
@@ -114,6 +118,7 @@ function wireTracks(tracks, meet) {
 
 function setSlot(i) {
   i = Math.max(0, Math.min(SLOTS - 1, i));
+  state.live = false; syncLive();
   state.startMs = dayStart() + i * STEP;
   renderMeet();
 }
@@ -128,6 +133,8 @@ function initMap() {
   $("zin").addEventListener("click", () => mapView.zoomIn());
   $("zout").addEventListener("click", () => mapView.zoomOut());
   $("fit").addEventListener("click", () => mapView.fit());
+  $("chip").addEventListener("click", () => openSheet(0));
+  $("chip").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSheet(0); } });
   $("nightbtn").addEventListener("click", () => $("nightbtn").setAttribute("aria-pressed", String(mapView.setNight(!mapView.night))));
   mapView.invalidate();
   window.addEventListener("load", () => mapView.invalidate());
@@ -139,14 +146,24 @@ function syncMap() {
   const startMs = state.startMs, endMs = startMs + state.durMin * 60000, tz0 = anchor(), score = windowScore(zones(), startMs, state.durMin, bands());
   const rows = state.places.map(p => {
     const sc = windowScore([p.timeZone], startMs, state.durMin, bands()), sh = dayShift(p.timeZone, tz0, startMs), pt = pinPoint(p, seed);
-    return { name: p.name, pt, tier: sc.worst, time: clock(p.timeZone, startMs), day: sh ? fmtDay(p.timeZone, startMs).split(" ")[0] : "",
-      tip: `${p.name}: ${clock(p.timeZone, startMs)}, ${TIER_WORDS[sc.worst]}${pt && pt.approx ? " (pin is the largest place in this time zone)" : ""}`, ok: sc.worst === 0 };
+    const zone = zoneNames(p.timeZone, cc(p), startMs).abbr, hits = family() ? routinesHit(p.timeZone, startMs, state.durMin, state.routines) : [];
+    return { name: p.name, pt, zone, mood: moodOf(sc.worst, hits.length ? hits[0].icon : ""), tier: sc.worst, time: `${clock(p.timeZone, startMs)}–${clock(p.timeZone, endMs)}`, day: sh ? fmtDay(p.timeZone, startMs).split(" ")[0] : "",
+      tip: `${p.name}: ${clock(p.timeZone, startMs)} to ${clock(p.timeZone, endMs)} ${zone}, ${TIER_WORDS[sc.worst]}${pt && pt.approx ? " (pin is the largest place in this time zone)" : ""}`, ok: sc.worst === 0 };
   });
-  mapView.update({ places: rows, sunMs: startMs + state.durMin * 30000 });
+  mapView.update({ places: rows, sunMs: state.live ? Date.now() : startMs + state.durMin * 30000 });
   const chip = $("chip"), good = rows.filter(r => r.ok).length;
-  chip.hidden = false; chip.className = "chip glass w" + score.worst;
-  $("chipwhen").textContent = `${fmtDay(tz0, startMs)}, ${clock(tz0, startMs)}–${clock(tz0, endMs)} ${state.places[0].name}`;
-  $("chipsub").textContent = good === rows.length ? (rows.length === 1 ? "In " + TIER_WORDS[0] : `Everyone is in ${TIER_WORDS[0]}`) : `${good} of ${rows.length} in ${TIER_WORDS[0]}`;
+  chip.hidden = false; chip.className = "chip glass w" + score.worst + (state.live ? " live" : "");
+  chipText();
+  $("chipsub").textContent = (good === rows.length ? (rows.length === 1 ? "In " + TIER_WORDS[0] : `Everyone is in ${TIER_WORDS[0]}`) : `${good} of ${rows.length} in ${TIER_WORDS[0]}`) + " · other zones ›";
+}
+
+/** The headline in the map's corner: the live clock (ticking each second) or the meeting window. */
+function chipText() {
+  if (!state.places.length || state.startMs == null) return;
+  const tz0 = anchor(), name = state.places[0].name;
+  $("chipwhen").textContent = state.live
+    ? `Now: ${fmtDay(tz0, Date.now())}, ${clockS(tz0, Date.now())} ${zoneNames(tz0, cc(state.places[0]), Date.now()).abbr} ${name}`
+    : `${fmtDay(tz0, state.startMs)}, ${clock(tz0, state.startMs)}–${clock(tz0, state.startMs + state.durMin * 60000)} ${name}`;
 }
 
 /* ---------- the places you last used (this device only) ---------- */
@@ -157,38 +174,77 @@ window.addEventListener("pagehide", () => { clearTimeout(lastTimer); saveLast(st
 /* ---------- a place's sheet: its time in the zones people say, and its country and flag ---------- */
 let sheetSeq = 0;
 const countryName = code => { try { return code ? new Intl.DisplayNames(["en"], { type: "region" }).of(code) || "" : ""; } catch { return ""; } };
-function zoneRow(r) {
-  const li = el("li", "zr"), left = el("div", "zl"), right = el("div", "zt");
-  left.append(el("b", "", r.abbr), el("span", "", r.label));
-  right.append(el("span", "tm", r.time)); if (r.day) right.append(el("em", "dd", r.day));
-  li.append(left, right, el("div", "zu", `${r.long} · ${r.utc}${r.dst ? " · daylight time" : ""}`));
+/** A place's local day as a 24-hour ribbon: each hour tinted by how that hour is for a meeting (the timeline's own colours), the meeting boxed. */
+function ribbon(tz, startMs, durMin, marks = []) {
+  const strip = el("div", "rstrip");
+  for (let h = 0; h < 24; h++) strip.append(el("i", "t" + tierOfMinute(h * 60 + 30, bands())));
+  for (const [kind, min] of marks) { const t = el("u", "sunmk " + kind); t.style.left = (min / 14.4) + "%"; strip.append(t); }
+  const m = minuteOfDay(tz, startMs), box = el("b", "rmeet");
+  box.style.left = (m / 14.4) + "%"; box.style.width = (Math.min(durMin, 1440 - m) / 14.4) + "%";
+  strip.append(box);
+  return strip;
+}
+const offsetShort = u => (u === "UTC" ? "±0" : u.replace("UTC", ""));
+/** One zone as a small card: its name and offset, the meeting time in it, and where that falls in its day. */
+function tile(r, label, startMs) {
+  const w = windowScore([r.tz], startMs, state.durMin, bands()).worst, li = el("li", "tile");
+  const top = el("div", "tt"); top.append(el("b", "", r.abbr), el("i", "", offsetShort(r.utc)), el("span", "", label));
+  const mid = el("div", "tm2"), dot = el("span", "tdot t" + w); dot.title = TIER_WORDS[w]; dot.append(icon(moodOf(w, family() ? ((routinesHit(r.tz, startMs, state.durMin, state.routines)[0] || {}).icon || "") : "")));
+  mid.append(dot, el("span", "", r.time)); if (r.shift) mid.append(el("em", "dd", r.shift < 0 ? "−1d" : "+1d"));
+  li.title = `${r.long} (${r.utc}): ${TIER_WORDS[w]}${r.dst ? ", daylight time" : ""}`;
+  li.append(top, mid, ribbon(r.tz, startMs, state.durMin));
   return li;
+}
+function sunLine(tz, pt, startMs) {
+  const p = partsAt(tz, startMs), ds = zonedMidnight(tz, p.y, p.mo, p.d), st = sunTimes(pt.lat, pt.lon, ds);
+  if (st.rise == null && st.set == null) return { text: st.up ? "Sun up all day" : "No sunrise today", marks: [] };
+  return {
+    rise: st.rise != null ? clock(tz, st.rise) : "", set: st.set != null ? clock(tz, st.set) : "", approx: pt.approx,
+    marks: [st.rise != null && ["rise", minuteOfDay(tz, st.rise)], st.set != null && ["set", minuteOfDay(tz, st.set)]].filter(Boolean),
+  };
 }
 function openSheet(i) {
   const p = state.places[i];
   if (!p || state.startMs == null) return;
   const startMs = state.startMs, endMs = startMs + state.durMin * 60000, sh = sheetFor(p, state.places, startMs, endMs), seq = ++sheetSeq;
-  const code = (p.country || p.wording || "").toUpperCase(), body = $("sheet-body"), flag = $("sheet-flag");
+  const code = (p.country || p.wording || "").toUpperCase(), body = $("sheet-body"), flag = $("sheet-flag"), tz = p.timeZone;
   $("sheet-title").textContent = p.name;
   $("sheet-country").textContent = countryName(code);
   flag.hidden = true; flag.removeAttribute("src"); $("sheet-more").hidden = true;
   body.replaceChildren();
 
-  const when = el("div", "swhen");
-  when.append(el("b", "", `${sh.own.day}, ${sh.own.time} ${sh.own.abbr}`), el("span", "", `${sh.own.long} · ${sh.own.utc}${sh.own.dst ? " · daylight time" : ""}`));
-  if (sh.own.ambiguous) when.append(el("span", "samb", `${sh.own.abbr} also means ${sh.own.ambiguous}: add the UTC offset when you say it.`));
+  // One card for this place: its time, how that hour is for them, the sun, and their whole day with the meeting in it.
+  const w = windowScore([tz], startMs, state.durMin, bands()).worst, m = minuteOfDay(tz, startMs), rel = relation(tz, anchor(), state.places[0].name, startMs);
+  const hero = el("section", "hero w" + w), top = el("div", "htop"), big = el("div", "hbig");
+  big.append(el("b", "", `${sh.own.time} ${sh.own.abbr}`), el("span", "", `${sh.own.day} · ${sh.own.utc}${sh.own.dst ? " · daylight time" : ""}${i > 0 ? " · " + rel.text : ""}`));
+  const badge = el("span", "badge t" + w); badge.append(icon(moodOf(w, family() ? ((routinesHit(tz, startMs, state.durMin, state.routines)[0] || {}).icon || "") : "")), document.createTextNode(TIER_WORDS[w]));
+  top.append(big, badge); hero.append(top);
+  const pt = pinPoint(p, seed), sunInfo = pt ? sunLine(tz, pt, startMs) : null;
+  hero.append(ribbon(tz, startMs, state.durMin, sunInfo ? sunInfo.marks : []));
+  const foot = el("div", "hfoot"), ticks = el("span", "hticks", "00 · 06 · 12 · 18 · 24"); foot.append(ticks);
+  if (sunInfo && sunInfo.rise !== undefined) { const s = el("span", "hsun"); s.title = sunInfo.approx ? "For the largest place in this time zone" : "Sunrise and sunset";
+    s.append(icon("sunrise"), document.createTextNode(` ${sunInfo.rise}   `), icon("sunset"), document.createTextNode(` ${sunInfo.set}${sunInfo.approx ? " ≈" : ""}`)); foot.append(s); }
+  else if (sunInfo) foot.append(el("span", "hsun", sunInfo.text));
+  hero.append(foot);
+  if (sh.own.ambiguous) hero.append(el("p", "hamb", `${sh.own.abbr} also means ${sh.own.ambiguous}: add the UTC offset when you say it.`));
+  if (family()) { const hits = routinesHit(tz, startMs, state.durMin, state.routines); if (hits.length) hero.append(chipRow(hits, p.name)); }
+
+  // Say it: one line to paste.
   const say = el("div", "ssay"), line = el("pre", "msg", sayLine(sh)), copy = el("button", "primary", "Copy"), note = el("span", "fine");
   copy.type = "button"; note.setAttribute("role", "status");
   copy.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(line.textContent); note.textContent = "Copied."; } catch { note.textContent = "Select the text and copy it."; }
+    try { await navigator.clipboard.writeText(line.textContent); note.textContent = "Copied"; } catch { note.textContent = "Select and copy"; }
     setTimeout(() => { note.textContent = ""; }, 2500);
   });
-  say.append(el("h3", "", "Say it"), line, el("div", "srow", ""), );
+  say.append(line, el("div", "srow", ""));
   say.lastChild.append(copy, note);
-  body.append(when, say);
-  if (sh.others.length) { const ul = el("ul", "zlist"); ul.append(...sh.others.map(zoneRow)); body.append(el("h3", "", "The others in this meeting"), ul); }
-  const ul = el("ul", "zlist"); ul.append(...sh.common.map(zoneRow));
-  body.append(el("h3", "", "Zones people ask about"), ul, el("p", "fine", "Names and offsets come from the time zone database for this date, so summer and winter names are right. The same abbreviation can mean different zones in different countries: say the UTC offset if in doubt."));
+  body.append(hero, say);
+
+  const all = el("ul", "tiles");
+  all.append(...sh.others.map(r => { const t = tile(r, r.label, startMs); t.classList.add("who2"); return t; }), ...sh.common.map(r => tile(r, r.label, startMs)));
+  const key = el("p", "fine rkey");
+  for (const t of [0, 1, 2, 3]) { const sw = el("span", "rki"), c = el("i", "rkd t" + t); sw.append(c, document.createTextNode(TIER_WORDS[t])); key.append(sw); }
+  body.append(all, key);
   if (!$("sheet").open) $("sheet").showModal();
 
   loadFlagDoc(code).then(doc => {
@@ -220,20 +276,6 @@ function renderMeet() {
     lt.replaceChildren(el("b", "", clock(p.timeZone, startMs)), document.createTextNode(`${zoneNames(p.timeZone, cc(p), startMs).abbr} · ${fmtDay(p.timeZone, startMs)}`));
   });
 
-  const list = $("when"); list.replaceChildren();
-  for (const p of state.places) {
-    const li = el("li"), sc = windowScore([p.timeZone], startMs, state.durMin, bands()), nm = zoneNames(p.timeZone, cc(p), startMs);
-    const rel = relation(p.timeZone, tz0, state.places[0].name, startMs);
-    const top = el("div", "line1");
-    top.append(el("span", "pl", p.name + (p.country ? ", " + p.country : "")));
-    top.append(el("span", "tm", `${dayText(p.timeZone, startMs)}, ${rangeText(p.timeZone, cc(p), startMs, endMs)} ${nm.abbr}`));
-    top.append(el("span", "badge t" + sc.worst, TIER_WORDS[sc.worst]));
-    const what = el("div", "what");
-    what.append(el("span", "", `${nm.long}${nm.abbr !== nm.long && !nm.abbr.startsWith("UTC") ? " (" + nm.abbr + ")" : ""}`), el("span", "utc", nm.utc + (nm.dst ? " · daylight time" : "")), el("span", "rel", rel.text + (rel.sum ? ": " + rel.sum : "")));
-    li.append(top, what);
-    if (family()) { const hits = routinesHit(p.timeZone, startMs, state.durMin, state.routines); if (hits.length) li.append(chipRow(hits, p.name)); }
-    list.append(li);
-  }
   let msg = messageFor(state.places, startMs, endMs, state.durMin, null);
   if (family()) {
     const heads = state.places.flatMap(p => routinesHit(p.timeZone, startMs, state.durMin, state.routines).map(w => "• " + promptText(w, p.name)));
@@ -249,23 +291,6 @@ function renderMeet() {
   try { history.replaceState(null, "", "#" + encode(state)); } catch { /* sandboxed frame */ }
 }
 
-const SVG_NS = "http://www.w3.org/2000/svg";
-const ICONS = {
-  sun: ["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"],
-  moon: ["M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"],
-  sunrise: ["M17 18a5 5 0 0 0-10 0", "M12 3v6M9 6l3-3 3 3", "M2 18h20M4.9 11.1l1.4 1.4M19.1 11.1l-1.4 1.4"],
-  sunset: ["M17 18a5 5 0 0 0-10 0", "M12 9V3M9 6l3 3 3-3", "M2 18h20M4.9 11.1l1.4 1.4M19.1 11.1l-1.4 1.4"],
-  school: ["M22 10 12 5 2 10l10 5 10-5z", "M6 12v5c3 2.5 9 2.5 12 0v-5"],
-  dinner: ["M7 3v7M4 3v5a3 3 0 0 0 6 0V3M7 11v10", "M17 3c-2 2-2.5 5-2.5 8H17v10"],
-  bed: ["M2 19V8M2 15h20v4M22 19v-6a3 3 0 0 0-3-3h-8v5", "M6.5 12.5h.01"],
-  star: ["M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"],
-};
-function icon(name, cls = "ic") {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", cls); svg.setAttribute("aria-hidden", "true");
-  for (const d of ICONS[name]) { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", d); svg.append(p); }
-  return svg;
-}
 /** The routine chips for one place: an icon and a sentence each ("Denver: kids' bedtime"). */
 function chipRow(hits, placeName) {
   const row = el("div", "chips");
@@ -304,7 +329,7 @@ function renderBest(ds) {
       const sc = windowScore([p.timeZone], b.startMs, state.durMin, bands()), m = minuteOfDay(p.timeZone, b.startMs), sh = dayShift(p.timeZone, tz0, b.startMs);
       const pill = el("span", "pill t" + sc.worst);
       pill.title = `${p.name}: ${TIER_WORDS[sc.worst]}`;
-      pill.append(icon(skyIcon(m)), el("span", "pn", p.name), el("span", "pt", clock(p.timeZone, b.startMs) + (sh ? (sh > 0 ? " +1d" : " −1d") : "")));
+      pill.append(icon(moodOf(sc.worst, family() ? ((routinesHit(p.timeZone, b.startMs, state.durMin, state.routines)[0] || {}).icon || "") : "")), el("span", "pn", p.name), el("span", "pt", clock(p.timeZone, b.startMs) + (sh ? (sh > 0 ? " +1d" : " −1d") : "")));
       who.append(pill);
     }
     btn.append(who);
@@ -371,6 +396,7 @@ function removePlace(i) {
 function chooseStart(keep) {
   const tz = anchor();
   if (!tz) return;
+  if (state.live) { state.startMs = nowStart(); return; }
   if (keep != null) { const p = partsAt(tz, keep); state.startMs = zonedMidnight(tz, p.y, p.mo, p.d) + Math.round((keep - zonedMidnight(tz, p.y, p.mo, p.d)) / STEP) * STEP; return; }
   const t = partsAt(tz, Date.now()), ds = zonedMidnight(tz, t.y, t.mo, t.d);
   state.startMs = (bestStarts(zones(), ds, state.durMin, 1, bestOpts())[0] || { startMs: ds + 18 * STEP }).startMs;
@@ -431,6 +457,7 @@ $("day").addEventListener("change", () => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec($("day").value);
   if (!m || !anchor()) return;
   const i = slotIndex();
+  state.live = false; syncLive();
   state.startMs = zonedMidnight(anchor(), +m[1], +m[2], +m[3]) + i * STEP;
   renderBoard();
 });
@@ -587,6 +614,33 @@ $("theme").addEventListener("click", () => {
 });
 try { const t = localStorage.getItem("samesun-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch { /* ignore */ }
 
+/* ---------- right now: the clocks tick ---------- */
+function syncLive() {
+  const b = $("nowbtn");
+  b.setAttribute("aria-pressed", String(state.live));
+  b.textContent = state.live ? "Live now" : "Back to now";
+  b.classList.toggle("on", state.live);
+}
+$("nowbtn").addEventListener("click", () => {
+  if (state.live) return;
+  state.live = true; syncLive(); chooseStart(); renderBoard();
+});
+/** Each second the corner clock moves; each minute the meeting moves to the new minute and the pins, shadow and lists follow. */
+function tick() {
+  if (!state.live || !state.places.length || state.startMs == null) return;
+  const s = nowStart();
+  if (s !== state.startMs) {
+    const before = dayStart();
+    state.startMs = s;
+    if (dayStart() !== before) renderBoard(); else renderMeet();
+    const ds = dayStart(), n = document.querySelector(".tracks .now");
+    if (n) n.style.left = ((Date.now() - ds) / (SLOTS * STEP) * 100) + "%";
+  }
+  chipText();
+}
+setInterval(tick, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+
 /* ---------- start ---------- */
 function load() {
   const from = decode(location.hash), q = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -596,6 +650,8 @@ function load() {
   state.mode = keep ? last.mode : from.mode; state.routines = keep ? last.routines : from.routines; syncMode();
   state.places = from.places.length ? from.places : last ? last.places : [hereFromBrowser(Intl.DateTimeFormat().resolvedOptions().timeZone)];
   for (const p of state.places) if (!p.country) p.wording = countryForZone(seed, p.timeZone);
+  state.live = from.startMs == null;                    // a link with a time is that meeting; a bare address is "right now"
+  syncLive();
   chooseStart(from.startMs);
   if (from.startMs == null) chooseStart();
   renderBoard();

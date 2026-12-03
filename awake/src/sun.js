@@ -35,3 +35,18 @@ export function shadeAlpha(alt) {
   const k = Math.min(1, (4 - alt) / 20);                           // twilight runs from 4 down to -16 degrees
   return MAX_SHADE * k * k * (3 - 2 * k);
 }
+
+/** When the sun comes up and goes down over the 24 hours from `fromMs` (a place's local midnight), as instants. `rise` and `set` are
+ *  null when it does not happen that day (polar day or night): then `up` says whether the sun is up all day. Steps of five minutes with
+ *  a straight-line crossing, which is within a minute or two: a drawing aid, never a time to promise. */
+export function sunTimes(lat, lon, fromMs) {
+  const H = -0.833, STEP = 5 * 60000, alt = ms => altitudeDeg(lat, lon, sunAt(ms));
+  let prev = alt(fromMs), rise = null, set = null; const up = prev >= H;
+  for (let ms = fromMs + STEP; ms <= fromMs + 86400000; ms += STEP) {
+    const a = alt(ms), cross = () => ms - STEP + STEP * (H - prev) / (a - prev);
+    if (prev < H && a >= H && rise == null) rise = cross();
+    if (prev >= H && a < H && set == null) set = cross();
+    prev = a;
+  }
+  return { rise, set, up: rise == null && set == null ? up : null };
+}

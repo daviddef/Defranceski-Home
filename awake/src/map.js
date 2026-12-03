@@ -6,6 +6,7 @@
  * names come from the link a visitor was sent. The map only DISPLAYS what the timeline already decided; it never decides an hour. */
 import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js";
 import { gcArc, reachFrom } from "./geo.js";
+import { icon } from "./icons.js";
 
 const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ATTRIBUTION = "Imagery &copy; Esri, Maxar, Earthstar Geographics";   // a fixed string of ours, not user text
@@ -60,9 +61,9 @@ export function createMap(host, { onPick } = {}) {
   let pins = [], built = "", points = [], lineSets = [];
 
   function pinNode(name) {
-    const root = node("div", "pin t0"), dot = node("span", "dot"), lab = node("span", "lab"), nm = node("b", "pn", name), tm = node("span", "pt"), dd = node("i", "pd");
-    lab.append(nm, tm, dd); root.append(dot, lab); root.setAttribute("role", "button"); root.tabIndex = 0;
-    return { root, tm, dd };
+    const root = node("div", "pin t0"), dot = node("span", "dot"), lab = node("span", "lab"), nm = node("b", "pn", name), tm = node("span", "pt"), zn = node("span", "pz"), dd = node("i", "pd"), mood = node("span", "mood");
+    lab.append(mood, nm, tm, zn, dd); root.append(dot, lab); root.setAttribute("role", "button"); root.tabIndex = 0;
+    return { root, tm, zn, dd, mood };
   }
 
   function rebuild(places) {
@@ -132,9 +133,11 @@ export function createMap(host, { onPick } = {}) {
       const key = view.places.map(p => `${p.name}|${p.pt ? p.pt.lat + "," + p.pt.lon : "-"}`).join(";");
       const changed = key !== built;
       if (changed) { built = key; rebuild(view.places); fit(); }
-      view.places.forEach((p, i) => (pins[i] || []).forEach(({ root, tm, dd }) => {
+      view.places.forEach((p, i) => (pins[i] || []).forEach(parts => {
+        const { root, tm, zn, dd, mood } = parts;
+        if (parts.face !== p.mood) { parts.face = p.mood; mood.replaceChildren(icon(p.mood || "content")); }
         root.className = `pin t${p.tier}${p.pt && p.pt.approx ? " approx" : ""}`;
-        tm.textContent = p.time; dd.textContent = p.day || ""; root.setAttribute("aria-label", `${p.tip || `${p.name}, ${p.time}`}. Show it in other time zones`);
+        tm.textContent = p.time; zn.textContent = p.zone || ""; dd.textContent = p.day || ""; root.setAttribute("aria-label", `${p.tip || `${p.name}, ${p.time}`}. Show it in other time zones`);
       }));
       oneCopy(); flipPins(); sun = sunAt(view.sunMs); redraw();
     },
