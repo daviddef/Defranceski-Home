@@ -340,8 +340,8 @@ function renderResults(res, q) {
   });
   ul.hidden = false; $("q").setAttribute("aria-expanded", "true");
   setSource(res.source === "atlas"
-    ? (res.ambiguous ? "More than one place has this name: pick yours." : "Searched the Record Atlas.")
-    : "Record Atlas place search could not be reached, so this searched a built-in list of " + seed.length.toLocaleString("en-GB") + " larger places (small towns and villages are missing)." + (res.ambiguous ? " More than one place has this name." : ""));
+    ? (res.ambiguous ? "" : "Searched the Record Atlas.")             // several places sharing a name is plain from the list itself
+    : "Record Atlas place search could not be reached, so this searched a built-in list of " + seed.length.toLocaleString("en-GB") + " larger places (small towns and villages are missing).");
 }
 function closeResults() { $("results").hidden = true; $("q").setAttribute("aria-expanded", "false"); }
 function choose(i) { const p = picks[i]; if (!p) return; addPlace(p); $("q").value = ""; closeResults(); $("q").focus(); }
