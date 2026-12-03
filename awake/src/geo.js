@@ -47,3 +47,16 @@ export function pinPoint(place, seed = []) {
   const hit = seed.find(s => s.timeZone === place.timeZone && Number.isFinite(s.lat) && Number.isFinite(s.lon));
   return hit ? { lat: hit.lat, lon: hit.lon, approx: true } : null;
 }
+
+/** How far from "me" the farthest other place is, each way, so a map centred on me can show everyone. `lon` is the shortest way
+ *  round (never more than 180); `lat` is capped where the web map ends. Both are 0 when there is nobody else. */
+export function reachFrom(me, others) {
+  let lon = 0, lat = 0;
+  for (const o of others) {
+    let d = Math.abs(((o.lon - me.lon) % 360 + 540) % 360 - 180);
+    if (d > lon) lon = d;
+    const a = Math.abs(o.lat - me.lat);
+    if (a > lat) lat = a;
+  }
+  return { lon, lat: Math.min(lat, 80) };
+}
