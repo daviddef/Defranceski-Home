@@ -1,11 +1,12 @@
 /* The map: satellite imagery with the sun's real shadow across it, a pin for each person (ringed by how their hour is for this
- * meeting), and dashed lines from the first place to the others. It is the Record Atlas look, drawn with Leaflet.
+ * meeting), and dashed lines from the first place to the others (the map is centred on that first place, "me"). It is the Record Atlas look, drawn with Leaflet.
  *
  * Leaflet is loaded by index.html from a CDN. If it did not load (offline, blocked) createMap returns null and the page works
  * exactly as before without a map. Everything on the map is drawn from DOM nodes with textContent, never innerHTML, because place
  * names come from the link a visitor was sent. The map only DISPLAYS what the timeline already decided; it never decides an hour. */
 import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js";
-import { gcArc, lonSpan } from "./geo.js";
+import { gcArc, reachFrom } from "./geo.js";
+import { icon } from "./icons.js";
 
 const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ATTRIBUTION = "Imagery &copy; Esri, Maxar, Earthstar Geographics";   // a fixed string of ours, not user text
@@ -57,16 +58,16 @@ export function createMap(host, { onPick } = {}) {
 
   /* ---- pins and lines ---- */
   const lines = L.layerGroup().addTo(map), pinLayer = L.layerGroup().addTo(map);
-  let pins = [], built = "", points = [];
+  let pins = [], built = "", points = [], lineSets = [];
 
   function pinNode(name) {
-    const root = node("div", "pin t0"), dot = node("span", "dot"), lab = node("span", "lab"), nm = node("b", "pn", name), tm = node("span", "pt"), dd = node("i", "pd");
-    lab.append(nm, tm, dd); root.append(dot, lab); root.setAttribute("role", "button"); root.tabIndex = 0;
-    return { root, tm, dd };
+    const root = node("div", "pin t0"), dot = node("span", "dot"), lab = node("span", "lab"), nm = node("b", "pn", name), tm = node("span", "pt"), zn = node("span", "pz"), dd = node("i", "pd"), mood = node("span", "mood");
+    lab.append(mood, nm, tm, zn, dd); root.append(dot, lab); root.setAttribute("role", "button"); root.tabIndex = 0;
+    return { root, tm, zn, dd, mood };
   }
 
   function rebuild(places) {
-    lines.clearLayers(); pinLayer.clearLayers(); pins = []; points = [];
+    lines.clearLayers(); pinLayer.clearLayers(); pins = []; points = []; lineSets = [];
     places.forEach((p, i) => {
       if (!p.pt) { pins.push(null); return; }
       points.push(p.pt);
@@ -82,7 +83,8 @@ export function createMap(host, { onPick } = {}) {
       pins.push(copies);
       if (i > 0 && places[0].pt) {
         const arc = gcArc(places[0].pt, p.pt, 48);
-        for (const shift of COPIES) L.polyline(arc.map(([la, lo]) => [la, lo + shift]), { color: "#ffffff", weight: 2, opacity: shift ? 0.4 : 0.75, dashArray: "2 7", lineCap: "round", interactive: false }).addTo(lines);
+        const mid = arc[Math.floor(arc.length / 2)][1];
+        for (const shift of COPIES) lineSets.push({ mid: mid + shift, poly: L.polyline(arc.map(([la, lo]) => [la, lo + shift]), { color: "#ffffff", weight: 2, opacity: 0.75, dashArray: "2 7", lineCap: "round", interactive: false }).addTo(lines) });
       }
     });
   }
@@ -92,20 +94,36 @@ export function createMap(host, { onPick } = {}) {
     const w = host.clientWidth;
     for (const copies of pins) for (const { root, marker } of copies || []) root.classList.toggle("flip", map.latLngToContainerPoint(marker.getLatLng()).x > w * 0.55);
   }
-  map.on("moveend zoomend resize", flipPins);
+  /** The world repeats, but a person should appear once: of each pin's copies show only the one nearest the middle of the view
+   *  (so with me in the middle, everyone is shown the short way round and no name is printed twice). Lines likewise. */
+  function oneCopy() {
+    const c = map.getCenter().lng;
+    for (const copies of pins) {
+      if (!copies) continue;
+      let best = 0; copies.forEach((q, k) => { if (Math.abs(q.marker.getLatLng().lng - c) < Math.abs(copies[best].marker.getLatLng().lng - c)) best = k; });
+      copies.forEach((q, k) => { q.root.style.display = k === best ? "" : "none"; });
+    }
+    // the three copies of one line are consecutive in lineSets
+    for (let i = 0; i < lineSets.length; i += COPIES.length) {
+      const grp = lineSets.slice(i, i + COPIES.length); let best = 0;
+      grp.forEach((q, k) => { if (Math.abs(q.mid - c) < Math.abs(grp[best].mid - c)) best = k; });
+      grp.forEach((q, k) => q.poly.setStyle({ opacity: k === best ? 0.75 : 0 }));
+    }
+  }
+  map.on("moveend zoomend resize", () => { oneCopy(); flipPins(); });
 
+  /** The map is centred on the first place (the one the lines start from: "me") and zoomed so the farthest person is still in view,
+   *  whichever way they lie, so everyone sits around me rather than the map being fitted to the pack. */
   function fit() {
     if (!points.length) { map.setView([25, 15], 2, { animate: false }); return; }
-    const wide = host.clientWidth > 700;
-    if (points.length === 1) {
-      map.setView([points[0].lat, points[0].lon], 4, { animate: false });
-      map.panBy([wide ? 60 : 70, 20], { animate: false });                  // the pin sits left of centre and a little low, so its label and the search box clear it
-      return;
-    }
-    const span = lonSpan(points.map(q => q.lon)), lats = points.map(q => q.lat);
-    map.fitBounds([[Math.min(...lats), span.west], [Math.max(...lats), span.east]], {
-      paddingTopLeft: [wide ? 60 : 30, wide ? 100 : 150], paddingBottomRight: [wide ? 90 : 50, 90], maxZoom: 6, animate: false,  
-    });
+    const me = points[0], wide = host.clientWidth > 700;
+    if (points.length === 1) { map.setView([me.lat, me.lon], 4, { animate: false }); return; }
+    const r = reachFrom(me, points.slice(1)), dLon = Math.max(r.lon, 4), dLat = Math.max(r.lat, 4);
+    const box = L.latLngBounds([Math.max(-82, me.lat - dLat), me.lon - dLon], [Math.min(82, me.lat + dLat), me.lon + dLon]);
+    // Equal room on both sides keeps "me" in the true centre; the room covers the search box above and the meeting chip below, and the buttons at the side.
+    const padX = wide ? 100 : 36, padY = wide ? 110 : 130;
+    const zoom = Math.min(6, Math.max(map.getMinZoom(), map.getBoundsZoom(box, false, L.point(padX, padY))));
+    map.setView([me.lat, me.lon], zoom, { animate: false });
   }
 
   return {
@@ -115,11 +133,13 @@ export function createMap(host, { onPick } = {}) {
       const key = view.places.map(p => `${p.name}|${p.pt ? p.pt.lat + "," + p.pt.lon : "-"}`).join(";");
       const changed = key !== built;
       if (changed) { built = key; rebuild(view.places); fit(); }
-      view.places.forEach((p, i) => (pins[i] || []).forEach(({ root, tm, dd }) => {
+      view.places.forEach((p, i) => (pins[i] || []).forEach(parts => {
+        const { root, tm, zn, dd, mood } = parts;
+        if (parts.face !== p.mood) { parts.face = p.mood; mood.replaceChildren(icon(p.mood || "content")); }
         root.className = `pin t${p.tier}${p.pt && p.pt.approx ? " approx" : ""}`;
-        tm.textContent = p.time; dd.textContent = p.day || ""; root.setAttribute("aria-label", `${p.tip || `${p.name}, ${p.time}`}. Show it in other time zones`);
+        tm.textContent = p.time; zn.textContent = p.zone || ""; dd.textContent = p.day || ""; root.setAttribute("aria-label", `${p.tip || `${p.name}, ${p.time}`}. Show it in other time zones`);
       }));
-      flipPins(); sun = sunAt(view.sunMs); redraw();
+      oneCopy(); flipPins(); sun = sunAt(view.sunMs); redraw();
     },
     fit, redraw,
     zoomIn() { map.zoomIn(); }, zoomOut() { map.zoomOut(); },
