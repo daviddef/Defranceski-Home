@@ -6,7 +6,11 @@ import { buildIcs } from "./ics.js";
 import { clockChanges } from "./watch.js";
 import { listGroups, saveGroup, deleteGroup } from "./groups.js";
 import { MODES, routinesHit, routineWindows, clashCount, promptText, toMin, fromMin, cleanRoutines, DEFAULT_ROUTINES } from "./profiles.js";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText } from "./story.js";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js";
+import { saveLast, readLast } from "./last.js";
+import { sheetFor, sayLine } from "./zonesheet.js";
+import { createMap } from "./map.js";
+import { pinPoint } from "./geo.js";
 import { zoneNames, rangeText, dayText, relation, messageFor, AMBIGUOUS, utcLabel } from "./say.js";
 
 const $ = id => document.getElementById(id);
@@ -46,6 +50,9 @@ function renderBoard() {
     const who = el("div", "who"), nm = el("div", "nm", p.name);
     if (p.country) nm.append(el("small", "", p.country));
     if (p.you) nm.append(el("small", "", "· your clock"));
+    nm.tabIndex = 0; nm.setAttribute("role", "button"); nm.setAttribute("aria-label", `${p.name}: show the time in other zones`);
+    nm.addEventListener("click", e => { e.stopPropagation(); openSheet(idx); });
+    nm.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSheet(idx); } });
     who.append(nm, el("div", "lt")); who.dataset.i = idx;
     const rm = el("button", "rm", "×"); rm.type = "button"; rm.setAttribute("aria-label", "Remove " + p.name);
     rm.addEventListener("click", e => { e.stopPropagation(); removePlace(idx); });
@@ -111,8 +118,93 @@ function setSlot(i) {
   renderMeet();
 }
 
+/* ---------- the map (satellite, the sun's shadow, a pin per person) ---------- */
+let mapView = null;
+function initMap() {
+  const parts = ["map", "rail"];                           // shown first: Leaflet measures its box when it starts, and a hidden box measures zero
+  $("stage").classList.add("hasmap"); for (const id of parts) $(id).hidden = false;
+  mapView = createMap($("map"), { onPick: i => openSheet(i) });
+  if (!mapView) { $("stage").classList.remove("hasmap"); for (const id of parts) $(id).hidden = true; return; }   // Leaflet did not load: the page works without a map
+  $("zin").addEventListener("click", () => mapView.zoomIn());
+  $("zout").addEventListener("click", () => mapView.zoomOut());
+  $("fit").addEventListener("click", () => mapView.fit());
+  $("nightbtn").addEventListener("click", () => $("nightbtn").setAttribute("aria-pressed", String(mapView.setNight(!mapView.night))));
+  mapView.invalidate();
+  window.addEventListener("load", () => mapView.invalidate());
+}
+/** Tell the map who is where and how their hour is for this meeting. It shows what the timeline decided; it decides nothing. */
+function syncMap() {
+  if (!mapView) return;
+  if (!state.places.length || state.startMs == null) { mapView.update({ places: [], sunMs: Date.now() }); $("chip").hidden = true; return; }
+  const startMs = state.startMs, endMs = startMs + state.durMin * 60000, tz0 = anchor(), score = windowScore(zones(), startMs, state.durMin, bands());
+  const rows = state.places.map(p => {
+    const sc = windowScore([p.timeZone], startMs, state.durMin, bands()), sh = dayShift(p.timeZone, tz0, startMs), pt = pinPoint(p, seed);
+    return { name: p.name, pt, tier: sc.worst, time: clock(p.timeZone, startMs), day: sh ? fmtDay(p.timeZone, startMs).split(" ")[0] : "",
+      tip: `${p.name}: ${clock(p.timeZone, startMs)}, ${TIER_WORDS[sc.worst]}${pt && pt.approx ? " (pin is the largest place in this time zone)" : ""}`, ok: sc.worst === 0 };
+  });
+  mapView.update({ places: rows, sunMs: startMs + state.durMin * 30000 });
+  const chip = $("chip"), good = rows.filter(r => r.ok).length;
+  chip.hidden = false; chip.className = "chip glass w" + score.worst;
+  $("chipwhen").textContent = `${fmtDay(tz0, startMs)}, ${clock(tz0, startMs)}–${clock(tz0, endMs)} ${state.places[0].name}`;
+  $("chipsub").textContent = good === rows.length ? (rows.length === 1 ? "In " + TIER_WORDS[0] : `Everyone is in ${TIER_WORDS[0]}`) : `${good} of ${rows.length} in ${TIER_WORDS[0]}`;
+}
+
+/* ---------- the places you last used (this device only) ---------- */
+let lastTimer = 0;
+function queueSaveLast() { clearTimeout(lastTimer); lastTimer = setTimeout(() => saveLast(store(), state), 400); }   // dragging the meeting must not write on every move
+window.addEventListener("pagehide", () => { clearTimeout(lastTimer); saveLast(store(), state); });
+
+/* ---------- a place's sheet: its time in the zones people say, and its country and flag ---------- */
+let sheetSeq = 0;
+const countryName = code => { try { return code ? new Intl.DisplayNames(["en"], { type: "region" }).of(code) || "" : ""; } catch { return ""; } };
+function zoneRow(r) {
+  const li = el("li", "zr"), left = el("div", "zl"), right = el("div", "zt");
+  left.append(el("b", "", r.abbr), el("span", "", r.label));
+  right.append(el("span", "tm", r.time)); if (r.day) right.append(el("em", "dd", r.day));
+  li.append(left, right, el("div", "zu", `${r.long} · ${r.utc}${r.dst ? " · daylight time" : ""}`));
+  return li;
+}
+function openSheet(i) {
+  const p = state.places[i];
+  if (!p || state.startMs == null) return;
+  const startMs = state.startMs, endMs = startMs + state.durMin * 60000, sh = sheetFor(p, state.places, startMs, endMs), seq = ++sheetSeq;
+  const code = (p.country || p.wording || "").toUpperCase(), body = $("sheet-body"), flag = $("sheet-flag");
+  $("sheet-title").textContent = p.name;
+  $("sheet-country").textContent = countryName(code);
+  flag.hidden = true; flag.removeAttribute("src"); $("sheet-more").hidden = true;
+  body.replaceChildren();
+
+  const when = el("div", "swhen");
+  when.append(el("b", "", `${sh.own.day}, ${sh.own.time} ${sh.own.abbr}`), el("span", "", `${sh.own.long} · ${sh.own.utc}${sh.own.dst ? " · daylight time" : ""}`));
+  if (sh.own.ambiguous) when.append(el("span", "samb", `${sh.own.abbr} also means ${sh.own.ambiguous}: add the UTC offset when you say it.`));
+  const say = el("div", "ssay"), line = el("pre", "msg", sayLine(sh)), copy = el("button", "primary", "Copy"), note = el("span", "fine");
+  copy.type = "button"; note.setAttribute("role", "status");
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(line.textContent); note.textContent = "Copied."; } catch { note.textContent = "Select the text and copy it."; }
+    setTimeout(() => { note.textContent = ""; }, 2500);
+  });
+  say.append(el("h3", "", "Say it"), line, el("div", "srow", ""), );
+  say.lastChild.append(copy, note);
+  body.append(when, say);
+  if (sh.others.length) { const ul = el("ul", "zlist"); ul.append(...sh.others.map(zoneRow)); body.append(el("h3", "", "The others in this meeting"), ul); }
+  const ul = el("ul", "zlist"); ul.append(...sh.common.map(zoneRow));
+  body.append(el("h3", "", "Zones people ask about"), ul, el("p", "fine", "Names and offsets come from the time zone database for this date, so summer and winter names are right. The same abbreviation can mean different zones in different countries: say the UTC offset if in doubt."));
+  if (!$("sheet").open) $("sheet").showModal();
+
+  loadFlagDoc(code).then(doc => {
+    if (seq !== sheetSeq || !doc) return;
+    const era = presentFlag(doc);
+    if (doc.name) $("sheet-country").textContent = doc.name;
+    if (era) { flag.src = svgDataUrl(era.art); flag.alt = "Flag of " + (doc.name || countryName(code)); flag.hidden = false; }
+    if (typeof doc.page === "string" && doc.page.startsWith("https://recordatlas.org/")) { $("sheet-more").href = doc.page; $("sheet-more").hidden = false; }
+  });
+}
+$("sheet-close").addEventListener("click", () => $("sheet").close());
+$("sheet").addEventListener("click", e => { if (e.target === $("sheet")) $("sheet").close(); });   // a click on the backdrop
+
 /* ---------- the meeting: frame, per-place clocks, share link ---------- */
 function renderMeet() {
+  syncMap(); queueSaveLast();
   if (!state.places.length) { $("when").replaceChildren(); $("best").replaceChildren(); return; }
   const ds = dayStart(), i = slotIndex(), tz0 = anchor(), startMs = state.startMs, endMs = startMs + state.durMin * 60000;
   const meet = $("meet");
@@ -306,8 +398,8 @@ function renderResults(res, q) {
   });
   ul.hidden = false; $("q").setAttribute("aria-expanded", "true");
   setSource(res.source === "atlas"
-    ? (res.ambiguous ? "More than one place has this name: pick yours." : "Searched the Record Atlas.")
-    : "Record Atlas place search could not be reached, so this searched a built-in list of " + seed.length.toLocaleString("en-GB") + " larger places (small towns and villages are missing)." + (res.ambiguous ? " More than one place has this name." : ""));
+    ? (res.ambiguous ? "" : "Searched the Record Atlas.")             // several places sharing a name is plain from the list itself
+    : "Record Atlas place search could not be reached, so this searched a built-in list of " + seed.length.toLocaleString("en-GB") + " larger places (small towns and villages are missing).");
 }
 function closeResults() { $("results").hidden = true; $("q").setAttribute("aria-expanded", "false"); }
 function choose(i) { const p = picks[i]; if (!p) return; addPlace(p); $("q").value = ""; closeResults(); $("q").focus(); }
@@ -379,7 +471,7 @@ $("ics").addEventListener("click", () => {
     description: messageFor(state.places, startMs, endMs, state.durMin, null), url: location.href });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
-  a.download = "samesun-meeting.ics"; document.body.append(a); a.click(); a.remove();
+  a.download = "awake-meeting.ics"; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
@@ -497,10 +589,12 @@ try { const t = localStorage.getItem("samesun-theme"); if (t === "dark" || t ===
 
 /* ---------- start ---------- */
 function load() {
-  const from = decode(location.hash);
-  state.durMin = DURATIONS.includes(from.durMin) ? from.durMin : 60;
-  state.mode = from.mode; state.routines = from.routines; syncMode();
-  state.places = from.places.length ? from.places : [hereFromBrowser(Intl.DateTimeFormat().resolvedOptions().timeZone)];
+  const from = decode(location.hash), q = new URLSearchParams(location.hash.replace(/^#/, ""));
+  // A link with places is the plan. A bare address reopens on the places you last used on this device, then where you are.
+  const last = from.places.length ? null : readLast(store()), keep = last && !q.has("m") && !q.has("d");
+  state.durMin = keep ? last.durMin : DURATIONS.includes(from.durMin) ? from.durMin : 60;
+  state.mode = keep ? last.mode : from.mode; state.routines = keep ? last.routines : from.routines; syncMode();
+  state.places = from.places.length ? from.places : last ? last.places : [hereFromBrowser(Intl.DateTimeFormat().resolvedOptions().timeZone)];
   for (const p of state.places) if (!p.country) p.wording = countryForZone(seed, p.timeZone);
   chooseStart(from.startMs);
   if (from.startMs == null) chooseStart();
@@ -509,6 +603,7 @@ function load() {
 // replaceState (our own writes) never fires hashchange; a pasted or edited link does, and is read as a new plan.
 window.addEventListener("hashchange", load);
 (async () => {
+  initMap();
   try { seed = expandSeed(await (await fetch(SEED_URL)).json()); } catch { seed = []; }
   load();
   renderGroups();

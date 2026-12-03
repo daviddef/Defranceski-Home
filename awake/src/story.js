@@ -64,3 +64,16 @@ export async function loadStory(place, { base = "./data/story/", fetchImpl = fet
   }
   return { regions, flags, regionsDoc };
 }
+
+/** The flag in use today from a country's flag document: the era marked present, else the newest dated one, else null. */
+export function presentFlag(doc) {
+  const eras = flagTimeline(doc).filter(e => e && typeof e.art === "string" && e.art.includes("<svg"));
+  return eras.find(e => e.present) || eras[0] || null;
+}
+
+/** Just a country's flag document (the sheet needs the flag and the country's name, not the era maps). null if the Atlas bundle has none. */
+export async function loadFlagDoc(cc, { base = "./data/story/", fetchImpl = fetch } = {}) {
+  const code = String(cc || "").toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code)) return null;
+  try { const res = await fetchImpl(`${base}flags/${code}.json`); return res.ok ? await res.json() : null; } catch { return null; }
+}
