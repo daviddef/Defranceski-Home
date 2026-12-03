@@ -316,3 +316,12 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .stepper{display:inline-flex;gap:4px}.stepper .ghost{padding:6px 10px}
 
 .ic.face{fill:initial;stroke:initial;stroke-width:initial}
+
+/* place card: headlines */
+.news{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.news h3{margin:0 0 6px;font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.nlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.nlist a{color:var(--ink);font:600 14.5px/1.35 var(--serif);text-decoration:none;display:block}
+.nlist a:hover{text-decoration:underline}
+.nsrc{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.news .fine{margin:8px 0 0;font-size:11.5px}

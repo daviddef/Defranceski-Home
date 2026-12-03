@@ -2,6 +2,7 @@ import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneA
 import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js";
 import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js";
 import { API_BASE, SEED_URL } from "./config.js";
+import { fetchHeadlines, ago } from "./news.js";
 import { buildIcs } from "./ics.js";
 import { clockChanges } from "./watch.js";
 import { listGroups, saveGroup, deleteGroup } from "./groups.js";
@@ -242,6 +243,20 @@ function openSheet(i) {
   const key = el("p", "fine rkey");
   for (const t of [0, 1, 2, 3]) { const sw = el("span", "rki"), c = el("i", "rkd t" + t); sw.append(c, document.createTextNode(TIER_WORDS[t])); key.append(sw); }
   body.append(all, key);
+
+  // In the news: one or two headlines for this place, filled in when they arrive. No headlines, no section.
+  const news = el("section", "news"); news.hidden = true; body.insertBefore(news, all);
+  fetchHeadlines({ name: p.name, countryCode: code, countryName: countryName(code) }, { apiBase: API_BASE }).then(items => {
+    if (seq !== sheetSeq || !items.length) return;
+    const ul = el("ul", "nlist");
+    for (const it of items) {
+      const li = el("li"), a = el("a", "", it.title); a.href = it.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+      li.append(a, el("span", "nsrc", [it.source, ago(it.published)].filter(Boolean).join(" · ")));
+      ul.append(li);
+    }
+    news.replaceChildren(el("h3", "", "In the news"), ul, el("p", "fine", "Headlines from Google News, linked to each outlet."));
+    news.hidden = false;
+  });
   if (!$("sheet").open) $("sheet").showModal();
 
   loadFlagDoc(code).then(doc => {
