@@ -5,7 +5,7 @@ import { API_BASE, SEED_URL } from "./config.js";
 import { buildIcs } from "./ics.js";
 import { clockChanges } from "./watch.js";
 import { listGroups, saveGroup, deleteGroup } from "./groups.js";
-import { MODES, routinesHit, routineWindows, clashCount, promptText, toMin, fromMin, cleanRoutines, DEFAULT_ROUTINES } from "./profiles.js";
+import { MODES, DEFAULT_ROUTINES } from "./profiles.js";
 import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js";
 import { saveLast, readLast } from "./last.js";
 import { sheetFor, sayLine } from "./zonesheet.js";
@@ -24,8 +24,7 @@ const nowStart = () => Math.floor(Date.now() / 60000) * 60000;
 const clockS = (tz, ms) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(ms);
 
 const state = { places: [], startMs: null, live: true, durMin: 60, mode: "work", routines: { ...DEFAULT_ROUTINES } };   // live: the meeting is "right now" and the clocks tick
-const bands = () => MODES[state.mode].bands;
-const family = () => state.mode === "family";
+const bands = () => MODES.work.bands;
 let seed = [];
 
 /* ---------- derived values ---------- */
@@ -66,7 +65,6 @@ function renderBoard() {
     for (let i = 0; i < SLOTS; i++) {
       const ms = ds + i * STEP, pr = partsAt(p.timeZone, ms);
       const mm = pr.h * 60 + pr.mi, c = el("div", "cell t" + tierOfMinute(mm, bands()));
-      if (family()) { const w = [...routineWindows(state.routines)].reverse().find(x => mm >= x.from && mm < x.to); if (w) c.classList.add("rt", "r-" + w.id); }
       if (pr.mi === 0) c.append(el("span", "", String(pr.h)));
       if (pr.h === 0 && pr.mi === 0) { c.classList.add("day"); c.append(el("em", "", pr.dow)); }
       track.append(c);
@@ -146,8 +144,8 @@ function syncMap() {
   const startMs = state.startMs, endMs = startMs + state.durMin * 60000, tz0 = anchor(), score = windowScore(zones(), startMs, state.durMin, bands());
   const rows = state.places.map(p => {
     const sc = windowScore([p.timeZone], startMs, state.durMin, bands()), sh = dayShift(p.timeZone, tz0, startMs), pt = pinPoint(p, seed);
-    const zone = zoneNames(p.timeZone, cc(p), startMs).abbr, hits = family() ? routinesHit(p.timeZone, startMs, state.durMin, state.routines) : [];
-    return { name: p.name, pt, zone, mood: moodOf(sc.worst, hits.length ? hits[0].icon : ""), tier: sc.worst, time: `${clock(p.timeZone, startMs)}–${clock(p.timeZone, endMs)}`, day: sh ? fmtDay(p.timeZone, startMs).split(" ")[0] : "",
+    const zone = zoneNames(p.timeZone, cc(p), startMs).abbr;
+    return { name: p.name, pt, zone, mood: moodOf(sc.worst), tier: sc.worst, time: `${clock(p.timeZone, startMs)}–${clock(p.timeZone, endMs)}`, day: sh ? fmtDay(p.timeZone, startMs).split(" ")[0] : "",
       tip: `${p.name}: ${clock(p.timeZone, startMs)} to ${clock(p.timeZone, endMs)} ${zone}, ${TIER_WORDS[sc.worst]}${pt && pt.approx ? " (pin is the largest place in this time zone)" : ""}`, ok: sc.worst === 0 };
   });
   mapView.update({ places: rows, sunMs: state.live ? Date.now() : startMs + state.durMin * 30000 });
@@ -189,7 +187,7 @@ const offsetShort = u => (u === "UTC" ? "±0" : u.replace("UTC", ""));
 function tile(r, label, startMs) {
   const w = windowScore([r.tz], startMs, state.durMin, bands()).worst, li = el("li", "tile");
   const top = el("div", "tt"); top.append(el("b", "", r.abbr), el("i", "", offsetShort(r.utc)), el("span", "", label));
-  const mid = el("div", "tm2"), dot = el("span", "tdot t" + w); dot.title = TIER_WORDS[w]; dot.append(icon(moodOf(w, family() ? ((routinesHit(r.tz, startMs, state.durMin, state.routines)[0] || {}).icon || "") : "")));
+  const mid = el("div", "tm2"), dot = el("span", "tdot t" + w); dot.title = TIER_WORDS[w]; dot.append(icon(moodOf(w)));
   mid.append(dot, el("span", "", r.time)); if (r.shift) mid.append(el("em", "dd", r.shift < 0 ? "−1d" : "+1d"));
   li.title = `${r.long} (${r.utc}): ${TIER_WORDS[w]}${r.dst ? ", daylight time" : ""}`;
   li.append(top, mid, ribbon(r.tz, startMs, state.durMin));
@@ -217,7 +215,7 @@ function openSheet(i) {
   const w = windowScore([tz], startMs, state.durMin, bands()).worst, m = minuteOfDay(tz, startMs), rel = relation(tz, anchor(), state.places[0].name, startMs);
   const hero = el("section", "hero w" + w), top = el("div", "htop"), big = el("div", "hbig");
   big.append(el("b", "", `${sh.own.time} ${sh.own.abbr}`), el("span", "", `${sh.own.day} · ${sh.own.utc}${sh.own.dst ? " · daylight time" : ""}${i > 0 ? " · " + rel.text : ""}`));
-  const badge = el("span", "badge t" + w); badge.append(icon(moodOf(w, family() ? ((routinesHit(tz, startMs, state.durMin, state.routines)[0] || {}).icon || "") : "")), document.createTextNode(TIER_WORDS[w]));
+  const badge = el("span", "badge t" + w); badge.append(icon(moodOf(w)), document.createTextNode(TIER_WORDS[w]));
   top.append(big, badge); hero.append(top);
   const pt = pinPoint(p, seed), sunInfo = pt ? sunLine(tz, pt, startMs) : null;
   hero.append(ribbon(tz, startMs, state.durMin, sunInfo ? sunInfo.marks : []));
@@ -227,7 +225,6 @@ function openSheet(i) {
   else if (sunInfo) foot.append(el("span", "hsun", sunInfo.text));
   hero.append(foot);
   if (sh.own.ambiguous) hero.append(el("p", "hamb", `${sh.own.abbr} also means ${sh.own.ambiguous}: add the UTC offset when you say it.`));
-  if (family()) { const hits = routinesHit(tz, startMs, state.durMin, state.routines); if (hits.length) hero.append(chipRow(hits, p.name)); }
 
   // Say it: one line to paste.
   const say = el("div", "ssay"), line = el("pre", "msg", sayLine(sh)), copy = el("button", "primary", "Copy"), note = el("span", "fine");
@@ -286,10 +283,6 @@ function renderMeet() {
   });
 
   let msg = messageFor(state.places, startMs, endMs, state.durMin, null);
-  if (family()) {
-    const heads = state.places.flatMap(p => routinesHit(p.timeZone, startMs, state.durMin, state.routines).map(w => "• " + promptText(w, p.name)));
-    if (heads.length) msg += "\n\nHeads-up:\n" + heads.join("\n");
-  }
   $("msg").textContent = msg + "\n\n" + location.href;
   renderHowto(startMs);
   renderWatch(startMs);
@@ -298,13 +291,6 @@ function renderMeet() {
   $("day").value = `${dayParts().y}-${pad(dayParts().mo)}-${pad(dayParts().d)}`;
   $("dur").value = String(state.durMin);
   try { history.replaceState(null, "", "#" + encode(state)); } catch { /* sandboxed frame */ }
-}
-
-/** The routine chips for one place: an icon and a sentence each ("Denver: kids' bedtime"). */
-function chipRow(hits, placeName) {
-  const row = el("div", "chips");
-  for (const w of hits) { const c = el("span", "chip r-" + w.id); c.append(icon(w.icon), document.createTextNode(promptText(w, placeName))); row.append(c); }
-  return row;
 }
 
 /** What the sky is doing for someone at this local minute. */
@@ -317,8 +303,8 @@ function skyIcon(m) {
 }
 const VERDICT = ["Everyone in working hours", "Everyone awake; someone early or in the evening", "Someone is up very early or late", "Someone is asleep"];
 
-/** What ranks the starts: the day's bands for this mode, and in family mode how few routines the call lands on. */
-const bestOpts = () => ({ bands: bands(), conflicts: family() ? ms => clashCount(zones(), ms, state.durMin, state.routines) : () => 0 });
+/** What ranks the starts: the day's bands. */
+const bestOpts = () => ({ bands: bands(), conflicts: () => 0 });
 
 function renderBest(ds) {
   const out = $("best"); out.replaceChildren();
@@ -338,18 +324,11 @@ function renderBest(ds) {
       const sc = windowScore([p.timeZone], b.startMs, state.durMin, bands()), m = minuteOfDay(p.timeZone, b.startMs), sh = dayShift(p.timeZone, tz0, b.startMs);
       const pill = el("span", "pill t" + sc.worst);
       pill.title = `${p.name}: ${TIER_WORDS[sc.worst]}`;
-      pill.append(icon(moodOf(sc.worst, family() ? ((routinesHit(p.timeZone, b.startMs, state.durMin, state.routines)[0] || {}).icon || "") : "")), el("span", "pn", p.name), el("span", "pt", clock(p.timeZone, b.startMs) + (sh ? (sh > 0 ? " +1d" : " −1d") : "")));
+      pill.append(icon(moodOf(sc.worst)), el("span", "pn", p.name), el("span", "pt", clock(p.timeZone, b.startMs) + (sh ? (sh > 0 ? " +1d" : " −1d") : "")));
       who.append(pill);
     }
     btn.append(who);
     btn.append(el("span", "verdict w" + b.worst, VERDICT[b.worst]));
-    if (family()) {
-      const hits = state.places.flatMap(p => routinesHit(p.timeZone, b.startMs, state.durMin, state.routines).map(w => ({ w, p })));
-      const heads = el("span", "heads");
-      if (!hits.length) heads.append(el("span", "clear", "Clear of school run, dinner and bedtime"));
-      for (const { w, p } of hits) { const c = el("span", "chip r-" + w.id); c.append(icon(w.icon), document.createTextNode(promptText(w, p.name))); heads.append(c); }
-      btn.append(heads);
-    }
     btn.addEventListener("click", () => { setSlot(b.i); centerMeet(); });
     li.append(btn); out.append(li);
   });
@@ -492,24 +471,7 @@ $("copy").addEventListener("click", async () => {
   catch { out.textContent = "Copy the address from the bar: it holds this meeting."; }
   setTimeout(() => { out.textContent = ""; }, 3000);
 });
-function syncMode() {
-  document.querySelectorAll(".seg [data-mode]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.mode === state.mode)));
-  $("routines").hidden = !family(); $("rlegend").hidden = !family();
-  $("modenote").textContent = MODES[state.mode].note;
-  const r = state.routines;
-  $("r-sch-a").value = fromMin(r.school[0]); $("r-sch-b").value = fromMin(r.school[1]);
-  $("r-din-a").value = fromMin(r.dinner[0]); $("r-din-b").value = fromMin(r.dinner[1]); $("r-bed").value = fromMin(r.bed);
-}
-document.querySelectorAll(".seg [data-mode]").forEach(b => b.addEventListener("click", () => {
-  if (state.mode === b.dataset.mode) return;
-  state.mode = b.dataset.mode; syncMode();
-  chooseStart(state.startMs); renderBoard();
-}));
-for (const id of ["r-sch-a", "r-sch-b", "r-din-a", "r-din-b", "r-bed"]) $(id).addEventListener("change", () => {
-  const v = i => toMin($(i).value);
-  state.routines = cleanRoutines({ school: [v("r-sch-a"), v("r-sch-b")], dinner: [v("r-din-a"), v("r-din-b")], bed: v("r-bed") ?? undefined });
-  syncMode(); renderBoard();
-});
+function syncMode() { $("modenote").textContent = MODES.work.note; }
 $("copymsg").addEventListener("click", async () => {
   const out = $("copiedmsg");
   try { await navigator.clipboard.writeText($("msg").textContent); out.textContent = "Message copied."; }
@@ -610,12 +572,12 @@ function renderGroups(note) {
   if (!groups.length) { ul.append(el("li", "fine", "Nothing saved yet. Set up the places, then save them here to come back to.")); return; }
   for (const g of groups) {
     const li = el("li", "group"), head = el("div", "ghead");
-    head.append(el("b", "", g.name), el("span", "gmeta", `${g.mode === "family" ? "Family" : "Work"} · ${g.durMin} min`));
+    head.append(el("b", "", g.name), el("span", "gmeta", `${g.durMin} min`));
     const pills = el("div", "gpl"); for (const p of g.places) pills.append(el("span", "pill t0", p.name));
     const act = el("div", "gact"), load = el("button", "ghost", "Load"), del = el("button", "ghost", "Delete");
     load.type = del.type = "button";
     load.addEventListener("click", () => {
-      state.places = g.places.map(p => ({ ...p })); state.mode = g.mode; state.durMin = g.durMin; state.routines = g.routines;
+      state.places = g.places.map(p => ({ ...p })); state.durMin = g.durMin;
       for (const p of state.places) if (!p.country) p.wording = countryForZone(seed, p.timeZone);
       syncMode(); chooseStart(); renderBoard(); window.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -672,7 +634,7 @@ function load() {
   // A link with places is the plan. A bare address reopens on the places you last used on this device, then where you are.
   const last = from.places.length ? null : readLast(store()), keep = last && !q.has("m") && !q.has("d");
   state.durMin = keep ? last.durMin : DURATIONS.includes(from.durMin) ? from.durMin : 60;
-  state.mode = keep ? last.mode : from.mode; state.routines = keep ? last.routines : from.routines; syncMode();
+  state.mode = "work"; state.routines = { ...DEFAULT_ROUTINES }; syncMode();          // links and saved groups from the old family mode open as plain work meetings
   state.places = from.places.length ? from.places : last ? last.places : [hereFromBrowser(Intl.DateTimeFormat().resolvedOptions().timeZone)];
   for (const p of state.places) if (!p.country) p.wording = countryForZone(seed, p.timeZone);
   state.live = from.startMs == null;                    // a link with a time is that meeting; a bare address is "right now"

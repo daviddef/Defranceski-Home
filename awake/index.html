@@ -44,10 +44,6 @@
   </section>
 
   <section class="controls" aria-label="Meeting">
-    <div class="seg" role="radiogroup" aria-label="Kind of meeting">
-      <button type="button" role="radio" data-mode="work" aria-checked="true">Work</button>
-      <button type="button" role="radio" data-mode="family" aria-checked="false">Family</button>
-    </div>
     <span class="stepper"><button id="earlier" type="button" class="ghost" aria-label="One hour earlier">‹ 1 h</button><button id="later" type="button" class="ghost" aria-label="One hour later">1 h ›</button></span>
     <label>Day <input id="day" type="date"></label>
     <label>Length
@@ -56,16 +52,6 @@
     <button id="nowbtn" type="button" class="ghost nowbtn" aria-pressed="true">Live now</button>
     <button id="copy" type="button" class="primary">Copy link</button>
     <span id="copied" class="fine" role="status"></span>
-  </section>
-
-  <section id="routines" class="routines" aria-label="Your family's day" hidden>
-    <h3>Your family's day <small>typical times: change them to match yours</small></h3>
-    <div class="rgrid">
-      <label><span class="rl"><i class="rk school"></i>School run</span><span><input id="r-sch-a" type="time"> to <input id="r-sch-b" type="time"></span></label>
-      <label><span class="rl"><i class="rk dinner"></i>Dinner</span><span><input id="r-din-a" type="time"> to <input id="r-din-b" type="time"></span></label>
-      <label><span class="rl"><i class="rk bed"></i>Kids' bedtime</span><span><input id="r-bed" type="time"></span></label>
-    </div>
-    <p class="fine">These are the same wall-clock times in every place. The link carries them, so the people you send it to see your family's day.</p>
   </section>
 
   <section class="best" aria-label="Best times">
@@ -77,7 +63,6 @@
     <p id="modenote" class="fine modenote"></p>
     <div class="legend" aria-hidden="true">
       <i class="sw t0"></i>working hours <i class="sw t1"></i>early or evening <i class="sw t2"></i>very early or late <i class="sw t3"></i>night
-      <span id="rlegend" class="rleg" hidden><i class="rk school"></i>school run <i class="rk dinner"></i>dinner <i class="rk bed"></i>kids' bedtime</span>
     </div>
     <div class="scroller"><div id="board" class="board"></div></div>
     <p class="fine">Type a time in any row and every place follows: that is the converter. Or drag the frame, click the timeline, or use ← → on it. Click a place's name or pin for its time in other zones, its country and its flag.</p>
