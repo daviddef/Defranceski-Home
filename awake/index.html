@@ -48,6 +48,7 @@
       <button type="button" role="radio" data-mode="work" aria-checked="true">Work</button>
       <button type="button" role="radio" data-mode="family" aria-checked="false">Family</button>
     </div>
+    <span class="stepper"><button id="earlier" type="button" class="ghost" aria-label="One hour earlier">‹ 1 h</button><button id="later" type="button" class="ghost" aria-label="One hour later">1 h ›</button></span>
     <label>Day <input id="day" type="date"></label>
     <label>Length
       <select id="dur"><option value="30">30 min</option><option value="60">1 hour</option><option value="90">90 min</option><option value="120">2 hours</option></select>
@@ -79,7 +80,7 @@
       <span id="rlegend" class="rleg" hidden><i class="rk school"></i>school run <i class="rk dinner"></i>dinner <i class="rk bed"></i>kids' bedtime</span>
     </div>
     <div class="scroller"><div id="board" class="board"></div></div>
-    <p class="fine">Columns are the same instant everywhere; each row shows that place's own clock. Drag the frame, or click the timeline, or use ← → on it. Click a place's name or pin for its time in other zones, its country and its flag.</p>
+    <p class="fine">Type a time in any row and every place follows: that is the converter. Or drag the frame, click the timeline, or use ← → on it. Click a place's name or pin for its time in other zones, its country and its flag.</p>
   </section>
 
   <section class="summary" aria-label="The meeting">

@@ -43,7 +43,7 @@ function renderBoard() {
   if (!state.places.length) { board.append(el("p", "empty-board", "Add a place to begin.")); return; }
   const ds = dayStart(), anchorTz = anchor();
   const names = el("div", "names"), tracks = el("div", "tracks");
-  const rh = "50px";
+  const rh = "60px";
   names.style.setProperty("--rh", rh); tracks.style.setProperty("--rh", rh);
 
   const axis = el("div", "axis");
@@ -272,8 +272,17 @@ function renderMeet() {
     meet.querySelector(".lbl").textContent = `${clock(tz0, startMs)}–${clock(tz0, endMs)}`;
   }
   document.querySelectorAll(".who").forEach(w => {
-    const p = state.places[+w.dataset.i], lt = w.querySelector(".lt");
-    lt.replaceChildren(el("b", "", clock(p.timeZone, startMs)), document.createTextNode(`${zoneNames(p.timeZone, cc(p), startMs).abbr} · ${fmtDay(p.timeZone, startMs)}`));
+    const idx = +w.dataset.i, p = state.places[idx], lt = w.querySelector(".lt");
+    let inp = lt.querySelector("input");
+    if (!inp) {                                              // type a time in any row and every place follows: that is the converter
+      inp = el("input", "lti"); inp.type = "time"; inp.setAttribute("aria-label", `Time in ${p.name}. Type a time to see it everywhere`);
+      inp.addEventListener("change", () => { if (!inp.value) return; const [h, m] = inp.value.split(":").map(Number); setLocalTime(state.places[idx].timeZone, h, m); });
+      lt.append(inp, el("span", "ltx"));
+    }
+    if (document.activeElement !== inp) inp.value = clock(p.timeZone, startMs);
+    const rel = idx ? relation(p.timeZone, tz0, state.places[0].name, startMs).text : "your reference clock";
+    lt.querySelector(".ltx").textContent = `${zoneNames(p.timeZone, cc(p), startMs).abbr} · ${fmtDay(p.timeZone, startMs)}`;
+    lt.title = `${p.name}: ${rel}`;
   });
 
   let msg = messageFor(state.places, startMs, endMs, state.durMin, null);
@@ -452,13 +461,29 @@ $("q").addEventListener("keydown", e => {
 $("q").addEventListener("blur", () => setTimeout(closeResults, 120));
 
 /* ---------- controls ---------- */
+/** "It is 15:00 in this zone": move the meeting so that place's clock reads that, on the date it already has there. */
+function setLocalTime(tz, h, m) {
+  if (!anchor() || state.startMs == null) return;
+  const p = partsAt(tz, state.startMs), before = dayStart();
+  state.live = false; syncLive();
+  state.startMs = zonedMidnight(tz, p.y, p.mo, p.d) + (h * 60 + m) * 60000;
+  if (dayStart() !== before) renderBoard(); else renderMeet();   // the same day keeps the box you are typing in
+}
+function stepHours(n) {
+  if (state.startMs == null) return;
+  state.live = false; syncLive();
+  const before = dayStart(); state.startMs += n * 3600000;
+  if (dayStart() !== before) renderBoard(); else renderMeet();
+}
+$("earlier").addEventListener("click", () => stepHours(-1));
+$("later").addEventListener("click", () => stepHours(1));
 $("dur").addEventListener("change", () => { state.durMin = +$("dur").value; renderMeet(); });
 $("day").addEventListener("change", () => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec($("day").value);
   if (!m || !anchor()) return;
-  const i = slotIndex();
+  const mins = minuteOfDay(anchor(), state.startMs);
   state.live = false; syncLive();
-  state.startMs = zonedMidnight(anchor(), +m[1], +m[2], +m[3]) + i * STEP;
+  state.startMs = zonedMidnight(anchor(), +m[1], +m[2], +m[3]) + mins * 60000;
   renderBoard();
 });
 $("copy").addEventListener("click", async () => {
