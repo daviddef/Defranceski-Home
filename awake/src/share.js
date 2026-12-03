@@ -1,7 +1,7 @@
 /* The page address is the saved meeting: places, day, start and length live in the hash, so a link is the whole plan and there is
  * no account or server. The hash is untrusted input (anyone can hand you one): everything is checked here before it is used. */
-import { isZone } from "./zones.js?v=f8b6093654";
-import { MODE_IDS, DEFAULT_ROUTINES, cleanRoutines, toMin } from "./profiles.js?v=f8b6093654";
+import { isZone } from "./zones.js?v=7740e13ffe";
+import { MODE_IDS, DEFAULT_ROUTINES, cleanRoutines, toMin } from "./profiles.js?v=7740e13ffe";
 
 const hhmm = n => String(Math.floor(n / 60)).padStart(2, "0") + String(n % 60).padStart(2, "0");
 

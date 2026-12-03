@@ -1,23 +1,23 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=f8b6093654";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=f8b6093654";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=f8b6093654";
-import { API_BASE, SEED_URL } from "./config.js?v=f8b6093654";
-import { fetchHeadlines, ago } from "./news.js?v=f8b6093654";
-import { weekPlan, weekStart } from "./week.js?v=f8b6093654";
-import { parseAsk } from "./ask.js?v=f8b6093654";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=f8b6093654";
-import { buildIcs } from "./ics.js?v=f8b6093654";
-import { clockChanges } from "./watch.js?v=f8b6093654";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=f8b6093654";
-import { MODES, DEFAULT_ROUTINES } from "./profiles.js?v=f8b6093654";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=f8b6093654";
-import { saveLast, readLast } from "./last.js?v=f8b6093654";
-import { sheetFor, sayLine } from "./zonesheet.js?v=f8b6093654";
-import { createMap } from "./map.js?v=f8b6093654";
-import { pinPoint } from "./geo.js?v=f8b6093654";
-import { sunTimes } from "./sun.js?v=f8b6093654";
-import { icon, moodOf } from "./icons.js?v=f8b6093654";
-import { zoneNames, rangeText, dayText, relation, messageFor, AMBIGUOUS, utcLabel } from "./say.js?v=f8b6093654";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=7740e13ffe";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=7740e13ffe";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=7740e13ffe";
+import { API_BASE, SEED_URL } from "./config.js?v=7740e13ffe";
+import { fetchHeadlines, ago } from "./news.js?v=7740e13ffe";
+import { weekPlan, weekStart } from "./week.js?v=7740e13ffe";
+import { parseAsk } from "./ask.js?v=7740e13ffe";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=7740e13ffe";
+import { buildIcs } from "./ics.js?v=7740e13ffe";
+import { clockChanges } from "./watch.js?v=7740e13ffe";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=7740e13ffe";
+import { MODES, DEFAULT_ROUTINES } from "./profiles.js?v=7740e13ffe";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=7740e13ffe";
+import { saveLast, readLast } from "./last.js?v=7740e13ffe";
+import { sheetFor, sayLine } from "./zonesheet.js?v=7740e13ffe";
+import { createMap } from "./map.js?v=7740e13ffe";
+import { pinPoint } from "./geo.js?v=7740e13ffe";
+import { sunTimes } from "./sun.js?v=7740e13ffe";
+import { icon, moodOf } from "./icons.js?v=7740e13ffe";
+import { zoneNames, rangeText, dayText, relation, messageFor, AMBIGUOUS, utcLabel } from "./say.js?v=7740e13ffe";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -38,6 +38,9 @@ function dayStart() { const { y, mo, d } = dayParts(); return zonedMidnight(anch
 const slotIndex = () => Math.max(0, Math.min(SLOTS - 1, Math.round((state.startMs - dayStart()) / STEP)));
 const fmtDay = (tz, ms) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(ms);
 const zones = () => state.places.map(p => p.timeZone);
+/** Which day it is there, said against the first place's day: "tomorrow" when their date is one ahead of yours, "yesterday" when one behind. */
+const dayWord = sh => (sh > 0 ? "tomorrow" : sh < 0 ? "yesterday" : "");
+const dayChip = sh => { const c = el("span", "dw s" + (sh > 0 ? "p" : "m"), dayWord(sh)); c.title = sh > 0 ? "Already the next day there, counting from your first place's day" : "Still the day before there, counting from your first place's day"; return c; };
 
 /* ---------- public holidays: loaded per country as places are added, then everything that shows a day re-renders ---------- */
 const holDocs = new Map();                                   // country code -> doc
@@ -162,7 +165,7 @@ function syncMap() {
   const rows = state.places.map(p => {
     const sc = windowScore([p.timeZone], startMs, state.durMin, bands()), sh = dayShift(p.timeZone, tz0, startMs), pt = pinPoint(p, seed);
     const zone = zoneNames(p.timeZone, cc(p), startMs).abbr;
-    return { name: p.name, pt, zone, mood: moodOf(sc.worst), tier: sc.worst, time: `${clock(p.timeZone, startMs)}–${clock(p.timeZone, endMs)}`, day: sh ? fmtDay(p.timeZone, startMs).split(" ")[0] : "",
+    return { name: p.name, pt, zone, mood: moodOf(sc.worst), tier: sc.worst, time: `${clock(p.timeZone, startMs)}–${clock(p.timeZone, endMs)}`, day: dayWord(sh), dshift: sh,
       tip: `${p.name}: ${clock(p.timeZone, startMs)} to ${clock(p.timeZone, endMs)} ${zone}, ${TIER_WORDS[sc.worst]}${pt && pt.approx ? " (pin is the largest place in this time zone)" : ""}`, ok: sc.worst === 0 };
   });
   mapView.update({ places: rows, sunMs: state.live ? Date.now() : startMs + state.durMin * 30000 });
@@ -232,6 +235,7 @@ function openSheet(i) {
   const w = windowScore([tz], startMs, state.durMin, bands()).worst, m = minuteOfDay(tz, startMs), rel = relation(tz, anchor(), state.places[0].name, startMs);
   const hero = el("section", "hero w" + w), top = el("div", "htop"), big = el("div", "hbig");
   big.append(el("b", "", `${sh.own.time} ${sh.own.abbr}`), el("span", "", `${sh.own.day} · ${sh.own.utc}${sh.own.dst ? " · daylight time" : ""}${i > 0 ? " · " + rel.text : ""}`));
+  { const dsh = i > 0 ? dayShift(tz, anchor(), startMs) : 0; if (dsh) big.lastChild.append(" ", dayChip(dsh)); }
   const badge = el("span", "badge t" + w); badge.append(icon(moodOf(w)), document.createTextNode(TIER_WORDS[w]));
   top.append(big, badge); hero.append(top);
   const pt = pinPoint(p, seed), sunInfo = pt ? sunLine(tz, pt, startMs) : null;
@@ -320,7 +324,9 @@ function renderMeet() {
     }
     if (document.activeElement !== inp) inp.value = clock(p.timeZone, startMs);
     const rel = idx ? relation(p.timeZone, tz0, state.places[0].name, startMs).text : "your reference clock";
-    lt.querySelector(".ltx").textContent = `${zoneNames(p.timeZone, cc(p), startMs).abbr} · ${fmtDay(p.timeZone, startMs)}`;
+    const ltx = lt.querySelector(".ltx"), rsh = idx ? dayShift(p.timeZone, tz0, startMs) : 0;
+    ltx.textContent = `${zoneNames(p.timeZone, cc(p), startMs).abbr} · ${fmtDay(p.timeZone, startMs)}`;
+    if (rsh) ltx.append(" ", dayChip(rsh));
     lt.title = `${p.name}: ${rel}`;
     const nm = w.querySelector(".nm"); let tag = nm.querySelector(".hol"); const h = holidayFor(idx, startMs);
     if (h) { if (!tag) { tag = el("span", "hol"); nm.append(tag); } tag.textContent = h.level === "n" ? "Holiday" : "Regional holiday"; tag.title = `${h.name}: ${LEVEL_WORDS[h.level]}`; tag.className = "hol " + h.level; }
@@ -370,7 +376,8 @@ function renderBest(ds) {
       const sc = windowScore([p.timeZone], b.startMs, state.durMin, bands()), m = minuteOfDay(p.timeZone, b.startMs), sh = dayShift(p.timeZone, tz0, b.startMs);
       const pill = el("span", "pill t" + sc.worst);
       pill.title = `${p.name}: ${TIER_WORDS[sc.worst]}`;
-      pill.append(icon(moodOf(sc.worst)), el("span", "pn", p.name), el("span", "pt", clock(p.timeZone, b.startMs) + (sh ? (sh > 0 ? " +1d" : " −1d") : "")));
+      pill.append(icon(moodOf(sc.worst)), el("span", "pn", p.name), el("span", "pt", clock(p.timeZone, b.startMs)));
+      if (sh) pill.lastChild.append(" ", dayChip(sh));
       who.append(pill);
     }
     btn.append(who);

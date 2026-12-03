@@ -4,9 +4,9 @@
  * Leaflet is loaded by index.html from a CDN. If it did not load (offline, blocked) createMap returns null and the page works
  * exactly as before without a map. Everything on the map is drawn from DOM nodes with textContent, never innerHTML, because place
  * names come from the link a visitor was sent. The map only DISPLAYS what the timeline already decided; it never decides an hour. */
-import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=f8b6093654";
-import { gcArc, coverBox } from "./geo.js?v=f8b6093654";
-import { icon } from "./icons.js?v=f8b6093654";
+import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=7740e13ffe";
+import { gcArc, coverBox } from "./geo.js?v=7740e13ffe";
+import { icon } from "./icons.js?v=7740e13ffe";
 
 const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ATTRIBUTION = "Imagery &copy; Esri, Maxar, Earthstar Geographics";   // a fixed string of ours, not user text
@@ -143,7 +143,7 @@ export function createMap(host, { onPick } = {}) {
         const { root, tm, zn, dd, mood } = parts;
         if (parts.face !== p.mood) { parts.face = p.mood; mood.replaceChildren(icon(p.mood || "content")); }
         root.className = `pin t${p.tier}${p.pt && p.pt.approx ? " approx" : ""}`;
-        tm.textContent = p.time; zn.textContent = p.zone || ""; dd.textContent = p.day || ""; root.setAttribute("aria-label", `${p.tip || `${p.name}, ${p.time}`}. Show it in other time zones`);
+        tm.textContent = p.time; zn.textContent = p.zone || ""; dd.textContent = p.day || ""; dd.dataset.s = String(p.dshift || 0); root.setAttribute("aria-label", `${p.tip || `${p.name}, ${p.time}`}. Show it in other time zones`);
       }));
       oneCopy(); flipPins(); sun = sunAt(view.sunMs); redraw();
     },

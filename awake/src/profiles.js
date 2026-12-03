@@ -4,7 +4,7 @@
  * (8:00 to 17:30 is good, evenings are fine), and three routines are named when a call touches them: the school run, dinner and the
  * kids' bedtime. The routine times are TYPICAL defaults, set at the top of the panel, and they travel in the link so the people you
  * send it to see your family's times, not ours. Nothing here is a fact about a country. */
-import { WORK_BANDS, minuteOfDay } from "./zones.js?v=f8b6093654";
+import { WORK_BANDS, minuteOfDay } from "./zones.js?v=7740e13ffe";
 
 export const FAMILY_BANDS = [[480, 1050, 0], [420, 480, 1], [1050, 1230, 1], [360, 420, 2], [1230, 1350, 2]];
 

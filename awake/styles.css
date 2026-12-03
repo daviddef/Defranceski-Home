@@ -362,3 +362,24 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 
 .linkbtn{background:none;border:0;padding:0;margin-left:4px;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
 #results li .sub{white-space:normal}
+
+/* yesterday / tomorrow, said in words wherever a time falls on another day than your first place's */
+.dw{display:inline-block;padding:0 6px;border-radius:999px;font:600 10.5px/1.5 var(--sans);letter-spacing:.01em;text-transform:none;white-space:nowrap;color:var(--ink);vertical-align:1px}
+.dw.sp{background:color-mix(in srgb,var(--t1) 70%,transparent)}
+.dw.sm{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.pin .pd{font:600 10px/1.5 var(--sans);letter-spacing:.01em;text-transform:none;border-radius:999px;padding:0 6px;color:var(--ink)}
+.pin .pd[data-s="1"]{background:color-mix(in srgb,var(--t1) 85%,transparent)}
+.pin .pd[data-s="-1"]{background:color-mix(in srgb,var(--accent) 30%,#fff)}
+.card .pill .pt .dw{margin-left:2px}
+/* card pills: name over time, so "yesterday" has room beside the time */
+.card .pill{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ic pn" "ic pt";column-gap:5px;row-gap:0;align-items:center;padding:0}
+.card .pill .ic{grid-area:ic}.card .pill .pn{grid-area:pn;font-size:11.5px;line-height:1.2}
+.card .pill .pt{grid-area:pt;margin-left:0;font-size:12px;line-height:1.25;white-space:nowrap}
+.card .pill .pt .dw{display:block;width:max-content;max-width:100%;margin:1px 0 0;font-size:10px;padding:0 5px}
+/* pin: the "yesterday" / "tomorrow" chip sits under the time */
+.pin .lab{grid-template-areas:"mood nm zn" "mood tm tm" "mood dd dd"}
+.pin .pd{justify-self:start;margin-top:2px}
+.pin .pd:empty{display:none}
+.pin .lab{grid-template-columns:auto max-content auto}
+.pin .pn{max-width:16ch}
+.pin .pz{align-self:baseline}
