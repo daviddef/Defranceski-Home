@@ -6,6 +6,7 @@ export const ICONS = {
   moon: ["M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"],
   sunrise: ["M17 18a5 5 0 0 0-10 0", "M12 3v6M9 6l3-3 3 3", "M2 18h20M4.9 11.1l1.4 1.4M19.1 11.1l-1.4 1.4"],
   sunset: ["M17 18a5 5 0 0 0-10 0", "M12 9V3M9 6l3 3 3-3", "M2 18h20M4.9 11.1l1.4 1.4M19.1 11.1l-1.4 1.4"],
+  news: ["M4 5h13a1 1 0 0 1 1 1v12a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z", "M18 9h2a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2", "M7 9h7M7 12.5h7M7 16h4"],
   star: ["M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"],
 };
 /** Which face for how someone's hour is: tier 0 working, 1 early or evening, 2 very early or late, 3 night. */

@@ -4,9 +4,9 @@
  * Leaflet is loaded by index.html from a CDN. If it did not load (offline, blocked) createMap returns null and the page works
  * exactly as before without a map. Everything on the map is drawn from DOM nodes with textContent, never innerHTML, because place
  * names come from the link a visitor was sent. The map only DISPLAYS what the timeline already decided; it never decides an hour. */
-import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=7740e13ffe";
-import { gcArc, coverBox } from "./geo.js?v=7740e13ffe";
-import { icon } from "./icons.js?v=7740e13ffe";
+import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=b534ff9390";
+import { gcArc, coverBox } from "./geo.js?v=b534ff9390";
+import { icon } from "./icons.js?v=b534ff9390";
 
 const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ATTRIBUTION = "Imagery &copy; Esri, Maxar, Earthstar Geographics";   // a fixed string of ours, not user text
@@ -61,9 +61,9 @@ export function createMap(host, { onPick } = {}) {
   let pins = [], built = "", points = [], lineSets = [];
 
   function pinNode(name) {
-    const root = node("div", "pin t0"), dot = node("span", "dot"), lab = node("span", "lab"), nm = node("b", "pn", name), tm = node("span", "pt"), zn = node("span", "pz"), dd = node("i", "pd"), mood = node("span", "mood");
-    lab.append(mood, nm, tm, zn, dd); root.append(dot, lab); root.setAttribute("role", "button"); root.tabIndex = 0;
-    return { root, tm, zn, dd, mood };
+    const root = node("div", "pin t0"), dot = node("span", "dot"), lab = node("span", "lab"), nm = node("b", "pn", name), tm = node("span", "pt"), zn = node("span", "pz"), dd = node("i", "pd"), mood = node("span", "mood"), nw = node("span", "nw");
+    nw.append(icon("news")); nw.hidden = true; nw.title = "Headlines for this place: tap the card"; lab.append(mood, nm, tm, zn, dd, nw); root.append(dot, lab); root.setAttribute("role", "button"); root.tabIndex = 0;
+    return { root, tm, zn, dd, mood, nw };
   }
 
   function rebuild(places) {
@@ -140,7 +140,7 @@ export function createMap(host, { onPick } = {}) {
       const changed = key !== built;
       if (changed) { built = key; rebuild(view.places); fit(); }
       view.places.forEach((p, i) => (pins[i] || []).forEach(parts => {
-        const { root, tm, zn, dd, mood } = parts;
+        const { root, tm, zn, dd, mood, nw } = parts; nw.hidden = !p.news;
         if (parts.face !== p.mood) { parts.face = p.mood; mood.replaceChildren(icon(p.mood || "content")); }
         root.className = `pin t${p.tier}${p.pt && p.pt.approx ? " approx" : ""}`;
         tm.textContent = p.time; zn.textContent = p.zone || ""; dd.textContent = p.day || ""; dd.dataset.s = String(p.dshift || 0); root.setAttribute("aria-label", `${p.tip || `${p.name}, ${p.time}`}. Show it in other time zones`);

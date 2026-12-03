@@ -5,7 +5,7 @@
  * hour anyone faces, then by how many people it lands on a weekend or a whole-country public holiday for (a good hour on someone's day off is a worse
  * meeting than the same hour on a Tuesday), then by the sum. The weekend is Saturday and Sunday in the person's own place, read
  * from the platform's calendar; places whose weekend differs (Friday and Saturday in some countries) are not guessed at. */
-import { partsAt, zonedMidnight, bestStarts } from "./zones.js?v=7740e13ffe";
+import { partsAt, zonedMidnight, bestStarts } from "./zones.js?v=b534ff9390";
 
 const DAY = 86400000;
 const isWeekend = (tz, ms) => { const d = partsAt(tz, ms).dow; return d === "Sat" || d === "Sun"; };

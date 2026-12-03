@@ -2,8 +2,8 @@
  * Central, Mountain, Pacific, UK, Europe, India, Japan, Australia...), each with its abbreviation, so you can say it the way the other
  * person will hear it. Every name and offset comes from the platform's tz database through say.js; nothing is hand-typed except the
  * list of zones to show, and the labels people use for them. Pure, so it is tested without a browser. */
-import { zoneNames, rangeText, dayText, AMBIGUOUS } from "./say.js?v=7740e13ffe";
-import { dayShift } from "./zones.js?v=7740e13ffe";
+import { zoneNames, rangeText, dayText, AMBIGUOUS } from "./say.js?v=b534ff9390";
+import { dayShift } from "./zones.js?v=b534ff9390";
 
 /** Zones people ask about. `cc` picks the regional spelling and 12/24-hour habit (AEST in AU, 9 am in US). */
 export const COMMON_ZONES = [

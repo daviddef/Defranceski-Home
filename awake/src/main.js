@@ -1,23 +1,23 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=7740e13ffe";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=7740e13ffe";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=7740e13ffe";
-import { API_BASE, SEED_URL } from "./config.js?v=7740e13ffe";
-import { fetchHeadlines, ago } from "./news.js?v=7740e13ffe";
-import { weekPlan, weekStart } from "./week.js?v=7740e13ffe";
-import { parseAsk } from "./ask.js?v=7740e13ffe";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=7740e13ffe";
-import { buildIcs } from "./ics.js?v=7740e13ffe";
-import { clockChanges } from "./watch.js?v=7740e13ffe";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=7740e13ffe";
-import { MODES, DEFAULT_ROUTINES } from "./profiles.js?v=7740e13ffe";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=7740e13ffe";
-import { saveLast, readLast } from "./last.js?v=7740e13ffe";
-import { sheetFor, sayLine } from "./zonesheet.js?v=7740e13ffe";
-import { createMap } from "./map.js?v=7740e13ffe";
-import { pinPoint } from "./geo.js?v=7740e13ffe";
-import { sunTimes } from "./sun.js?v=7740e13ffe";
-import { icon, moodOf } from "./icons.js?v=7740e13ffe";
-import { zoneNames, rangeText, dayText, relation, messageFor, AMBIGUOUS, utcLabel } from "./say.js?v=7740e13ffe";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=b534ff9390";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=b534ff9390";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=b534ff9390";
+import { API_BASE, SEED_URL } from "./config.js?v=b534ff9390";
+import { fetchHeadlines, ago } from "./news.js?v=b534ff9390";
+import { weekPlan, weekStart } from "./week.js?v=b534ff9390";
+import { parseAsk } from "./ask.js?v=b534ff9390";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=b534ff9390";
+import { buildIcs } from "./ics.js?v=b534ff9390";
+import { clockChanges } from "./watch.js?v=b534ff9390";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=b534ff9390";
+import { MODES, DEFAULT_ROUTINES } from "./profiles.js?v=b534ff9390";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=b534ff9390";
+import { saveLast, readLast } from "./last.js?v=b534ff9390";
+import { sheetFor, sayLine } from "./zonesheet.js?v=b534ff9390";
+import { createMap } from "./map.js?v=b534ff9390";
+import { pinPoint } from "./geo.js?v=b534ff9390";
+import { sunTimes } from "./sun.js?v=b534ff9390";
+import { icon, moodOf } from "./icons.js?v=b534ff9390";
+import { zoneNames, rangeText, dayText, relation, messageFor, AMBIGUOUS, utcLabel } from "./say.js?v=b534ff9390";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -54,6 +54,22 @@ function ensureHolidays() {
 }
 /** {name, level} when place i has a public holiday on the local day of `ms`, else null. */
 const holidayFor = (i, ms) => { const p = state.places[i]; return p ? holidayAt(holDocs.get(ccOf(p)), p.timeZone, ms) : null; };
+
+/* ---------- headlines: asked once per place as it is added; a small news icon shows where there are some ---------- */
+const newsDocs = new Map();                                  // "name|CC" -> [{title, source, section, link, published}]
+const newsKey = p => `${p.name}|${ccOf(p)}`.toLowerCase();
+const newsFor = p => newsDocs.get(newsKey(p)) || [];
+function ensureNews() {
+  for (const p of state.places) {
+    const k = newsKey(p);
+    if (newsDocs.has(k)) continue;
+    newsDocs.set(k, []);
+    fetchHeadlines({ name: p.name, countryCode: ccOf(p) }, { apiBase: API_BASE }).then(items => {
+      newsDocs.set(k, items);
+      if (items.length) renderMeet();                          // the icon appears on the pin and the row
+    });
+  }
+}
 
 /* ---------- the timeline ---------- */
 function renderBoard() {
@@ -165,7 +181,7 @@ function syncMap() {
   const rows = state.places.map(p => {
     const sc = windowScore([p.timeZone], startMs, state.durMin, bands()), sh = dayShift(p.timeZone, tz0, startMs), pt = pinPoint(p, seed);
     const zone = zoneNames(p.timeZone, cc(p), startMs).abbr;
-    return { name: p.name, pt, zone, mood: moodOf(sc.worst), tier: sc.worst, time: `${clock(p.timeZone, startMs)}–${clock(p.timeZone, endMs)}`, day: dayWord(sh), dshift: sh,
+    return { name: p.name, pt, zone, mood: moodOf(sc.worst), tier: sc.worst, time: `${clock(p.timeZone, startMs)}–${clock(p.timeZone, endMs)}`, day: dayWord(sh), dshift: sh, news: newsFor(p).length > 0,
       tip: `${p.name}: ${clock(p.timeZone, startMs)} to ${clock(p.timeZone, endMs)} ${zone}, ${TIER_WORDS[sc.worst]}${pt && pt.approx ? " (pin is the largest place in this time zone)" : ""}`, ok: sc.worst === 0 };
   });
   mapView.update({ places: rows, sunMs: state.live ? Date.now() : startMs + state.durMin * 30000 });
@@ -276,15 +292,16 @@ function openSheet(i) {
 
   // In the news: one or two headlines for this place, filled in when they arrive. No headlines, no section.
   const news = el("section", "news"); news.hidden = true; body.insertBefore(news, all);
-  fetchHeadlines({ name: p.name, countryCode: code, countryName: countryName(code) }, { apiBase: API_BASE }).then(items => {
+  fetchHeadlines({ name: p.name, countryCode: code }, { apiBase: API_BASE }).then(items => {
     if (seq !== sheetSeq || !items.length) return;
     const ul = el("ul", "nlist");
     for (const it of items) {
       const li = el("li"), a = el("a", "", it.title); a.href = it.link; a.target = "_blank"; a.rel = "noopener noreferrer";
-      li.append(a, el("span", "nsrc", [it.source, ago(it.published)].filter(Boolean).join(" · ")));
+      li.append(a, el("span", "nsrc", [it.section ? `${it.source} · ${it.section}` : it.source, ago(it.published)].filter(Boolean).join(" · ")));
       ul.append(li);
     }
-    news.replaceChildren(el("h3", "", "In the news"), ul, el("p", "fine", "Headlines from Google News, linked to each outlet."));
+    const h = el("h3"); h.append(icon("news"), document.createTextNode(" In the news"));
+    news.replaceChildren(h, ul, el("p", "fine", "Headlines from the Guardian, matched on the place's name (it may be a namesake)."));
     news.hidden = false;
   });
   if (!$("sheet").open) $("sheet").showModal();
@@ -302,7 +319,7 @@ $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) $("shee
 
 /* ---------- the meeting: frame, per-place clocks, share link ---------- */
 function renderMeet() {
-  ensureHolidays();
+  ensureHolidays(); ensureNews();
   syncMap(); queueSaveLast();
   if (!state.places.length) { $("when").replaceChildren(); $("best").replaceChildren(); return; }
   const ds = dayStart(), i = slotIndex(), tz0 = anchor(), startMs = state.startMs, endMs = startMs + state.durMin * 60000;
@@ -328,7 +345,10 @@ function renderMeet() {
     ltx.textContent = `${zoneNames(p.timeZone, cc(p), startMs).abbr} · ${fmtDay(p.timeZone, startMs)}`;
     if (rsh) ltx.append(" ", dayChip(rsh));
     lt.title = `${p.name}: ${rel}`;
-    const nm = w.querySelector(".nm"); let tag = nm.querySelector(".hol"); const h = holidayFor(idx, startMs);
+    const nm = w.querySelector(".nm"); let tag = nm.querySelector(".hol");
+    let nw = nm.querySelector(".nw"); const hasNews = newsFor(p).length > 0;
+    if (hasNews && !nw) { nw = el("span", "nw"); nw.append(icon("news")); nw.title = "There are headlines for this place: open its card"; nm.append(nw); }
+    else if (!hasNews && nw) nw.remove(); const h = holidayFor(idx, startMs);
     if (h) { if (!tag) { tag = el("span", "hol"); nm.append(tag); } tag.textContent = h.level === "n" ? "Holiday" : "Regional holiday"; tag.title = `${h.name}: ${LEVEL_WORDS[h.level]}`; tag.className = "hol " + h.level; }
     else if (tag) tag.remove();
   });

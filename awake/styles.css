@@ -383,3 +383,12 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .pin .lab{grid-template-columns:auto max-content auto}
 .pin .pn{max-width:16ch}
 .pin .pz{align-self:baseline}
+
+/* the small news icon: a corner badge on the pin card, an inline mark on the row name, a heading icon in the place card */
+.pin .lab{position:relative}
+.pin .nw{position:absolute;top:-8px;right:-7px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--accent);color:#fff;border:2px solid var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pin .nw[hidden]{display:none}
+.pin .nw .ic{width:11px;height:11px;stroke:#fff}
+.who .nm .nw{display:inline-grid;place-items:center;margin-left:6px;width:16px;height:16px;border-radius:50%;background:var(--accent);vertical-align:2px}
+.who .nm .nw .ic{width:10px;height:10px;stroke:#fff}
+.news h3 .ic{width:14px;height:14px;vertical-align:-2px;margin-right:2px}
