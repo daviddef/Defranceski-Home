@@ -27,9 +27,9 @@ const safeUrl = u => { try { const x = new URL(u); return x.protocol === "https:
 
 export function buildIcs({ title, startMs, durMin, description = "", url = "", uid, now = Date.now() }) {
   const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Samesun//Meeting planner//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Awake//Meeting planner//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${uid || `${utcStamp(startMs)}-${Math.abs(hash(title + startMs))}@samesun`}`,
+    `UID:${uid || `${utcStamp(startMs)}-${Math.abs(hash(title + startMs))}@awake.day`}`,
     `DTSTAMP:${utcStamp(now)}`,
     `DTSTART:${utcStamp(startMs)}`,
     `DTEND:${utcStamp(startMs + durMin * 60000)}`,

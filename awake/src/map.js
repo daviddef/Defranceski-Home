@@ -14,7 +14,7 @@ const COPIES = [-360, 0, 360];                                               // 
 
 const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
-export function createMap(host) {
+export function createMap(host, { onPick } = {}) {
   const L = typeof window !== "undefined" && window.L;
   if (!L || !host) return null;
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -61,7 +61,7 @@ export function createMap(host) {
 
   function pinNode(name) {
     const root = node("div", "pin t0"), dot = node("span", "dot"), lab = node("span", "lab"), nm = node("b", "pn", name), tm = node("span", "pt"), dd = node("i", "pd");
-    lab.append(nm, tm, dd); root.append(dot, lab); root.setAttribute("role", "img");
+    lab.append(nm, tm, dd); root.append(dot, lab); root.setAttribute("role", "button"); root.tabIndex = 0;
     return { root, tm, dd };
   }
 
@@ -72,7 +72,11 @@ export function createMap(host) {
       points.push(p.pt);
       const copies = COPIES.map(shift => {
         const parts = pinNode(p.name);
-        parts.marker = L.marker([p.pt.lat, p.pt.lon + shift], { icon: L.divIcon({ html: parts.root, className: "", iconSize: [0, 0] }), keyboard: false, interactive: false, zIndexOffset: 1000 - i }).addTo(pinLayer);
+        if (onPick) {
+          parts.root.addEventListener("click", () => onPick(i));
+          parts.root.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(i); } });
+        }
+        parts.marker = L.marker([p.pt.lat, p.pt.lon + shift], { icon: L.divIcon({ html: parts.root, className: "", iconSize: [0, 0] }), keyboard: false, interactive: !!onPick, zIndexOffset: 1000 - i }).addTo(pinLayer);
         return parts;
       });
       pins.push(copies);
@@ -113,7 +117,7 @@ export function createMap(host) {
       if (changed) { built = key; rebuild(view.places); fit(); }
       view.places.forEach((p, i) => (pins[i] || []).forEach(({ root, tm, dd }) => {
         root.className = `pin t${p.tier}${p.pt && p.pt.approx ? " approx" : ""}`;
-        tm.textContent = p.time; dd.textContent = p.day || ""; root.setAttribute("aria-label", p.tip || `${p.name}, ${p.time}`);
+        tm.textContent = p.time; dd.textContent = p.day || ""; root.setAttribute("aria-label", `${p.tip || `${p.name}, ${p.time}`}. Show it in other time zones`);
       }));
       flipPins(); sun = sunAt(view.sunMs); redraw();
     },

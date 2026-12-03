@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Awake</title>
+<meta name="description" content="Find the time that works for everyone, from any place. Add places by any name they have been written under and see who is awake.">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="Awake home"><img src="./icon.svg" alt="" width="34" height="34"><span>Awake</span></a>
+  <button id="theme" class="ghost" type="button" aria-label="Switch light and dark">◐</button>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>When is everyone <em>awake</em>?</h1>
+  </section>
+
+  <section id="stage" class="stage" aria-label="Where everyone is, and who is awake">
+    <div id="map" class="map" hidden></div>
+    <div class="finder glass" aria-label="Add a place">
+      <label for="q" class="sr">Add a place by any name</label>
+      <div class="combo">
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Add a place: Pazin, Brisbane…" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+        <ul id="results" role="listbox" hidden></ul>
+      </div>
+      <p id="source" class="fine" aria-live="polite"></p>
+    </div>
+    <div id="rail" class="rail" role="group" aria-label="Map controls" hidden>
+      <button id="zin" type="button" class="rb" aria-label="Zoom in"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="zout" type="button" class="rb" aria-label="Zoom out"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="fit" type="button" class="rb" aria-label="Fit everyone in view"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="nightbtn" type="button" class="rb" aria-pressed="true" aria-label="Show day and night"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+    </div>
+    <div id="chip" class="chip glass" aria-live="polite" hidden><b id="chipwhen"></b><span id="chipsub"></span></div>
+  </section>
+
+  <section class="controls" aria-label="Meeting">
+    <div class="seg" role="radiogroup" aria-label="Kind of meeting">
+      <button type="button" role="radio" data-mode="work" aria-checked="true">Work</button>
+      <button type="button" role="radio" data-mode="family" aria-checked="false">Family</button>
+    </div>
+    <label>Day <input id="day" type="date"></label>
+    <label>Length
+      <select id="dur"><option value="30">30 min</option><option value="60">1 hour</option><option value="90">90 min</option><option value="120">2 hours</option></select>
+    </label>
+    <button id="copy" type="button" class="primary">Copy link</button>
+    <span id="copied" class="fine" role="status"></span>
+  </section>
+
+  <section id="routines" class="routines" aria-label="Your family's day" hidden>
+    <h3>Your family's day <small>typical times: change them to match yours</small></h3>
+    <div class="rgrid">
+      <label><span class="rl"><i class="rk school"></i>School run</span><span><input id="r-sch-a" type="time"> to <input id="r-sch-b" type="time"></span></label>
+      <label><span class="rl"><i class="rk dinner"></i>Dinner</span><span><input id="r-din-a" type="time"> to <input id="r-din-b" type="time"></span></label>
+      <label><span class="rl"><i class="rk bed"></i>Kids' bedtime</span><span><input id="r-bed" type="time"></span></label>
+    </div>
+    <p class="fine">These are the same wall-clock times in every place. The link carries them, so the people you send it to see your family's day.</p>
+  </section>
+
+  <section class="best" aria-label="Best times">
+    <h2>Best times that day <small>tap one to move the meeting</small></h2>
+    <ul id="best" class="cards"></ul>
+  </section>
+
+  <section class="board-wrap" aria-label="Timeline">
+    <p id="modenote" class="fine modenote"></p>
+    <div class="legend" aria-hidden="true">
+      <i class="sw t0"></i>working hours <i class="sw t1"></i>early or evening <i class="sw t2"></i>very early or late <i class="sw t3"></i>night
+      <span id="rlegend" class="rleg" hidden><i class="rk school"></i>school run <i class="rk dinner"></i>dinner <i class="rk bed"></i>kids' bedtime</span>
+    </div>
+    <div class="scroller"><div id="board" class="board"></div></div>
+    <p class="fine">Columns are the same instant everywhere; each row shows that place's own clock. Drag the frame, or click the timeline, or use ← → on it. Click a place's name or pin for its time in other zones, its country and its flag.</p>
+  </section>
+
+  <section class="summary" aria-label="The meeting, as each place says it">
+    <h2>The meeting <small>as each place says it</small></h2>
+    <ul id="when" class="when" aria-live="polite"></ul>
+    <div class="say">
+      <div class="say-head"><h3>Say it</h3><button id="copymsg" type="button" class="primary">Copy message</button><button id="ics" type="button" class="ghost">Add to calendar (.ics)</button><span id="copiedmsg" class="fine" role="status"></span></div>
+      <pre id="msg" class="msg"></pre>
+    </div>
+    <section id="watch" class="watch" aria-label="Clock changes if this repeats weekly" hidden>
+      <h3>If this repeats every week <small>clock changes to watch</small></h3>
+      <ul id="watchlist" class="watchlist"></ul>
+    </section>
+    <details class="howto">
+      <summary>What do EST, GMT and UTC+10 mean, and how do I convert?</summary>
+      <div id="howto"></div>
+    </details>
+  </section>
+
+<details id="story" class="story">
+    <summary><span class="st-title">The story of each place</span> <small>optional: who ruled the ground, and the flags that went with them</small></summary>
+    <div id="storybody" class="storybody"><p class="fine">Open to read it.</p></div>
+  </details>
+
+<section class="groups" aria-label="Saved groups">
+    <h2>Saved groups <small>kept on this device only</small></h2>
+    <form id="groupform" class="groupform">
+      <label class="sr" for="groupname">Group name</label>
+      <input id="groupname" type="text" maxlength="40" placeholder="Name this group: Grandparents, Zagreb office…" autocomplete="off">
+      <button type="submit" class="primary">Save this group</button>
+      <span id="groupmsg" class="fine" role="status"></span>
+    </form>
+    <ul id="grouplist" class="grouplist"></ul>
+  </section>
+</main>
+
+<dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-card">
+    <header class="sheet-head">
+      <img id="sheet-flag" class="sheet-flag" alt="" width="72" height="48" hidden>
+      <div class="sheet-id"><h2 id="sheet-title"></h2><p id="sheet-country" class="sheet-country"></p><a id="sheet-more" class="fine" href="#" target="_blank" rel="noopener" hidden>Flag history on the Record Atlas</a></div>
+      <button id="sheet-close" type="button" class="ghost" aria-label="Close">×</button>
+    </header>
+    <div id="sheet-body"></div>
+  </div>
+</dialog>
+
+<footer class="foot fine">
+  Places and zones: <a href="https://recordatlas.org">Record Atlas</a> (GeoNames, CC BY 4.0). Zone boundaries: timezone-boundary-builder via timezonefinder (ODbL).
+  Satellite imagery: Esri, Maxar, Earthstar Geographics; map: Leaflet. Zones are where a place is today. Hours are a planning guide, not a promise: check holidays and school terms yourself for now.
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
