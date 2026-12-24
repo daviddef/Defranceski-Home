@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8fe0"/><stop offset="1" stop-color="#bfe6ff"/></linearGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a33"/><stop offset="1" stop-color="#1d120a"/></linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4f77a"/><stop offset="1" stop-color="#3f8f2a"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#fff6c8"/><stop offset=".35" stop-color="#ffd36b"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <rect y="218" width="512" height="294" fill="url(#soil)"/>
+  <path d="M0 214 Q128 196 256 214 T512 212 V236 Q384 248 256 234 T0 236 Z" fill="#5fae3f"/>
+  <path d="M256 224 C254 180 258 150 256 118" stroke="#3f8f2a" stroke-width="22" stroke-linecap="round" fill="none"/>
+  <path d="M254 150 C190 160 128 126 118 62 C186 52 246 88 254 150 Z" fill="url(#leaf)"/>
+  <path d="M258 132 C316 140 384 110 396 46 C328 36 266 70 258 132 Z" fill="url(#leaf)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 236 V300 L186 350 V392 L252 440" stroke="#2b1a0e" stroke-width="54"/>
+    <path d="M256 300 L330 346 V380" stroke="#2b1a0e" stroke-width="40"/>
+    <path d="M256 236 V300 L186 350 V392 L252 440" stroke="#f0c58c" stroke-width="18"/>
+    <path d="M256 300 L330 346 V380" stroke="#f0c58c" stroke-width="12"/>
+  </g>
+  <circle cx="252" cy="440" r="66" fill="url(#glow)"/>
+  <circle cx="252" cy="440" r="17" fill="#fff6d8"/>
+  <circle cx="404" cy="420" r="40" fill="url(#glow)"/>
+  <path d="M404 398 L420 420 L404 444 L388 420 Z" fill="#9ef5ff"/>
+  <ellipse cx="90" cy="440" rx="40" ry="31" fill="#8d8075"/>
+</svg>
