@@ -60,7 +60,7 @@ h1{font:700 clamp(50px,8vw,84px)/.9 'Barlow Condensed',Nunito,sans-serif;margin:
 #start label{display:block;font-size:14px;margin-bottom:5px}
 #name{width:100%;height:48px;border-radius:12px;border:2px solid #f6f1dc66;background:#0c1d14;padding:0 14px;font-size:17px;user-select:text;-webkit-user-select:text}
 #go{background:var(--fire);color:#2a1703;font-weight:800;font-size:19px;min-height:54px;width:100%;margin:12px 0 8px}
-#fresh{width:100%;background:#f6f1dc1f}
+#fresh,#mode{width:100%;background:#f6f1dc1f}#mode{margin-bottom:8px;background:#2f6b3a;font-weight:800}
 #net{font-size:14px;min-height:21px;margin:14px 0!important}
 #keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;margin:0}#keys dt,#keys dd{margin:0}
 @media(max-width:700px){#start{align-items:flex-end;background:linear-gradient(0deg,#0c1d14f7 0,#0c1d14e8 58%,#0c1d1400 88%)}#start form{margin:auto 0 0;width:100%}#clock{top:auto;bottom:auto;top:14px;left:auto;right:14px;transform:none;font-size:22px}h1{font-size:52px}#right{top:64px}#toast{top:38%}}
@@ -81,7 +81,7 @@ h1{font:700 clamp(50px,8vw,84px)/.9 'Barlow Condensed',Nunito,sans-serif;margin:
  <h1>Treehouse survival</h1>
  <p>Hunt for meat, beat the hungry trolls on the bridges and steal the dragons’ treasure. Climb the mountain and defeat the evil wizard to win his spells. Spiders and slimes crawl out at night and burn at sunrise, but you are safe inside your tree house.</p>
  <label for="name">Your name in the game</label><input id="name" maxlength="14" placeholder="Explorer">
- <button id="go">Enter the forest</button><button id="fresh" type="button" hidden>Start over from day 1</button>
+ <button id="go">Enter the forest</button><button id="mode" type="button" hidden></button><button id="fresh" type="button" hidden>Start over from day 1</button>
  <p id="net">Looking for other players…</p>
  <dl id="keys"><dt><kbd>W A S D</kbd></dt><dd>Move, hold <kbd>Shift</kbd> to run</dd><dt><kbd>Space</kbd></dt><dd>Swing your sword, or click</dd><dt><kbd>1 2 3</kbd></dt><dd>Cast spells, once you beat the wizard</dd><dt><kbd>F</kbd></dt><dd>Eat meat</dd><dt><kbd>E</kbd></dt><dd>Open treasure, use the shop, sleep in a bed</dd><dt><kbd>H</kbd></dt><dd>Call friends for backup</dd><dt><kbd>M</kbd></dt><dd>Map to the dragons, the wizard and the shop</dd><dt><kbd>V</kbd></dt><dd>Sound on or off</dd></dl>
 </form></div>
@@ -104,7 +104,7 @@ const KIND={ // hp, speed, damage, radius, sight; animals drop meat, monsters dr
  s:{name:'slime',hp:26,sp:98,r:20,see:330,dmg:8,mon:1,shard:1},
  p:{name:'spider',hp:20,sp:172,r:19,see:900,dmg:7,mon:1,shard:1},
  t:{name:'troll',hp:180,sp:118,r:42,see:1400,dmg:22,mon:1,shard:5,gold:5,reach:62},
- w:{name:'wizard',hp:600,sp:95,r:26,see:240,dmg:16,mon:1,shard:8,gold:15},
+ w:{name:'wizard',hp:260,sp:75,r:26,see:240,dmg:16,mon:1,shard:8,gold:15},
  g:{name:'dragon',hp:380,sp:150,r:52,see:480,dmg:18,mon:1,shard:6,scale:3,meat:3,reach:40}};
 const ITEMS=['raw','wood','shard','gold','scale'];
 // a new sword appears by itself as soon as you carry everything it needs
@@ -333,13 +333,13 @@ const simShots=(dt,P)=>{for(const q of[...shots.values()]){
   if(hit){burst(q);shots.delete(q.id)}else if(q.t<0||!q.by&&hypot(q.x-MT.x,q.y-MT.y)>240){shots.delete(q.id);boom(q)}}};
 const wizard=(e,dt,tgt,P)=>{e.bt=(e.bt??1)-dt;const rage=e.hp<e.mx*.4,pace=rage?.7:1,near1=P.filter(p=>!p.house&&!p.dead&&hypot(p.x-MT.x,p.y-MT.y)<222);
  if(!tgt){e.st=0;e.hp=min(e.mx,e.hp+20*dt);const a=W.t*.5;e.x+=(MT.x+cos(a)*60-e.x)*dt;e.y+=(MT.y+sin(a)*60-e.y)*dt;e.a+=clamp(angd(a+1.57,e.a),-3*dt,3*dt);e.bt=1;return}
- if(!e.st){e.st=1;e.bt=1.1}{const n=KIND.w.hp*(1+.5*(near1.length-1));if(n>e.mx){e.hp+=n-e.mx;e.mx=n}} // each extra friend up here makes him tougher
+ if(!e.st){e.st=1;e.bt=1.1}{const n=KIND.w.hp*(1+.25*(near1.length-1));if(n>e.mx){e.hp+=n-e.mx;e.mx=n}} // each extra friend up here makes him tougher
  const a=atan2(tgt.y-e.y,tgt.x-e.x),d=hypot(tgt.x-e.x,tgt.y-e.y);e.a+=clamp(angd(a,e.a),-6*dt,6*dt);
- if(e.st===1){const b=a+(d<150?2.3:d>200?.5:1.57)*(e.id%2?1:-1);e.x+=cos(b)*KIND.w.sp*dt;e.y+=sin(b)*KIND.w.sp*dt;if(e.bt<0){e.n=((e.n??-1)+1)%3;e.st=2+e.n;if(e.st===4)e.st=5;e.bt=.75*pace}}
- else if(e.bt<0){if(e.n===0)for(let i=rage?-3:-2;i<=(rage?3:2);i++)shoot(0,0,e.x+cos(a)*30,e.y+sin(a)*30,a+i*.26,3,16);
-  else if(e.n===1){for(const p of near1)shoot(1,0,p.x,p.y,0,.95,24);for(let i=0;i<(rage?7:4);i++){const b=random()*TAU,q=random()*195;shoot(1,0,MT.x+cos(b)*q,MT.y+sin(b)*q,0,.95+random()*.5,24)}}
-  else for(let i=0;i<(rage?12:8);i++){const b=a+i/(rage?12:8)*TAU;shoot(2,0,e.x+cos(b)*28,e.y+sin(b)*28,b,2.6,12)}
-  e.st=1;e.bt=1.5*pace; // then he vanishes and appears somewhere else
+ if(e.st===1){const b=a+(d<150?2.3:d>200?.5:1.57)*(e.id%2?1:-1);e.x+=cos(b)*KIND.w.sp*dt;e.y+=sin(b)*KIND.w.sp*dt;if(e.bt<0){e.n=((e.n??-1)+1)%3;e.st=2+e.n;if(e.st===4)e.st=5;e.bt=1.05*pace}}
+ else if(e.bt<0){if(e.n===0)for(let i=rage?-2:-1;i<=(rage?2:1);i++)shoot(0,0,e.x+cos(a)*30,e.y+sin(a)*30,a+i*.3,3,8);
+  else if(e.n===1){for(const p of near1)shoot(1,0,p.x,p.y,0,1.15,12);for(let i=0;i<(rage?4:2);i++){const b=random()*TAU,q=random()*195;shoot(1,0,MT.x+cos(b)*q,MT.y+sin(b)*q,0,1.15+random()*.5,12)}}
+  else for(let i=0;i<(rage?7:5);i++){const b=a+i/(rage?7:5)*TAU;shoot(2,0,e.x+cos(b)*28,e.y+sin(b)*28,b,2.6,6)}
+  e.st=1;e.bt=2.3*pace; // then he vanishes and appears somewhere else
   puff(e.x,e.y,'#9a5cf0',18);for(let i=0;i<9;i++){const b=random()*TAU,q=60+random()*110,x=MT.x+cos(b)*q,y=MT.y+sin(b)*q;if(hypot(x-tgt.x,y-tgt.y)>120||i===8){e.x=x;e.y=y;break}}puff(e.x,e.y,'#9a5cf0',18)}
  const q=hypot(e.x-MT.x,e.y-MT.y);if(q>185){e.x=MT.x+(e.x-MT.x)/q*185;e.y=MT.y+(e.y-MT.y)/q*185}};
 const act=(id,a)=>{ // a player did something; the host applies it
@@ -423,13 +423,13 @@ const unpack=(w,snap)=>{if(!w||typeof w!=='object')return;W.t=num(w.t,0,1e8,W.t)
 // ---------- multiplayer: one player's page runs the forest, the rest follow it ----------
 let fly=null,flyAt=1.2,seenFly=false,sos=null,callN=0,callAt=-99,room=null,upAt=0,noHost=0,lastW=null,evSeen={},wSent=false;
 const others=()=>room?room.peers().filter(p=>!p.sameTab&&p.kind==='viewer'):[];
-const net=dt=>{if(!room)return;const now=Date.now(),mine=room.peers().find(p=>p.sameTab);if(mine&&mine.peer!==myId)myId=mine.peer;
+const net=dt=>{if(!room)return;const now=Date.now(),mine=room.peers().find(p=>p.sameTab);if(mine&&mine.peer!==myId)myId=mine.peer;if(OPEN)name=nick(myId);
  const L=others(),alive=new Set();let best=null;
  for(const q of L){const s=q.presence;if(!s||!Array.isArray(s.p))continue;const stale=now-q.updatedAt>6000,away=!!s.z;alive.add(q.peer);
   let m=mates.get(q.peer);const p=s.p,x=num(p[0],-H,H),y=num(p[1],-H,H);
-  if(!m){mates.set(q.peer,m={id:q.peer,x,y,a:0,sw:num(p[3],0,1e9),swing:0});if(started)toast(String(s.n||'Explorer').slice(0,14)+' joined the forest')}
+  if(!m){mates.set(q.peer,m={id:q.peer,x,y,a:0,sw:num(p[3],0,1e9),swing:0});if(started)toast((OPEN?nick(q.peer):String(s.n||'Explorer').slice(0,14))+' joined the forest')}
   const u=num(s.u,0,1e9);if(started&&u>(m.u||0)&&m.u!==undefined){sos={id:q.peer,t:time+15};toast(m.name+' needs backup!');snd(660,990,.3);snd(500,750,.5)}m.u=u;
-  Object.assign(m,{tx:x,ty:y,ta:num(p[2],-99,99),hp:num(p[4],0,100),house:!!p[5],sleep:p[5]===2,dead:!!p[6],lvl:num(p[7],1,SWORDS.length,1)|0,away:away||stale,name:String(s.n||'Explorer').slice(0,14),col:COLORS[num(s.c,0,7)|0]});
+  Object.assign(m,{tx:x,ty:y,ta:num(p[2],-99,99),hp:num(p[4],0,100),house:!!p[5],sleep:p[5]===2,dead:!!p[6],lvl:num(p[7],1,SWORDS.length,1)|0,away:away||stale,name:(OPEN?nick(q.peer):String(s.n||'Explorer').slice(0,14)),col:COLORS[num(s.c,0,7)|0]});
   if(num(p[3],0,1e9)!==m.sw){m.sw=num(p[3],0,1e9);m.swing=.26}
   if(s.w&&!away&&!stale){const k=num(s.w.k,0,1e9);if(!best||k>best.k||(k===best.k&&q.peer<best.peer))best={k,peer:q.peer,w:s.w}}
   if(host){const A=Array.isArray(s.a)?s.a:[];for(const a of A)if(Array.isArray(a)&&num(a[0],0,1e9)>(acks[q.peer]||0)){acks[q.peer]=num(a[0],0,1e9);act(q.peer,a)}}}
@@ -446,13 +446,17 @@ const net=dt=>{if(!room)return;const now=Date.now(),mine=room.peers().find(p=>p.
   room.presence(d).catch(()=>{})}
 };
 document.addEventListener('visibilitychange',()=>{keys.clear();if(!room||!started)return;if(document.hidden){if(host&&[...mates.values()].some(m=>!m.away)){host=pub=false;noHost=0}room.presence({z:1,w:null}).catch(()=>{});wSent=false}else room.presence({z:null}).catch(()=>{})});
-const netText=()=>{const n=mates.size;$('net').textContent=n?n+(n===1?' player is':' players are')+' in the forest now. You will join them.':room&&room.connected()?web?'You are the first one here. Friends join you with your invite link.':'You are the first one here. Friends who open this page will join you.':netFail?'Playing on your own.'+(web?'':' To play together, everyone opens this page signed in to Claude.'):'Looking for other players…'};
+const netText=()=>{const n=mates.size;$('net').textContent=OPEN?(n?n+(n===1?' player is':' players are')+' in the open forest now. You will join them.':room&&room.connected()?'Nobody else is here yet. Anyone who picks this forest will join you.':stuck||netFail?'Can’t reach the other players from this network. You can still play on your own.':'Looking for players online…')+(room?' Your name here is '+nick(myId)+'.':''):n?n+(n===1?' player is':' players are')+' in the forest now. You will join them.':room&&room.connected()?web?'You are the first one here. Friends join you with your invite link.':'You are the first one here. Friends who open this page will join you.':netFail?'Playing on your own.'+(web?'':' To play together, everyone opens this page signed in to Claude.'):'Looking for other players…'};
 // Outside Claude (GitHub Pages) players connect straight to each other with PeerJS. Whoever holds the forest's id is the
 // hub and passes everyone's state on; if the hub leaves, the others race to claim the id and carry on.
-const web=!window.claude?.use,CODE=(()=>{if(!web)return'';let c=(location.hash.match(/^#forest=([a-z0-9]{6,16})$/)||[])[1];if(!c){const A='abcdefghjkmnpqrstuvwxyz23456789';c=[...crypto.getRandomValues(new Uint8Array(10))].map(v=>A[v%31]).join('');try{history.replaceState(null,'','#forest='+c)}catch{location.hash='forest='+c}}return c})();
+// #forest=open is for anyone who is online: up to 8 players a forest, then the next one fills. Strangers meet there, so
+// names are made up from the player's id, never typed, and all traffic goes through a relay so nobody sees an internet address.
+const web=!window.claude?.use,OPEN=web&&location.hash==='#forest=open',OPENMAX=8;
+const nick=id=>{let h=7;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const A=['Brave','Swift','Clever','Lucky','Mighty','Sneaky','Jolly','Bold','Quiet','Speedy','Happy','Wild'],B=['Otter','Fox','Badger','Owl','Bear','Hare','Wolf','Falcon','Frog','Lynx','Moose','Gecko'];return A[h%12]+' '+B[(h>>>8)%12]};
+const CODE=(()=>{if(!web)return'';if(OPEN)return'open';let c=(location.hash.match(/^#forest=([a-z0-9]{6,16})$/)||[])[1];if(!c){const A='abcdefghjkmnpqrstuvwxyz23456789';c=[...crypto.getRandomValues(new Uint8Array(10))].map(v=>A[v%31]).join('');try{history.replaceState(null,'','#forest='+c)}catch{location.hash='forest='+c}}return c})();
 const webRoom=async()=>{
  if(!window.Peer)await new Promise((ok,no)=>{const t=document.createElement('script');t.src='peerjs.min.js';t.onload=ok;t.onerror=no;document.head.append(t)});
- const HUB='treehouse-survival-'+CODE,opts=window.treehouseBroker||{},id=[...crypto.getRandomValues(new Uint8Array(8))].map(v=>v.toString(36)).join(''),P=new Map(),conns=new Map(),subs=[];
+ let slot=1,fails=0,sentAt=0;const hubName=()=>'treehouse-survival-'+CODE+(OPEN?'-'+slot:''),opts=window.treehouseBroker||(OPEN?{config:{...peerjs.util.defaultConfig,iceTransportPolicy:'relay'}}:{}),id=[...crypto.getRandomValues(new Uint8Array(8))].map(v=>v.toString(36)).join(''),P=new Map(),conns=new Map(),subs=[];
  let mine={},peer=null,up=null,hubId='',hub=false,ok=false,gen=0,timer=0;
  const mk=(peer,presence,same)=>({peer,isMe:same,sameTab:same,kind:'viewer',presence,updatedAt:Date.now()});P.set(id,mk(id,mine,true));
  const online=v=>{if(ok===v)return;ok=v;for(const f of subs)f(v)};
@@ -461,22 +465,23 @@ const webRoom=async()=>{
  const take=m=>{if(m.h)hubId=m.i;if(m.x)P.delete(m.i);else if(m.d&&typeof m.d==='object'&&(P.has(m.i)||P.size<16))P.set(m.i,mk(m.i,m.d,false))};
  const again=(n,t)=>{if(n!==gen)return;clearTimeout(timer);timer=setTimeout(join,t)};
  const drop1=()=>{up=null;hub=false;conns.clear();const p=peer;peer=null;try{p?.destroy()}catch{}};
- const join=()=>{const n=++gen;drop1();const p=peer=new Peer(HUB,opts);
-  p.on('open',()=>{if(n!==gen)return;hub=true;online(true)});
+ const join=()=>{const n=++gen;drop1();const p=peer=new Peer(hubName(),opts);
+  p.on('open',()=>{if(n!==gen)return;hub=true;fails=0;stuck=false;online(true)});
   p.on('connection',c=>{let who=null;
-   c.on('data',m=>{if(n!==gen||!good(m)||who&&who!==m.i)return;if(!who){if(conns.size>14)return c.close();who=m.i;conns.set(who,c);for(const q of P.values())if(q.peer!==who)put(c,{i:q.peer,d:q.presence,h:q.sameTab?1:0})}take({i:who,d:m.d});for(const[k,o]of conns)if(k!==who)put(o,{i:who,d:m.d})});
+   c.on('data',m=>{if(n!==gen||!good(m)||who&&who!==m.i)return;if(!who){if(conns.size>=(OPEN?OPENMAX-1:15)){put(c,{full:1});setTimeout(()=>c.close(),800);return}who=m.i;conns.set(who,c);for(const q of P.values())if(q.peer!==who)put(c,{i:q.peer,d:q.presence,h:q.sameTab?1:0})}take({i:who,d:m.d});for(const[k,o]of conns)if(k!==who)put(o,{i:who,d:m.d})});
    const gone=()=>{if(n!==gen||!who||conns.get(who)!==c)return;conns.delete(who);P.delete(who);for(const o of conns.values())put(o,{i:who,x:1})};c.on('close',gone);c.on('error',gone)});
   p.on('disconnected',()=>{if(n===gen&&hub&&!p.destroyed)setTimeout(()=>{if(n===gen&&!p.destroyed)try{p.reconnect()}catch{}},1500)});
   p.on('error',e=>{if(n!==gen)return;if(e.type==='unavailable-id'&&!hub)follow();else if(!hub){online(false);again(n,4000)}})};
- const follow=()=>{const n=++gen;drop1();const p=peer=new Peer(opts);again(n,9000);
-  p.on('open',()=>{if(n!==gen)return;const c=p.connect(HUB,{reliable:true,serialization:'json'});
-   c.on('open',()=>{if(n!==gen)return;clearTimeout(timer);up=c;online(true);put(c,{i:id,d:mine})});
-   c.on('data',m=>{if(n===gen&&good(m))take(m)});const lost=()=>{if(n!==gen)return;up=null;P.delete(hubId);again(n,200+Math.random()*900)};c.on('close',lost);c.on('error',lost);
+ const follow=()=>{const n=++gen;drop1();stuck=++fails>2;const p=peer=new Peer(opts);again(n,9000);
+  p.on('open',()=>{if(n!==gen)return;const c=p.connect(hubName(),{reliable:true,serialization:'json'});
+   c.on('open',()=>{if(n!==gen)return;clearTimeout(timer);up=c;fails=0;stuck=false;online(true);put(c,{i:id,d:mine})});
+   c.on('data',m=>{if(n!==gen)return;if(OPEN&&m?.full===1&&slot<40){slot++;join()}else if(good(m))take(m)});const lost=()=>{if(n!==gen)return;up=null;P.delete(hubId);again(n,200+Math.random()*900)};c.on('close',lost);c.on('error',lost);
    const w=setInterval(()=>{if(n!==gen)return clearInterval(w);const s=c.peerConnection?.iceConnectionState;if(up&&(s==='failed'||s==='closed'||s==='disconnected')){clearInterval(w);lost()}},1000)});
   p.on('error',()=>{if(n===gen&&!up)again(n,600+Math.random()*1500)})};
  const send=()=>{const m={i:id,d:mine,h:hub?1:0};if(hub)for(const c of conns.values())put(c,m);else if(up)put(up,m)};
  setInterval(send,2500);addEventListener('pagehide',()=>{gen++;clearTimeout(timer);drop1()});addEventListener('pageshow',e=>{if(e.persisted)join()});join();
- return{peers:()=>[...P.values()].filter(q=>q.sameTab||Date.now()-q.updatedAt<15000),connected:()=>ok,onConnection:f=>{subs.push(f);if(ok)f(true)},presence:async p=>{const d={...mine,...p};for(const k in d)if(d[k]===null)delete d[k];mine=d;P.set(id,mk(id,mine,true));send()}}};
+ return{peers:()=>[...P.values()].filter(q=>q.sameTab||Date.now()-q.updatedAt<15000),connected:()=>ok,onConnection:f=>{subs.push(f);if(ok)f(true)},presence:async p=>{const d={...mine,...p};for(const k in d)if(d[k]===null)delete d[k];mine=d;P.set(id,mk(id,mine,true));if(OPEN){const now=Date.now();if(now-sentAt<140)return;sentAt=now}send()}}};
+let stuck=false;
 let netFail=!web&&!window.claude?.use;
 if(!netFail)(async()=>{try{const r=web?await webRoom():await claude.use('room');if(!r){netFail=true;return}room=r;r.onConnection(c=>{if(c&&!upAt)upAt=Date.now()},()=>{netFail=true;room=null;mates.clear();host=true;pub=false})}catch{netFail=true}})();
 
@@ -724,11 +729,13 @@ const keep=()=>{if(started)store.set('forest-save',{v:2,me:{...me,hp:max(me.hp,4
 // ---------- start ----------
 if(save?.v===2&&save.me){$('go').textContent='Continue from day '+(floor(num(save.w?.t,0,1e8)/CYCLE)+1);$('fresh').hidden=false;unpack({...save.w,v:[],s:[]},true);if(![...ents.values()].some(e=>e.k==='w'))postT[WIZ]=5;W.k=1;color=num(save.color,0,7)|0}else seed();
 $('name').value=String(store.get('forest-name')||'').slice(0,14);
-const begin=fresh=>{if(started)return;name=$('name').value.trim().slice(0,14)||'Explorer';store.set('forest-name',$('name').value.trim());
+const begin=fresh=>{if(started)return;name=$('name').value.trim().slice(0,14)||'Explorer';if(OPEN)name=nick(myId);else store.set('forest-name',$('name').value.trim());
  const taken=new Set([...mates.values()].map(m=>m.col));if(taken.has(COLORS[color])){const i=COLORS.findIndex(c=>!taken.has(c));if(i>=0)color=i}
  if(fresh){me=freshMe();if(host){ents.clear();drops.clear();shots.clear();trees.forEach(t=>t.down=false);CHESTS.forEach(c=>c.open=0);postT={};W.t=6;W.h=HOUSEMAX;seed()}}else if(save?.v===2)for(const k in me)me[k]=num(save.me[k],-H,1e6,me[k]);
  me.jump=1;hurt=2.5;started=true;fly=null;flyAt=time+5;wasDay=dayNo();wasNight=isNight();$('start').hidden=true;$('hud').hidden=false;document.body.classList.add('play');document.activeElement?.blur();wake();toast(fresh||save?.v!==2?'Hunt an animal for meat':'Welcome back')};
-if(web){const b=document.createElement('button');b.type='button';b.id='invite';b.textContent='Invite friends';b.onclick=async()=>{b.blur();try{await navigator.clipboard.writeText(location.href);b.textContent='Link copied!'}catch{prompt('Send this link to your friends',location.href)}setTimeout(()=>b.textContent='Invite friends',2500)};document.querySelector('claude-share').replaceWith(b);addEventListener('hashchange',()=>location.reload())}
+if(web){const M=$('mode');M.hidden=false;M.textContent=OPEN?'Play with my friends instead':'Play with anyone online';M.onclick=()=>{if(!OPEN)store.set('forest-name',$('name').value.trim());location.hash=OPEN?'':'forest=open'};
+ if(OPEN){$('name').hidden=true;document.querySelector('label[for=name]').hidden=true;$('go').textContent='Enter the open forest'}
+ const b=document.createElement('button');b.type='button';b.id='invite';b.textContent='Invite friends';b.onclick=async()=>{b.blur();try{await navigator.clipboard.writeText(location.href);b.textContent='Link copied!'}catch{prompt('Send this link to your friends',location.href)}setTimeout(()=>b.textContent='Invite friends',2500)};document.querySelector('claude-share').replaceWith(b);addEventListener('hashchange',()=>location.reload())}
 $('f').onsubmit=e=>{e.preventDefault();begin(save?.v!==2)};$('fresh').onclick=()=>begin(true);
 let last=performance.now(),nt=0,ht=0,kt=0;
 const frame=now=>{const dt=clamp((now-last)/1000,0,.05);last=now;time+=dt;
