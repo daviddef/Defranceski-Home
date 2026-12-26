@@ -351,6 +351,7 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
     <nav aria-label="Sections">
       <a href="#families">Families</a>
       <a href="#apps">Apps</a>
+      <a href="#games">Games</a>
       <a href="#online">Online tools</a>
       <a href="#workshop">Workshop</a>
     </nav>
@@ -373,7 +374,7 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
           <li><a href="https://recordatlas.org/your-name/" rel="noopener"><i class="st-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.2"/><path d="M14.6 14.6 20.5 20.5M7.6 12.6 10 7l2.4 5.6M8.4 10.9h3.2"/></svg></i><b>Search a name, every spelling</b><span>Surnames and given names, across languages and clerks</span></a></li>
           <li><a href="#atlas"><i class="st-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></i><b>Find records for a place</b><span>Record Atlas: who holds the paper, and where</span></a></li>
           <li><a href="https://archive.defranceski.com/story/" rel="noopener"><i class="st-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6C10.3 5.3 7.5 4.8 4 5.1v12.8c3.5-.3 6.3.2 8 1.6 1.7-1.4 4.5-1.9 8-1.6V5.1c-3.5-.3-6.3.2-8 1.5zM12 6.6v12.9"/></svg></i><b>Read the family story</b><span>A short book of each family's direct line, with trees and maps</span></a></li>
-          <li><a href="#apps"><i class="st-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.8" width="10" height="18.4" rx="2.4"/><path d="M10.5 18.2h3"/></svg></i><b>Try an app or a tool</b><span>Nine iPhone apps, plus online tools</span></a></li>
+          <li><a href="#apps"><i class="st-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.8" width="10" height="18.4" rx="2.4"/><path d="M10.5 18.2h3"/></svg></i><b>Try an app or a tool</b><span>Nine iPhone apps, ten games, plus online tools</span></a></li>
         </ul>
       </nav>
     </div>
@@ -667,18 +668,17 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
     <section id="apps" aria-labelledby="apps-h">
       <div class="sec-head">
         <div>
-          <h2 id="apps-h">On the App Store</h2>
-          <p class="sec-sub">Ten apps: nine live on the App Store, all under my own name, and Spool almost there.</p>
+          <h2 id="apps-h">Apps on the App Store</h2>
+          <p class="sec-sub">Everyday and tool apps. Five are live on the App Store, all under my own name, and Spool is almost there. The games have their own section below.</p>
         </div>
-        <div class="chips" role="group" aria-label="Filter apps">
-          <button class="chip" type="button" data-filter="all" aria-pressed="true">All 10 (9 live)</button>
+        <div class="chips" role="group" aria-label="Filter apps" data-target="app-list">
+          <button class="chip" type="button" data-filter="all" aria-pressed="true">All 6 (5 live)</button>
           <button class="chip" type="button" data-filter="everyday" aria-pressed="false">Everyday 4</button>
-          <button class="chip" type="button" data-filter="games" aria-pressed="false">Games 4</button>
           <button class="chip" type="button" data-filter="tools" aria-pressed="false">Tools 2</button>
-        </div>
+                                                </div>
       </div>
       <ul class="apps" id="app-list">
-        <li class="app" data-cat="everyday"><a href="https://apps.apple.com/app/id6789458021" rel="noopener">
+              <li class="app" data-cat="everyday"><a href="https://apps.apple.com/app/id6789458021" rel="noopener">
           <img src="img/icons/sky.png" alt="" width="64" height="64">
           <h3>Sky Warden</h3>
           <p>Reads many forecast models at once, ECMWF, GFS, ICON, UKMO and more, and reconciles them into a single forecast.</p>
@@ -698,26 +698,6 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
           <h3>Grub</h3>
           <p>Spot litter or a hazard, snap a photo, raise a “muck”, and clean it up together.</p>
           <span class="meta"><span>Lifestyle</span><span>v1.0</span><span>Jul 2026</span></span></a></li>
-        <li class="app" data-cat="games"><a href="https://apps.apple.com/app/id6787824148" rel="noopener">
-          <img src="img/icons/lexis.png" alt="" width="64" height="64">
-          <h3>LEXIS</h3>
-          <p>A word game that moves. Steer a falling tile and spell words instead of clearing rows.</p>
-          <span class="meta"><span>Game</span><span>v2.1</span><span>Jul 2026</span></span></a></li>
-        <li class="app" data-cat="games"><a href="https://apps.apple.com/app/id6785740104" rel="noopener">
-          <img src="img/icons/vexed.png" alt="" width="64" height="64">
-          <h3>VEXED!</h3>
-          <p>A grid, one rule you will keep breaking, and vowels that are both your best resource and your biggest threat.</p>
-          <span class="meta"><span>Game</span><span>v1.3</span><span>Jul 2026</span></span></a></li>
-        <li class="app" data-cat="games"><a href="https://apps.apple.com/app/id6791542922" rel="noopener">
-          <img src="img/icons/trace.png" alt="" width="64" height="64">
-          <h3>TraceLine!</h3>
-          <p>One line, one finger. Do not lift, do not cross. Fill the board before the clock runs out.</p>
-          <span class="meta"><span>Game</span><span>v1.3</span><span>Jul 2026</span></span></a></li>
-        <li class="app" data-cat="games"><a href="https://apps.apple.com/app/id6791465306" rel="noopener">
-          <img src="img/icons/monkey.png" alt="" width="64" height="64">
-          <h3>Monkey Madness: Banana Blast</h3>
-          <p>A colourful arcade dodge game for kids and the grown-ups playing next to them.</p>
-          <span class="meta"><span>Game</span><span>v2.3</span><span>Sep 2026</span></span></a></li>
         <li class="app" data-cat="tools"><a href="https://apps.apple.com/app/id6791550922" rel="noopener">
           <img src="img/icons/erp.png" alt="" width="64" height="64">
           <h3>ERP Galaxy</h3>
@@ -731,30 +711,81 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
       </ul>
     </section>
 
-    <section id="online" aria-labelledby="online-h">
+    <section id="games" aria-labelledby="games-h">
       <div class="sec-head">
         <div>
-          <h2 id="online-h">Online Support and Education Tools</h2>
-          <p class="sec-sub">Tools for learning how things work, and for looking after your own data.</p>
+          <h2 id="games-h">Games</h2>
+          <p class="sec-sub">Ten games to play: four on the iPhone and six that open straight in your browser.</p>
+        </div>
+        <div class="chips" role="group" aria-label="Filter games" data-target="game-list">
+          <button class="chip" type="button" data-filter="all" aria-pressed="true">All 10</button>
+          <button class="chip" type="button" data-filter="iphone" aria-pressed="false">On iPhone 4</button>
+          <button class="chip" type="button" data-filter="browser" aria-pressed="false">In your browser 6</button>
         </div>
       </div>
-      <ul class="apps">
-        <li class="app"><a href="https://daviddef.github.io/Loam/" rel="noopener">
+      <ul class="apps" id="game-list">
+        <li class="app" data-cat="iphone"><a href="https://apps.apple.com/app/id6787824148" rel="noopener">
+          <img src="img/icons/lexis.png" alt="" width="64" height="64">
+          <h3>LEXIS</h3>
+          <p>A word game that moves. Steer a falling tile and spell words instead of clearing rows.</p>
+          <span class="meta"><span>Game</span><span>v2.1</span><span>Jul 2026</span></span></a></li>
+        <li class="app" data-cat="iphone"><a href="https://apps.apple.com/app/id6785740104" rel="noopener">
+          <img src="img/icons/vexed.png" alt="" width="64" height="64">
+          <h3>VEXED!</h3>
+          <p>A grid, one rule you will keep breaking, and vowels that are both your best resource and your biggest threat.</p>
+          <span class="meta"><span>Game</span><span>v1.3</span><span>Jul 2026</span></span></a></li>
+        <li class="app" data-cat="iphone"><a href="https://apps.apple.com/app/id6791542922" rel="noopener">
+          <img src="img/icons/trace.png" alt="" width="64" height="64">
+          <h3>TraceLine!</h3>
+          <p>One line, one finger. Do not lift, do not cross. Fill the board before the clock runs out.</p>
+          <span class="meta"><span>Game</span><span>v1.3</span><span>Jul 2026</span></span></a></li>
+        <li class="app" data-cat="iphone"><a href="https://apps.apple.com/app/id6791465306" rel="noopener">
+          <img src="img/icons/monkey.png" alt="" width="64" height="64">
+          <h3>Monkey Madness: Banana Blast</h3>
+          <p>A colourful arcade dodge game for kids and the grown-ups playing next to them.</p>
+          <span class="meta"><span>Game</span><span>v2.3</span><span>Sep 2026</span></span></a></li>
+        <li class="app" data-cat="browser"><a href="https://daviddef.github.io/Loam/" rel="noopener">
           <img src="img/icons/loam.png" alt="" width="64" height="64">
           <h3>Loam! <span class="tag live">Live</span></h3>
           <p>A crafting game where every recipe carries a source you can open, and the game tells you which of its answers are science and which are stories.</p>
           <span class="meta"><span>Game</span><span>Opens in your browser</span></span></a></li>
-        <li class="app"><a href="https://daviddef.github.io/Loam/prototype/battle.html" rel="noopener">
+        <li class="app" data-cat="browser"><a href="https://daviddef.github.io/Loam/prototype/battle.html" rel="noopener">
           <img src="img/icons/loamattack.svg" alt="" width="64" height="64">
           <h3>Loam Attack <span class="tag">Prototype</span></h3>
           <p>The Loam! elements fight the moment they land. Hold and drag to pour them onto the board, in sudden death or team battles, and the last one standing wins.</p>
           <span class="meta"><span>Game</span><span>Opens in your browser</span></span></a></li>
-        <li class="app"><a href="https://daviddef.github.io/Loam/prototype/tube.html" rel="noopener">
+        <li class="app" data-cat="browser"><a href="https://daviddef.github.io/Loam/prototype/tube.html" rel="noopener">
           <img src="img/icons/loamtube.svg" alt="" width="64" height="64">
           <h3>Loam Tube <span class="tag">Prototype</span></h3>
           <p>A test tube and a microscope slide. Pour things in, heat or chill the tube, draw a drop and look, and watch what Loam's own recipes say happens.</p>
           <span class="meta"><span>Game</span><span>Opens in your browser</span></span></a></li>
-        <li class="app"><a href="https://recordatlas.org/flags/" rel="noopener">
+        <li class="app" data-cat="browser"><a href="https://daviddef.github.io/Deep-Roots/" rel="noopener">
+          <img src="img/icons/deeproots.svg" alt="" width="64" height="64">
+          <h3>Deep Roots <span class="tag live">Live</span></h3>
+          <p>Grow a garden above the soil and dig for treasure below it. Steer your roots through the dirt, send helpers after pests, and keep the termites from cutting you off.</p>
+          <span class="meta"><span>Game</span><span>Opens in your browser</span></span></a></li>
+        <li class="app" data-cat="browser"><a href="/treehouse/">
+          <img src="img/icons/treehouse.png" alt="" width="64" height="64">
+          <h3>Treehouse Survival <span class="tag live">Live</span></h3>
+          <p>Survive in a forest with a sword and a tree house. Fight trolls, steal the dragons&rsquo; treasure and beat the evil wizard, on your own or with friends you invite.</p>
+          <span class="meta"><span>Game</span><span>Opens in your browser</span><span>Play with friends</span></span></a></li>
+        <li class="app" data-cat="browser"><a href="https://daviddef.github.io/AL---Dead-Tide/" rel="noopener">
+          <img src="img/icons/deadtide.png" alt="" width="64" height="64">
+          <h3>Dead Tide <span class="tag live">Live</span></h3>
+          <p>Washed up on a desert island in 3D. Gather, craft and build by day, hold out against zombies and monsters by night, and finish a boat to escape.</p>
+          <span class="meta"><span>Game</span><span>Opens in your browser</span></span></a></li>
+      </ul>
+    </section>
+
+    <section id="online" aria-labelledby="online-h">
+      <div class="sec-head">
+        <div>
+          <h2 id="online-h">Online tools</h2>
+          <p class="sec-sub">Tools for planning, learning how things work, and looking after your own data. They open in your browser or run on your Mac.</p>
+        </div>
+      </div>
+      <ul class="apps">
+              <li class="app"><a href="https://recordatlas.org/flags/" rel="noopener">
           <img src="img/icons/flags.png" alt="" width="64" height="64">
           <h3>Flags Atlas <span class="tag live">Live</span></h3>
           <p>Every country in the atlas, with the flags that flew over it through the centuries. Search by name, region, crown or empire to see who ruled where.</p>
@@ -784,21 +815,6 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
           <h3>Awake <span class="tag">Prototype</span></h3>
           <p>Find a time that works for people in different places. Type the places and see them on a satellite map with the sun&rsquo;s shadow, each person&rsquo;s day side by side, and the best hours to meet, in each person&rsquo;s own language, with a calendar file to send.</p>
           <span class="meta"><span>Planner</span><span>Opens in your browser</span><span>Saved on your device only</span></span></a></li>
-        <li class="app"><a href="https://daviddef.github.io/Deep-Roots/" rel="noopener">
-          <img src="img/icons/deeproots.svg" alt="" width="64" height="64">
-          <h3>Deep Roots <span class="tag live">Live</span></h3>
-          <p>Grow a garden above the soil and dig for treasure below it. Steer your roots through the dirt, send helpers after pests, and keep the termites from cutting you off.</p>
-          <span class="meta"><span>Game</span><span>Opens in your browser</span></span></a></li>
-        <li class="app"><a href="/treehouse/">
-          <img src="img/icons/treehouse.png" alt="" width="64" height="64">
-          <h3>Treehouse Survival <span class="tag live">Live</span></h3>
-          <p>Survive in a forest with a sword and a tree house. Fight trolls, steal the dragons&rsquo; treasure and beat the evil wizard, on your own or with friends you invite.</p>
-          <span class="meta"><span>Game</span><span>Opens in your browser</span><span>Play with friends</span></span></a></li>
-        <li class="app"><a href="https://daviddef.github.io/AL---Dead-Tide/" rel="noopener">
-          <img src="img/icons/deadtide.png" alt="" width="64" height="64">
-          <h3>Dead Tide <span class="tag live">Live</span></h3>
-          <p>Washed up on a desert island in 3D. Gather, craft and build by day, hold out against zombies and monsters by night, and finish a boat to escape.</p>
-          <span class="meta"><span>Game</span><span>Opens in your browser</span></span></a></li>
         <li class="app"><a href="https://dabug.org/" rel="noopener">
           <img src="img/icons/dabug.svg" alt="" width="64" height="64">
           <h3>dabug.org <span class="tag live">Live</span></h3>
@@ -862,13 +878,15 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 
 <script>
 (function () {
-  var chips = document.querySelectorAll('[data-filter]');
-  var items = document.querySelectorAll('#app-list .app');
-  chips.forEach(function (c) {
-    c.addEventListener('click', function () {
-      var f = c.getAttribute('data-filter');
-      chips.forEach(function (o) { o.setAttribute('aria-pressed', o === c ? 'true' : 'false'); });
-      items.forEach(function (li) { li.hidden = !(f === 'all' || li.getAttribute('data-cat') === f); });
+  document.querySelectorAll('.chips[data-target]').forEach(function (group) {
+    var items = document.querySelectorAll('#' + group.getAttribute('data-target') + ' .app');
+    var chips = group.querySelectorAll('[data-filter]');
+    chips.forEach(function (c) {
+      c.addEventListener('click', function () {
+        var f = c.getAttribute('data-filter');
+        chips.forEach(function (o) { o.setAttribute('aria-pressed', o === c ? 'true' : 'false'); });
+        items.forEach(function (li) { li.hidden = !(f === 'all' || li.getAttribute('data-cat') === f); });
+      });
     });
   });
 })();
