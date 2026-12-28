@@ -85,7 +85,7 @@ button[data-k]{touch-action:none}
 .duel{display:flex;align-items:end;justify-content:center;gap:4%;width:100%;flex:0 1 230px}.duel>div{flex:0 1 200px}.duel svg{display:block;max-height:26vh;width:100%}.duel .hit{animation:hit .6s}
 .hp{display:flex;gap:4px;justify-content:center;margin-bottom:4px}.hp i{flex:0 1 16px;height:11px;border-radius:4px;background:#ff4f7b}.hp i.x{background:rgb(0 0 0/.28)}
 .beat{display:flex;justify-content:center;flex-wrap:wrap;min-height:170px;align-items:end;width:100%}
-.ltr{flex:0 1 min(112px,100%/var(--n,4) - 6px);animation:hop .9s calc(var(--i)*.09s) ease-in-out infinite alternate}.ltr svg{display:block;width:100%;overflow:visible}.ltr.zz{animation:none;transform:rotate(7deg)}.ltr.ghost{opacity:.38}.ltr.shh{scale:.9}.ltr.crown{scale:1.06}.ltr.mad{animation:no .5s infinite}
+.ltr{flex:0 1 min(112px,100%/var(--n,4) - 6px);animation:hop .9s calc(var(--i)*.09s) ease-in-out infinite alternate}.ltr svg{display:block;width:100%;overflow:visible}.ltr.is-zz{animation:none;transform:rotate(7deg)}.ltr.is-ghost{opacity:.38}.ltr.is-shh{scale:.9}.ltr.is-crown{scale:1.06}.ltr.is-mad{animation:no .5s infinite}
 .tell{font-size:clamp(19px,4.6vw,25px);text-align:center;max-width:32em;margin:0 auto}
 .sway{animation:sway 2.4s ease-in-out infinite alternate;transform-origin:0 -40px}
 #flash{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9}#flash b{background:var(--paper);border-radius:26px;padding:16px 34px;font-size:clamp(34px,10vw,64px);text-align:center;box-shadow:0 8px 0 rgb(0 0 0/.25);animation:pop .3s;max-width:92vw}#flash .sm{font-size:clamp(20px,5vw,28px)}
@@ -154,3 +154,5 @@ h1{text-wrap:balance}.home h1,.stage h1,.hat h1{paint-order:stroke;-webkit-text-
 .picks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.picks button{font-size:18px;min-height:46px;padding:4px 18px}.picks .on{background:var(--gold)}
 .pe.one{grid-template-columns:minmax(0,1fr) 46px}.how{padding-left:24px;margin-top:8px}.how li{margin-block:6px}
 #gc{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}#gc text{font:14px Andika,sans-serif;fill:#5b5d66}#gv{margin-top:8px}
+/* while playing, a double tap or a second finger never zooms the page */
+.game,.stage.hat{touch-action:pan-y}
