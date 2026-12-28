@@ -355,7 +355,6 @@ GRADE1.forEach((l,i)=>Object.assign(l,{id:'g'+i,m:20+i,g:1,world:0}));
 HEARTS.forEach((l,i)=>Object.assign(l,{id:'h'+i,m:25+i,g:2,world:1+i}));
 const LEVELS=[...GRADE1,...[0,1,2,3].flatMap(t=>[...GRADE2.slice(t*5,t*5+5),...HEARTS.slice(t,t+1)])];
 /* Recorded voice, when there is one: {shape:'voice/shape.mp3'}. Words without a clip use the best voice on hand. */
-const CLIPS={};
 LEVELS.forEach((l,i)=>{l.i=i;l.w=l.words.split('\n').map(x=>{const [m,s]=x.split(' | ');
  return {w:m.replace(/[()]/g,''),c:[...m.matchAll(/\((.+?)\)|(.)/g)].map(a=>a[1]?{t:a[1],hot:1}:{t:a[2]}),s,l:i}})});
 const WORDS=LEVELS.flatMap(l=>l.w),GRADE2WORDS=WORDS.filter(x=>LEVELS[x.l].g===2),BY=Object.fromEntries(WORDS.map(x=>[x.w,x]));
