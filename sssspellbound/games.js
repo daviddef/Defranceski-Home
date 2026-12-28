@@ -1,0 +1,124 @@
+/* The four spelling games. Each one can only be won by spelling. */
+const pick=(i,n)=>shuf(LEVELS[i].w).sort((a,b)=>(S.w[a.w]?.n||0)-(S.w[b.w]?.n||0)).slice(0,n);
+const starFor=e=>e<=1?3:e<=4?2:1;
+function finish(i,g,errs,clean,per,extra={}){const st=starFor(errs),L=lvl(i);L[g]=Math.max(L[g]||0,st);const gm=clean*per+st;S.gem+=gm;S.tix++;save();SFX.win();confetti();go('result',{i,g,st,gm,...extra})}
+
+/* ---------- Potion: build the word from sound chunks ---------- */
+const potSvg=(f,c)=>`<svg viewBox="0 0 300 215" aria-hidden="true"><path d="M60 196l-16 16M240 196l16 16" stroke="#1b1f2a" stroke-width="15" stroke-linecap="round"/><path d="M44 62Q6 206 150 206T256 62z" fill="#2c3340"/><path d="M62 90Q50 180 116 192" stroke="#fff" stroke-width="9" fill="none" opacity=".2" stroke-linecap="round"/><ellipse cx="150" cy="60" rx="126" ry="27" fill="#1b1f2a"/><ellipse cx="150" cy="62" rx="110" ry="19" fill="${c}"/><g fill="${c}">${[[90,40,12],[205,34,15],[150,20,9],[118,8,6],[186,4,7]].slice(0,1+f*4|0).map(([x,y,r])=>`<circle cx="${x}" cy="${y+8}" r="${r}"/>`).join('')}</g></svg>`;
+V.potion=i=>{const L=LEVELS[i],list=pick(i,5);let n=0,k,miss,tiles,errs=0,clean=0,bad=0,hintT='';const cols=['#8fd62e','#ffd23f','#ff4f7b','#2fb6e8','#c08bff'];world(L.world);
+ const x=()=>list[n];
+ const word=()=>{k=0;miss=0;bad=0;hintT='';const have=x().c.map(c=>c.t);tiles=shuf([...have,...shuf(L.fakes.filter(f=>!have.includes(f))).slice(0,i<9?1:i<17?2:3)]).map(t=>({t}));draw();hear(x())};
+ const draw=()=>show(bar(`${n+1} of ${list.length}`,'home',HEAR)+`<div class="game"><div class="in">${sentBox(x())}<div class="pot">${potSvg(k/x().c.length,cols[n%5])}</div><div class="slots" id="slots">${x().c.map((c,j)=>`<span class="${j<k?'ok':''} ${c.t.length>1?'w':''} ${c.hot?'hot':''}">${j<k?esc(c.t):c.t.length>1?'&nbsp;'.repeat(c.t.length*2):''}</span>`).join('')}</div><p class="tell" role="status" style="color:#fff;min-height:2.6em">${hintT||'Tap the letters in order. Watch out for fakes!'}</p><div class="tiles">${tiles.map((t,j)=>`<button data-do="tap ${j}" ${t.used?'disabled':''} ${bad>1&&t.t===x().c[k]?.t&&!t.used?'style="background:var(--gold)"':''}>${esc(t.t)}</button>`).join('')}</div></div></div>`);
+ act={hear:()=>hear(x()),tap(j){if(k>=x().c.length)return;const t=tiles[j],c=x().c[k];
+  if(t.t===c.t){t.used=1;k++;bad=0;hintT='';SFX.eat(k);if(k===x().c.length){met(x().w);if(!miss)clean++;SFX.yes();hintT=`<b>${hotWord(x()).replace(/<mark/g,'<mark style="color:#fff;text-decoration:underline"')}</b>`;draw();later(()=>{if(++n<list.length)word();else finish(i,'potion',errs,clean,1)},1300);return}}
+  else{miss++;errs++;bad++;SFX.no();hintT=c.hot?esc(L.chant):'Not that one yet. Say the word slowly.'}
+  draw();if(bad)$('slots').classList.add('no')}};
+ keyFn=q=>{const j=tiles.findIndex(t=>!t.used&&t.t===q);if(j>=0)act.tap(j)};word()};
+
+/* ---------- Snake: eat the letters in order ---------- */
+const heads={};const headImg=()=>{const k=S.skin+S.hat;if(!heads[k]){const m=new Image;m.src='data:image/svg+xml,'+encodeURIComponent(headR(S.skin,S.hat));heads[k]=m}return heads[k]};
+const DIR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+let SN=null;
+V.snake=i=>{const list=pick(i,5),w=LEVELS[i].world,W=WORLDS[w],[ca,cb,cc]=SKINS[S.skin]||SKINS.coral,img=headImg();world(w);
+ show(bar(`<1> of ${list.length}`,'home',HEAR).replace('&#60;1&#62;','<span id="nth">1</span>')+`<div class="game"><div class="in"><div id="sb"></div><div class="slots" id="slots"></div><canvas id="cv" aria-label="Snake board. Steer with the arrow keys."></canvas><div class="pad">${[['ArrowLeft',180],['ArrowUp',270],['ArrowDown',90],['ArrowRight',0]].map(([k,r])=>`<button data-k="${k}" aria-label="${k.slice(5)}"><svg viewBox="0 0 30 30"><path transform="rotate(${r} 15 15)" d="M8 5l14 10L8 25z" fill="currentColor"/></svg></button>`).join('')}</div></div></div>`);$('app').querySelector('.game').style.touchAction='none';
+ const cv=$('cv'),box=cv.parentElement.clientWidth-32,cols=box<560?11:17,free=Math.max(260,innerHeight-345),c=Math.floor(Math.min(box/cols,64,Math.max(28,free/8))),rows=Math.max(8,Math.min(12,Math.floor(free/c))),dpr=Math.min(2,devicePixelRatio||1);
+ cv.width=cols*c*dpr;cv.height=rows*c*dpr;cv.style.width=cols*c+'px';cv.style.height=rows*c+'px';const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const ms=Math.max(165,300-i*5),mid=rows>>1,g0={n:0,need:0,errs:0,clean:0,miss:0,tiles:[],rocks:[],segs:[],lets:[],dir:[1,0],q:[],wait:true,over:false,msg:'',shake:0,cols,rows};SN=g0;const G=g0,x=()=>list[G.n];
+ const taken=(a,b)=>G.tiles.some(t=>t.x===a&&t.y===b)||G.rocks.some(t=>t.x===a&&t.y===b)||G.segs.some(s=>Math.abs(s.x-a)+Math.abs(s.y-b)<3);
+ const spot=()=>{for(let z=0;z<400;z++){const a=Math.random()*cols|0,b=Math.random()*rows|0;if(!taken(a,b))return{x:a,y:b}}return{x:0,y:0}};
+ const home=()=>{const len=G.segs.length;G.segs=Array.from({length:len},()=>({x:3,y:mid,px:3,py:mid}));G.dir=[1,0];G.q=[];G.wait=true};
+ G.segs=Array(3).fill(0);home();
+ for(let r=0;r<Math.min(6,Math.floor(Math.max(0,i-5)/3));r++){let p;do p=spot();while(p.y===mid);G.rocks.push(p)}
+ const slots=()=>$('slots').innerHTML=[...x().w].map((ch,j)=>`<span class="${j<G.need?'ok':''}">${j<G.need?esc(ch):''}</span>`).join('');
+ const word=()=>{G.need=0;G.miss=0;G.lets=[];G.tiles=[];G.over=false;G.segs.length=Math.min(G.segs.length,3+G.n);G.wait=true;G.q=[];
+  const ww=x().w,dec=shuf([...'aeiourtnslkfgjy'].filter(q=>!ww.includes(q))).slice(0,1+w);
+  for(const ch of[...ww,...dec])G.tiles.push({...spot(),ch,r:Math.random()*6});$('nth').textContent=G.n+1;$('sb').innerHTML=sentBox(x());slots();hear(x())};
+ const step=()=>{const nd=G.q.shift();if(nd)G.dir=nd;const h=G.segs[0],nx=(h.x+G.dir[0]+cols)%cols,ny=(h.y+G.dir[1]+rows)%rows;
+  if(G.rocks.some(r=>r.x===nx&&r.y===ny)||G.segs.slice(1,-1).some(s=>s.x===nx&&s.y===ny&&!(s.x===h.x&&s.y===h.y))){G.errs++;G.shake=1;SFX.no();G.msg='Ouch! Tap to go again.';home();return}
+  for(let j=G.segs.length-1;j>0;j--){const s=G.segs[j],p=G.segs[j-1];s.px=s.x;s.py=s.y;s.x=p.x;s.y=p.y}h.px=h.x;h.py=h.y;h.x=nx;h.y=ny;
+  const t=G.tiles.find(t=>t.x===nx&&t.y===ny);if(!t)return;
+  if(t.ch===x().w[G.need]){G.tiles.splice(G.tiles.indexOf(t),1);G.need++;G.miss=0;G.lets.unshift(t.ch);const l=G.segs.at(-1);G.segs.push({...l,x:l.px,y:l.py});SFX.eat(G.need);slots();
+   if(G.need===x().w.length){G.over=true;met(x().w);if(!G.bad)G.clean++;G.bad=0;SFX.yes();flash(x().w);later(()=>{if(++G.n<list.length)word();else finish(i,'snake',G.errs,G.clean,2)},1700)}}
+  else{G.errs++;G.miss++;G.bad=1;G.shake=1;SFX.no();G.tiles.splice(G.tiles.indexOf(t),1);G.tiles.push({...spot(),ch:t.ch,r:t.r})}};
+ /* A turn happens almost at once: the snake finishes its step early instead of waiting for the next beat. */
+ const turnNow=()=>{const f=Math.min(1,acc/ms),vis=G.segs.map(s=>[s.x,s.y].map((v,j)=>{const p=j?s.py:s.px;return Math.abs(v-p)>2.5?v:p+(v-p)*f}));step();if(!G.wait)vis.forEach(([a,b],j)=>{G.segs[j].px=a;G.segs[j].py=b});acc=0};
+ const turn=d=>{const last=G.q.at(-1)||G.dir;if(G.over)return;if(G.wait){G.wait=false;G.msg='';if(d[0]!==-1||G.segs.every(s=>s.x===G.segs[0].x&&s.y===G.segs[0].y))G.dir=d;acc=ms;return}
+  if(d[0]===last[0]&&d[1]===last[1]||G.q.length>1)return;
+  if(d[0]===-last[0]&&d[1]===-last[1]){const h=G.segs[0],free=v=>{const a=(h.x+v[0]+cols)%cols,b=(h.y+v[1]+rows)%rows;return!G.rocks.some(r=>r.x===a&&r.y===b)&&!G.segs.some(s=>s.x===a&&s.y===b)},side=[[d[1],d[0]],[-d[1],-d[0]]];G.q.push(side.find(free)||side[0])}
+  G.q.push(d)};
+ G.turn=turn;keyFn=k=>{if(DIR[k])turn(DIR[k])};act={hear:()=>hear(x())};
+ const area=$('app').querySelector('.game');let p0=null;area.onpointerdown=e=>{if(!e.target.closest('button'))p0=[e.clientX,e.clientY]};
+ area.onpointermove=e=>{if(!p0)return;const a=e.clientX-p0[0],b=e.clientY-p0[1];if(Math.hypot(a,b)<13)return;turn(Math.abs(a)>Math.abs(b)?[Math.sign(a),0]:[0,Math.sign(b)]);p0=[e.clientX,e.clientY,1]};
+ area.onpointercancel=()=>p0=null;area.onpointerup=e=>{if(p0&&!p0[2]&&e.target===cv){const r=cv.getBoundingClientRect(),h=G.segs[0],a=(e.clientX-r.left)/c-h.x-.5,b=(e.clientY-r.top)/c-h.y-.5;
+   if(G.wait)turn(Math.abs(a)>Math.abs(b)?[Math.sign(a)||1,0]:[0,Math.sign(b)||1]);else turn(G.dir[0]?[0,Math.sign(b)||1]:[Math.sign(a)||1,0])}p0=null};
+ let lastT=0,acc=0,raf;
+ /* drawn once, reused every frame: phones are slow at redrawing vector art */
+ const bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;{const b=bg.getContext('2d');b.scale(dpr,dpr);b.fillStyle=W.sky;b.fillRect(0,0,cols*c,rows*c);b.fillStyle='rgb(255 255 255/.42)';for(let a=0;a<cols;a++)for(let q=0;q<rows;q++)if(!((a+q)%2))b.fillRect(a*c,q*c,c,c)}
+ const hs=c*1.35/100,hd=document.createElement('canvas');let hdOk=false;const mkHead=()=>{if(!img.complete||!img.naturalWidth)return;hd.width=Math.ceil(120*hs*dpr);hd.height=Math.ceil(150*hs*dpr);hd.getContext('2d').drawImage(img,0,0,hd.width,hd.height);hdOk=true};
+ const R=(a,b,ww,h,r,f)=>{g.fillStyle=f;g.beginPath();g.roundRect(a,b,ww,h,r);g.fill()};
+ const frame=t=>{raf=requestAnimationFrame(frame);const dt=Math.min(100,t-lastT);lastT=t;if(!G.wait&&!G.over){acc+=dt;if(G.q.length&&acc>=ms*.3)turnNow();while(acc>=ms){acc-=ms;step();if(G.wait||G.over)break}}
+  const f=G.wait||G.over?1:Math.min(1,acc/ms);g.save();if(G.shake>.05){g.translate(Math.sin(t/18)*7*G.shake,0);G.shake*=.9}
+  g.drawImage(bg,0,0,cols*c,rows*c);
+  for(const r of G.rocks){g.fillStyle='#4a4f5c';g.beginPath();g.ellipse(r.x*c+c/2,r.y*c+c*.56,c*.46,c*.38,0,0,7);g.fill();g.fillStyle='#8b91a1';g.beginPath();g.ellipse(r.x*c+c*.43,r.y*c+c*.43,c*.28,c*.2,-.3,0,7);g.fill()}
+  g.textAlign='center';g.textBaseline='middle';
+  for(const q of G.tiles){const y=Math.sin(t/300+q.r)*c*.05,hint=G.miss>1&&q.ch===x().w[G.need];R(q.x*c+c*.09,q.y*c+c*.13+y,c*.82,c*.8,c*.24,'rgb(0 0 0/.25)');R(q.x*c+c*.09,q.y*c+c*.07+y,c*.82,c*.8,c*.24,hint?'#ffd23f':'#fffdf4');g.fillStyle='#1b1f2a';g.font=`700 ${c*.62}px Andika,sans-serif`;g.fillText(q.ch,q.x*c+c/2,q.y*c+c*.5+y)}
+  const pos=s=>{const dx=s.x-s.px,dy=s.y-s.py,j=Math.abs(dx)>2.5||Math.abs(dy)>2.5;return j?[s.x*c+c/2,s.y*c+c/2]:[(s.px+dx*f)*c+c/2,(s.py+dy*f)*c+c/2]};
+  const P=G.segs.map(pos);g.lineCap='round';for(let j=P.length-1;j>0;j--){const a=P[j],b=P[j-1];if(Math.hypot(a[0]-b[0],a[1]-b[1])<c*2.3){g.strokeStyle=cc;g.lineWidth=c*.74;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}}
+  for(let j=P.length-1;j>0;j--){const ch=G.lets[j-1];g.fillStyle=ch?'#fffdf4':ca;g.beginPath();g.arc(...P[j],c*(j===P.length-1&&!ch?.28:.4),0,7);g.fill();if(ch){g.lineWidth=c*.09;g.strokeStyle=ca;g.stroke();g.fillStyle='#1b1f2a';g.font=`700 ${c*.55}px Andika,sans-serif`;g.fillText(ch,P[j][0],P[j][1]+c*.03)}else{g.fillStyle=cb;g.beginPath();g.arc(...P[j],c*.15,0,7);g.fill()}}
+  if(!hdOk)mkHead();if(hdOk){g.save();g.translate(...P[0]);const [a,b]=G.dir;if(a<0)g.scale(-1,1);else if(b)g.rotate(b*Math.PI/2*.55);g.drawImage(hd,-60*hs,-95*hs,120*hs,150*hs);g.restore()}
+  g.restore();
+  if(G.wait){const m=G.msg||'Swipe to steer';g.textAlign='center';g.textBaseline='middle';g.font=`700 ${Math.max(17,c*.42)}px Andika,sans-serif`;const ww=g.measureText(m).width+34;R(cols*c/2-ww/2,rows*c-c*1.35,ww,c*.95,c*.4,'#1b1f2a');g.fillStyle='#fff';g.fillText(m,cols*c/2,rows*c-c*.86)}};
+ raf=requestAnimationFrame(frame);stops.push(()=>{cancelAnimationFrame(raf);SN=null});word()};
+
+/* ---------- Crossword ---------- */
+function weave(ws){let best=null;for(let z=0;z<260;z++){const cells={},put=[];const at=(a,b)=>cells[a+','+b];
+  for(const x of shuf(ws)){if(put.length>=6)break;const w=x.w;let opts=[];if(!put.length)opts=[[0,0,z%2]];else for(const k in cells){const [a,b]=k.split(',').map(Number);for(let j=0;j<w.length;j++)if(w[j]===cells[k])for(const d of[0,1])opts.push(d?[a,b-j,1]:[a-j,b,0])}
+   opts=shuf(opts).filter(([a,b,d])=>{const dx=d?0:1,dy=d?1:0;if(at(a-dx,b-dy)||at(a+dx*w.length,b+dy*w.length))return false;let cross=0;
+    for(let j=0;j<w.length;j++){const p=a+dx*j,q=b+dy*j,v=at(p,q);if(v){if(v!==w[j])return false;cross++}else if(at(p+dy,q+dx)||at(p-dy,q-dx))return false}
+    const xs=[...put.map(o=>o.a),a,...put.map(o=>o.d?o.a:o.a+o.x.w.length-1),d?a:a+w.length-1],ys=[...put.map(o=>o.b),b,...put.map(o=>o.d?o.b+o.x.w.length-1:o.b),d?b+w.length-1:b];
+    return cross<w.length&&Math.max(...xs)-Math.min(...xs)<11&&Math.max(...ys)-Math.min(...ys)<10});
+   if(opts.length){const [a,b,d]=opts[0];put.push({x,a,b,d});for(let j=0;j<w.length;j++)cells[(d?a:a+j)+','+(d?b+j:b)]=w[j]}}
+  const sc=put.length;if(!best||sc>best.sc)best={sc,put,cells};if(sc>=6)break}return best}
+let CW=null;
+V.cross=i=>{world(LEVELS[i].world);const {put,cells}=weave(LEVELS[i].w),ks=Object.keys(cells).map(k=>k.split(',').map(Number)),x0=Math.min(...ks.map(k=>k[0])),y0=Math.min(...ks.map(k=>k[1])),cols=Math.max(...ks.map(k=>k[0]))-x0+1,rows=Math.max(...ks.map(k=>k[1]))-y0+1;
+ const C={};ks.forEach(([a,b])=>C[a+','+b]={ch:cells[a+','+b],v:'',ok:0,bad:0});put.forEach(p=>{p.k=[...p.x.w].map((_,j)=>(p.d?p.a:p.a+j)+','+(p.d?p.b+j:p.b));p.miss=0;p.done=0});
+ let cur=put[0],pos=0,errs=0,busy=false;CW={put,cur:()=>cur};
+ const ap=put.some(p=>p.x.w.includes("'"));
+ const draw=()=>show(bar(`${put.filter(p=>p.done).length} of ${put.length}`,'home',HEAR)+`<div class="game"><div class="in">${sentBox(cur.x)}<div class="cw" style="grid-template-columns:repeat(${cols},minmax(0,1fr));max-width:min(${cols*50}px,${cols/rows*44}vh)">${ks.map(([a,b])=>{const k=a+','+b,q=C[k],on=cur.k.includes(k);return `<button data-do="cell ${k}" style="grid-area:${b-y0+1}/${a-x0+1}" class="${q.ok?'ok':q.bad?'bad':on?'on':''} ${cur.k[pos]===k?'cur':''}" aria-label="${q.v||'empty'}">${esc(q.v)}</button>`}).join('')}</div>${kb(ap)}</div></div>`);
+ const free=()=>{pos=cur.k.findIndex(k=>!C[k].v);if(pos<0)pos=0};
+ const sel=p=>{cur=p;free();draw();hear(p.x)};
+ const test=p=>{if(p.done||p.k.some(k=>!C[k].v))return;
+  if(p.k.every(k=>C[k].v===C[k].ch)){p.done=1;p.k.forEach(k=>C[k].ok=1);met(p.x.w);SFX.yes()}
+  else{p.miss++;errs++;busy=true;p.k.forEach(k=>{if(C[k].v!==C[k].ch)C[k].bad=1});SFX.no();if(p.miss>1)flash(p.x.w);later(()=>{for(const k in C)if(C[k].bad){C[k].bad=0;C[k].v=''}busy=false;free();draw()},900)}};
+ act={hear:()=>hear(cur.x),cell(k){const ps=put.filter(p=>p.k.includes(k)&&!p.done);if(!ps.length)return;const p=ps.includes(cur)&&ps.length>1&&cur.k[pos]===k?ps.find(p=>p!==cur):ps.includes(cur)?cur:ps[0];const nw=p!==cur;cur=p;pos=C[k].ok?p.k.findIndex(k=>!C[k].ok):p.k.indexOf(k);draw();if(nw)hear(p.x)}};
+ keyFn=k=>{if(busy)return;if(k==='Enter'){const left=put.filter(p=>!p.done);if(left.length)sel(left[(left.indexOf(cur)+1)%left.length]);return}
+  if(k==='Backspace'){if(!C[cur.k[pos]].v||C[cur.k[pos]].ok)for(let j=pos-1;j>=0;j--)if(!C[cur.k[j]].ok){pos=j;break}const q=C[cur.k[pos]];if(!q.ok)q.v='';draw();return}
+  if(k.length>1||cur.done)return;const q=C[cur.k[pos]];if(q.ok)return;q.v=k;SFX.pop();const here=cur.k[pos];const nx=cur.k.findIndex((k,j)=>j>pos&&!C[k].ok);if(nx>0)pos=nx;
+  put.filter(p=>p.k.includes(here)).sort((a,b)=>(b===cur)-(a===cur)).forEach(p=>{if(!busy)test(p)});
+  if(put.every(p=>p.done)){draw();later(()=>finish(i,'cross',errs,put.filter(p=>!p.miss).length,2),900);return}
+  if(cur.done){draw();later(()=>sel(put.find(p=>!p.done)),700)}else draw()};
+ draw();hear(cur.x)};
+
+/* ---------- Duel: spell from memory. i is a level, or "due" for review words.
+   chk is a quick five-word check, so a child who knows a grade 1 level can skip its lesson ---------- */
+let DU=null;
+V.duel=(i,chk)=>{const rev=i==='due',list=(rev?due().slice(0,8):shuf(LEVELS[i].w).slice(0,chk?5:10)).map(x=>({x,first:true}));if(!list.length)return go('home');
+ const lv=rev?list[0].x.l:i;world(LEVELS[lv].world);const total=list.length;if(rev)S.rev=today();let q=[...list],cur,v,ok,ghost=0,busy=false,done=0,solo=0,missed=[],golds=[];
+ DU={cur:()=>cur.x,busy:()=>busy,left:()=>[...cur.x.w].filter((_,j)=>!ok[j]).join('')};
+ show(bar(' ','home',HEAR).replace('<b>','<b id="cnt">')+`<div class="game spell"><div class="in"><div class="host" id="host"></div><div id="sb"></div><div class="slots big" id="slots" role="status"></div><div id="kbd" style="width:100%;display:grid;justify-items:center"></div></div></div>`);SS.mount($('host'));
+ const cells=(cls='')=>{$('slots').innerHTML=[...cur.x.w].map((c,j)=>`<span class="${ok[j]?'ok':v[j]?'f':''} ${cls&&!ok[j]?cls:''} ${cls&&ok[j]===2?'flash':''}">${v[j]?esc(v[j]):ghost?`<i>${esc(c)}</i>`:''}</span>`).join('')};
+ const next=()=>{cur=q.shift();v=Array(cur.x.w.length).fill('');ok=v.map(()=>0);ghost=0;busy=false;$('cnt').textContent=`${Math.min(done+1,total)} of ${total}`;$('sb').innerHTML=sentBox(cur.x);$('kbd').innerHTML=kb(cur.x.w.includes("'")||LEVELS[lv].k==="n't");cells();hear(cur.x)};
+ act={hear:()=>hear(cur.x)};
+ keyFn=k=>{if(busy||k==='Enter')return;
+  if(k==='Backspace'){for(let j=v.length-1;j>=0;j--)if(v[j]&&!ok[j]){v[j]='';break}cells();return}
+  if(k.length>1)return;const j=v.indexOf('');if(j<0)return;v[j]=k;SFX.pop();cells();if(!v.includes(''))check()};
+ /* the last letter goes in, so check: right letters flash and stay, wrong ones clear */
+ const check=()=>{const ww=cur.x.w,all=v.join('')===ww;busy=true;
+  if(cur.first&&!cur.seen){cur.seen=1;const gold=recall(ww,all);if(all)solo++;else{missed.push(ww);q.push({x:cur.x,first:false})}if(gold)golds.push(ww);save()}
+  v.forEach((c,j)=>{if(!ok[j]&&c===ww[j])ok[j]=2});
+  if(all){const gold=golds.at(-1)===ww&&cur.first;cells();SFX.yes();const w=SS.do('yes');if(gold){flash('Golden word!',1);confetti()}if(cur.first&&!missed.includes(ww)||!cur.first)done++;later(()=>q.length?next():end(),w==='rocket'?2150:1750);return}
+  cells('bad');SFX.no();SS.do('no');later(()=>{v=v.map((c,j)=>ok[j]?c:'');ok=ok.map(o=>o?1:0);cur.miss=(cur.miss||0)+1;if(cur.miss>1)ghost=1;busy=false;cells()},1100)};
+ const end=()=>{const pass=rev||solo>=Math.ceil(total*(chk?.8:.7));
+  if(rev){S.gem+=solo*3;S.tix++;save();SFX.win();confetti();return go('result',{i:lv,g:'due',st:starFor(total-solo),gm:solo*3,solo,total,missed,golds})}
+  const L=lvl(i),first=pass&&!L.open;if(chk){L.chk=1;if(!pass){S.gem+=solo;save();return go('result',{i,g:'chk',st:1,gm:solo,solo,total,missed})}}if(pass)L.open=1;if(first){S.tix+=2;S.gem+=10}finish(i,'duel',total-solo,solo,3,{solo,total,missed,golds,pass,caught:first,bonus:first?10:0})};
+ next()};
