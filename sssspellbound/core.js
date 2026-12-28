@@ -30,7 +30,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dirty)pu
 /* word records */
 const rec=w=>S.w[w]||={b:0,d:0,t:0,n:0,m:0,u:0};
 const stage=w=>{const r=S.w[w];return !r?0:r.g?3:r.b>0?2:1};
-const golden=()=>WORDS.filter(x=>stage(x.w)===3).length,known=(l=GRADE2WORDS)=>l.filter(x=>stage(x.w)>=2).length;
+const golden=()=>WORDS.filter(x=>stage(x.w)===3).length,known=l=>l.filter(x=>stage(x.w)>=2).length;
 function met(w){const r=rec(w);r.n++;r.u=Date.now()}
 /* spelt from memory. A word turns golden after three right answers on three different days. */
 function recall(w,ok,typed){const r=rec(w),d=today(),day=S.days[d]||=[0,0];r.n++;r.a=(r.a||0)+1;if(ok)r.c=(r.c||0)+1;else r.x=[...r.x||[],[d,typed]].slice(-4);day[ok?0:1]++;r.u=Date.now();let gold=false;
@@ -110,6 +110,8 @@ document.addEventListener('keydown',e=>{if(!keyFn||e.ctrlKey||e.metaKey||e.altKe
 /* letters only: answers check themselves. Drawn once per game, so a fast typist never loses a key. */
 const RUB='<button data-k="Backspace" class="rub" aria-label="Rub out"><svg viewBox="0 0 30 24" width="30"><path d="M10 3h17v18H10L2 12z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 8l8 8M22 8l-8 8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>';
 const kb=ap=>`<div class="kb">${['qwertyuiop','asdfghjkl'+(ap?"'":''),'zxcvbnm'].map((r,i)=>`<div>${[...r].map(c=>`<button data-k="${c}">${c}</button>`).join('')}${i===2?RUB:''}</div>`).join('')}</div>`;
+/* names and days keep their capital: a letter typed where a capital belongs turns tall by itself */
+const tall=(w,j,k)=>w[j]&&w[j]!==w[j].toLowerCase()?k.toUpperCase():k;
 /* one dot for each word: green for right first go, gold for right in the end, grey for another day */
 const dots=(res,now)=>`<span class="dots" role="img" aria-label="${res.filter(Boolean).length} of ${res.length} done">${res.map((r,i)=>`<i class="${r||''} ${i===now?'on':''}"></i>`).join('')}</span>`;
 const hotWord=x=>x.c.map(c=>c.hot?`<mark${LEVELS[x.l].heart?' class="h"':''}>${esc(c.t)}</mark>`:esc(c.t)).join('');
