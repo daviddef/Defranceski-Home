@@ -1,0 +1,120 @@
+/* Saving, voice, sounds, and moving between screens. */
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+const KEY='sssspellbound-v1',GAP=[0,1,3,14,30];
+/* w: each word's record {b:strength 0-4, d:day it is due, t:day last tried, n:tries, m:misses, g:golden, u:updated,
+   a:times asked from memory, c:times right first go, x:last wrong tries [day, what was written]}
+   days: {day:[right first go, wrong first go]}
+   lv: per level {story,potion,snake,cross,duel: stars; open: beaten} */
+const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},u:0});
+let S=blank(),DB=null,dbRef=null,dbT,dirty=false;
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o)S={...S,...o}}catch{}
+function save(){S.u=Date.now();dirty=true;local();push()}
+function push(){if(!dbRef)return;clearTimeout(dbT);dbT=setTimeout(async()=>{dirty=false;try{await dbRef.set({json:JSON.stringify(S)})}catch{dirty=true}},1200)}
+/* two devices: keep the best of both */
+function merge(o){const n=(o.u||0)>(S.u||0)?o:S,r={...blank(),...n};
+ for(const k of['gem','spent','tix','used'])r[k]=Math.max(S[k]||0,o[k]||0);
+ r.w={...S.w};for(const k in o.w||{}){const a=S.w[k],b=o.w[k];r.w[k]=a?{...((b.u||0)>(a.u||0)?b:a),g:a.g||b.g||0}:b}
+ r.lv={};for(const k of new Set([...Object.keys(S.lv),...Object.keys(o.lv||{})])){r.lv[k]={};for(const x of[S.lv[k]||{},o.lv?.[k]||{}])for(const y in x)r.lv[k][y]=Math.max(r.lv[k][y]||0,+x[y])}
+ for(const k of['own','claim','given'])r[k]={...S[k],...o[k]};
+ r.days={...S.days};for(const k in o.days||{}){const a=r.days[k]||[0,0],b=o.days[k];r.days[k]=[Math.max(a[0],b[0]),Math.max(a[1],b[1])]}
+ r.best={...S.best};for(const k in o.best||{})r.best[k]=Math.max(r.best[k]||0,o.best[k]);
+ const p=(o.pu||0)>(S.pu||0)?o:S;r.prizes=p.prizes;r.pu=p.pu;r.all=p.all;r.skip1=p.skip1;return r}
+async function pull(){if(!dbRef)return;try{const s=await dbRef.get();if(s.metadata?.fromCache)return;if(s.exists)S=merge(JSON.parse(s.data().json));local();return true}catch{}}
+async function connect(){try{const c=window.claude;if(!c?.use)return;const [db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
+ const ref=db.doc('data/users/'+id+'/save');dbRef=ref;if(!await pull()){dbRef=null;return}DB=db;push();if(['home','level','book','map','rewards'].includes(at[0]))go(...at)}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dirty)pull()});
+
+/* word records */
+const rec=w=>S.w[w]||={b:0,d:0,t:0,n:0,m:0,u:0};
+const stage=w=>{const r=S.w[w];return !r?0:r.g?3:r.b>0?2:1};
+const golden=()=>WORDS.filter(x=>stage(x.w)===3).length,known=(l=GRADE2WORDS)=>l.filter(x=>stage(x.w)>=2).length;
+function met(w){const r=rec(w);r.n++;r.u=Date.now()}
+/* spelt from memory. A word turns golden after three right answers on three different days. */
+function recall(w,ok,typed){const r=rec(w),d=today(),day=S.days[d]||=[0,0];r.n++;r.a=(r.a||0)+1;if(ok)r.c=(r.c||0)+1;else r.x=[...r.x||[],[d,typed]].slice(-4);day[ok?0:1]++;r.u=Date.now();let gold=false;
+ if(ok){if(!r.b||(d>=r.d&&r.t!==d)){r.b=Math.min(4,r.b+1);r.d=d+GAP[r.b];if(r.b>=3&&!r.g){r.g=1;gold=true;S.gem+=5}}}
+ else{r.m++;r.b=Math.min(r.b,1);r.d=d+1}
+ r.t=d;return gold}
+/* three misses in a game: leave the word and bring it back another day */
+function park(w){const r=rec(w);r.m++;r.b=Math.min(r.b,1);r.t=today();r.d=r.t+1;r.u=Date.now();save()}
+const due=()=>{const d=today();return WORDS.filter(x=>{const r=S.w[x.w];return r&&r.t&&r.d<=d&&r.t!==d&&(r.b||r.m)}).sort((a,b)=>S.w[a.w].d-S.w[b.w].d)};
+const lvl=i=>S.lv[LEVELS[i].id]||={},open=i=>!!S.lv[LEVELS[i].id]?.open;
+const nowLevel=()=>{const i=LEVELS.findIndex(l=>!open(l.i)&&!(S.skip1&&l.g===1));return i<0?LEVELS.length-1:i};
+const unlocked=i=>S.all||open(i)||i===nowLevel();
+const beaten=()=>LEVELS.filter(l=>open(l.i)).length;
+/* The one Play button: old words first, then the next step of the next level. */
+const puzzle=i=>i%2?'cross':'potion';
+function step(i){const s=lvl(i),z=puzzle(i);if(LEVELS[i].g===1&&!s.chk&&!s.story)return['duel',i,1];if(!s.story)return['story',i];if(!s.snake)return['snake',i];if(!s.potion&&!s.cross)return[z,i];return['duel',i]}
+function playNext(){const n=due().length;if(n>=5&&S.rev!==today())return go('duel','due');go(...step(nowLevel()))}
+const gems=()=>S.gem-S.spent,tickets=()=>S.tix-S.used;
+
+/* sound: recordings in voice/, played through one audio context. voice.js says where each clip starts. */
+let ac;const audio=()=>{if(!ac)try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ac=new(window.AudioContext||window.webkitAudioContext)}catch{}return ac};
+const banks=new Map;
+function bank(id){let b=banks.get(id);if(b){banks.delete(id);banks.set(id,b);return b}if(!audio())return Promise.reject();
+ b=fetch(`voice/${id}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((y,n)=>ac.decodeAudioData(d,y,n)));
+ b.catch(()=>banks.delete(id));banks.set(id,b);for(const k of banks.keys())if(banks.size>7&&k!=='sfx'&&k!=='extra')banks.delete(k);return b}
+function clipAt(buf,[s,len],when,o={}){const n=ac.createBufferSource(),g=ac.createGain();n.buffer=buf;n.playbackRate.value=o.rate||1;g.gain.value=o.vol||1;n.connect(g).connect(ac.destination);n.start(when,Math.max(0,s+(o.shift||0)),len+.1);return n}
+let sayN=0,playing=[];
+/* play clips one after another with a short breath between them. False means there is no recording to play. */
+async function speak(id,parts,gap=.32){const n=++sayN;quiet();if(!parts?.every(c=>c?.length>1)||!parts.length)return false;let bufs;
+ try{bufs=await Promise.race([Promise.all(parts.map(c=>bank(c[2]||id))),new Promise((y,x)=>setTimeout(x,6000))])}catch{return n!==sayN}
+ if(n!==sayN)return true;let t=ac.currentTime+.04;parts.forEach((c,i)=>{playing.push(clipAt(bufs[i],c,t));t+=c[1]+gap});return true}
+function quiet(){playing.forEach(p=>{try{p.stop()}catch{}});playing=[];try{synth?.cancel();TTS?.stop?.()}catch{}}
+const hush=()=>{sayN++;quiet()};
+/* without a recording: Claude's voice if the page has it, else the device's */
+let TTS=null;if(window.claude?.use)window.claude.use('tts').then(t=>{TTS=t},()=>{});
+const synth=window.speechSynthesis,nice=v=>(/premium|natural|neural/i.test(v.name+v.voiceURI)?8:/enhanced/i.test(v.name+v.voiceURI)?6:0)+(/en.AU/i.test(v.lang)?3:/en.GB/i.test(v.lang)?2:0)-(/compact|eloquence|espeak/i.test(v.voiceURI)?4:0);
+async function say(t,rate=.85){const n=++sayN;quiet();if(TTS)try{await TTS.speak(t,{language:'en',rate});return true}catch(e){if(n!==sayN||e?.code==='viewer_stopped')return true}
+ try{const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return false;const u=new SpeechSynthesisUtterance(t);u.voice=vs.sort((a,b)=>nice(b)-nice(a))[0];u.lang=u.voice.lang;u.rate=rate;synth.speak(u);return true}catch{return false}}
+async function hear(x,short){const id=LEVELS[x.l].id,c=VOICE[id]?.w[x.w],n=sayN+1;if(c?.length===4){const one=[c[0],c[1],id+'w'];if(await speak(id,short?[one]:[one,c.slice(2),one],.42))return}
+ if(n!==sayN)return;const ok=await say(short?x.w:`${x.w}. ${x.s.replace('___',x.w)} ${x.w}.`);if(!ok&&n+1===sayN)flash(x.w)}
+async function tell(i,b){const l=LEVELS[i],n=sayN+1;if(!await speak(l.id,[VOICE[l.id]?.b[b]])&&n===sayN)say(b<3?l.beats[b][1]:l.chant,.95)}
+const CHEER={yes:[0,1,2,3,4,5],no:[6,7,8,9],skip:[10],gold:[11]};
+const cheer=k=>{const c=CHEER[k];return speak('extra',[VOICE.extra?.c[c[Math.random()*c.length|0]]])};
+/* sound effects. The first sound in the file tells how far this browser's decoder shifts it. */
+let fxBuf=null,fxShift=0;const fxLoad=()=>fxBuf||bank('sfx').then(b=>{const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.03)i++;fxShift=Math.min(.08,Math.max(-.08,i/b.sampleRate-VOICE.sfx.on));fxBuf=b},()=>{});
+function fx(k,o={}){const c=VOICE.sfx?.[k];if(!c)return;if(!fxBuf){fxLoad();return}try{clipAt(fxBuf,c,ac.currentTime,{...o,shift:fxShift-.004}).addEventListener('ended',()=>{})}catch{}}
+const any=a=>a[Math.random()*a.length|0],vary=()=>.94+Math.random()*.14;
+const SFX={tick:()=>fx('tick',{rate:vary()}),pop:()=>fx('pop'),eat:n=>fx('pluck',{rate:2**([0,2,4,7,9,12,14,16,19,21][Math.min(9,n)]/12)}),yes:()=>fx('yes'),no:()=>fx('no'),win:()=>fx('win'),gold:()=>fx('gold'),
+ toot:big=>fx(big?any(['big1','big2']):any(['toot1','toot2','toot3','toot4']),{rate:vary()}),sneeze:()=>fx('sneeze'),thud:()=>fx('thud'),boing:()=>fx('boing'),wobble:()=>fx('wobble'),slide:()=>fx('slide'),line:k=>fx('s_'+k)};
+let flT;function flash(t,small){$('flash').innerHTML=`<b class="${small?'sm':''}">${esc(t)}</b>`;clearTimeout(flT);flT=setTimeout(()=>$('flash').innerHTML='',small?1500:2200)}
+function confetti(n=36){$('fx').innerHTML=Array.from({length:n},(_,i)=>`<i style="left:${Math.random()*100}vw;top:${-5-Math.random()*20}vh;--dx:${(Math.random()*200-100)|0}px;animation-delay:${Math.random()*.4}s;background:${['#ff4f7b','#ffd23f','#2fb6e8','#8fd62e','#fff'][i%5]}"></i>`).join('');setTimeout(()=>$('fx').innerHTML='',2400)}
+
+/* screens */
+const V={};let at=['home'],keyFn=null,act={},stops=[];
+const later=(f,ms)=>{const t=setTimeout(f,ms);stops.push(()=>clearTimeout(t));return t};
+function go(v,...a){stops.forEach(f=>f());stops=[];keyFn=null;act={};hush();$('flash').innerHTML='';at=[v,...a];V[v](...a);scrollTo(0,0)}
+const world=w=>{const s=document.documentElement.style,W=WORLDS[w];s.setProperty('--sky',W.sky);s.setProperty('--mid',W.mid);s.setProperty('--deep',W.deep);s.setProperty('--dark',W.ink)};
+const show=h=>$('app').innerHTML=h;
+const bar=(title,back='home',right='<span style="width:64px"></span>',html)=>`<div class="bar"><div class="in"><button data-go="${back}">Back</button><b>${html?title:esc(title)}</b>${right}</div></div>`;
+/* keys act the moment a finger lands, not when it lifts */
+const down=new Map,lift=e=>{const b=down.get(e.pointerId);if(b){down.delete(e.pointerId);setTimeout(()=>b.classList.remove('dn'),70)}};
+document.addEventListener('pointerdown',e=>{if(e.button!==0)return;let b=e.target.closest?.('button[data-k]');const k=e.target.closest?.('.kb');
+ if(k&&!b){let best=1e9;for(const q of k.querySelectorAll('button')){const r=q.getBoundingClientRect(),d=Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom));if(d<best){best=d;b=q}}}
+ if(b&&!b.disabled){e.preventDefault();if(k){lift(e);b.classList.add('dn');down.set(e.pointerId,b)}keyFn?.(b.dataset.k)}});
+for(const n of['pointerup','pointercancel'])document.addEventListener(n,lift);
+/* phones only allow sound after a touch */
+for(const n of['pointerup','touchend','keydown'])document.addEventListener(n,()=>{if(audio()&&ac.state!=='running')ac.resume?.();if(!fxBuf&&!banks.has('sfx')){fxLoad();bank('extra').catch(()=>{})}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.go){const [v,...a]=b.dataset.go.split(' ');go(v,...a.map(x=>/^\d+$/.test(x)?+x:x))}
+ else if(b.dataset.k!=null){if(!e.detail)keyFn?.(b.dataset.k)}
+ else if(b.id==='play')playNext();
+ else if(b.dataset.do){const [f,...a]=b.dataset.do.split(' ');act[f]?.(...a)}});
+document.addEventListener('keydown',e=>{if(!keyFn||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const k=e.key;
+ if(k==='Enter'||k===' '){if(e.target.tagName==='BUTTON')return;e.preventDefault();keyFn('Enter')}
+ else if(/^Arrow/.test(k)||k==='Backspace'){e.preventDefault();keyFn(k)}
+ else if(/^[a-z'’]$/i.test(k))keyFn(k==='’'?"'":k.toLowerCase())});
+/* letters only: answers check themselves. Drawn once per game, so a fast typist never loses a key. */
+const RUB='<button data-k="Backspace" class="rub" aria-label="Rub out"><svg viewBox="0 0 30 24" width="30"><path d="M10 3h17v18H10L2 12z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 8l8 8M22 8l-8 8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>';
+const kb=ap=>`<div class="kb">${['qwertyuiop','asdfghjkl'+(ap?"'":''),'zxcvbnm'].map((r,i)=>`<div>${[...r].map(c=>`<button data-k="${c}">${c}</button>`).join('')}${i===2?RUB:''}</div>`).join('')}</div>`;
+/* one dot for each word: green for right first go, gold for right in the end, grey for another day */
+const dots=(res,now)=>`<span class="dots" role="img" aria-label="${res.filter(Boolean).length} of ${res.length} done">${res.map((r,i)=>`<i class="${r||''} ${i===now?'on':''}"></i>`).join('')}</span>`;
+const hotWord=x=>x.c.map(c=>c.hot?`<mark${LEVELS[x.l].heart?' class="h"':''}>${esc(c.t)}</mark>`:esc(c.t)).join('');
+const gapText=x=>esc(x.s).replace('___','<b aria-label="gap">_____</b>');
+const sentBox=x=>`<p class="sent" id="sent">${gapText(x)}</p>`;
+/* the speaker lives in the top corner of every spelling game */
+const HEAR=`<button class="ear" data-do="hear" aria-label="Hear it again"><svg viewBox="0 0 30 30" width="32"><path d="M3 11h6l8-7v22l-8-7H3z" fill="currentColor"/><path d="M21 10q4 5 0 10M24.5 6q7 9 0 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
+const stars=n=>'★'.repeat(n)+`<span style="opacity:.28">${'★'.repeat(3-n)}</span>`;
