@@ -1,7 +1,7 @@
-/* The four spelling games. Each one can only be won by spelling. */
+/* The five spelling games. Each one can only be won by spelling. */
 const pick=(i,n)=>shuf(LEVELS[i].w).sort((a,b)=>(S.w[a.w]?.n||0)-(S.w[b.w]?.n||0)).slice(0,n);
 const starFor=e=>e<=1?3:e<=4?2:1;
-function finish(i,g,errs,clean,per,extra={}){const st=starFor(errs),L=lvl(i);L[g]=Math.max(L[g]||0,st);const gm=clean*per+st;S.gem+=gm;S.tix++;save();SFX.win();confetti();go('result',{i,g,st,gm,...extra})}
+function finish(i,g,errs,clean,per,extra={}){const st=starFor(errs),L=lvl(i);L[g]=Math.max(L[g]||0,st);if(S.fun?.g===g&&S.fun.i===i)S.fun=null;const gm=clean*per+st;S.gem+=gm;S.tix++;save();SFX.win();confetti();go('result',{i,g,st,gm,...extra})}
 
 /* ---------- Potion: build the word from sound chunks ---------- */
 const potSvg=(f,c)=>`<svg viewBox="0 0 300 215" aria-hidden="true"><path d="M60 196l-16 16M240 196l16 16" stroke="#1b1f2a" stroke-width="15" stroke-linecap="round"/><path d="M44 62Q6 206 150 206T256 62z" fill="#2c3340"/><path d="M62 90Q50 180 116 192" stroke="#fff" stroke-width="9" fill="none" opacity=".2" stroke-linecap="round"/><ellipse cx="150" cy="60" rx="126" ry="27" fill="#1b1f2a"/><ellipse cx="150" cy="62" rx="110" ry="19" fill="${c}"/><g fill="${c}">${[[90,40,12],[205,34,15],[150,20,9],[118,8,6],[186,4,7]].slice(0,1+f*4|0).map(([x,y,r])=>`<circle cx="${x}" cy="${y+8}" r="${r}"/>`).join('')}</g></svg>`;
@@ -14,6 +14,41 @@ V.potion=i=>{const L=LEVELS[i],list=pick(i,5);let n=0,k,miss,tiles,res=[],errs=0
   else{miss++;errs++;bad++;SFX.no();if(miss>2){res[n]='c';park(x().w);k=x().c.length;hintT=`It is <b>${esc(x().w)}</b>. We'll come back to that one.`;draw();cheer('skip');later(()=>{if(++n<list.length)word();else finish(i,'potion',errs,clean,1)},2600);return}hintT=c.hot?esc(L.chant):'Not that one yet. Say the word slowly.'}
   draw();if(bad)$('slots').classList.add('no')}};
  keyFn=q=>{const j=tiles.findIndex(t=>!t.used&&t.t.toLowerCase()===q);if(j>=0)act.tap(j)};word()};
+
+/* ---------- Sneeze scramble: every letter is there, in the wrong order ---------- */
+const RUDE=/shit|fuck|tits|piss|cunt|arse|crap|cock|dick|slut|twat|wank/i;
+/* the order with the fewest letters already in place */
+const mix=w=>{let best=null,few=99;for(let z=0;z<80&&few;z++){const m=shuf([...w].map((ch,id)=>({ch,id}))),n=m.filter((t,j)=>t.ch===w[j]).length;if(n<few&&!RUDE.test(m.map(t=>t.ch).join(''))){best=m;few=n}}return best};
+let JU=null;
+V.jumble=i=>{const L=LEVELS[i],list=pick(i,99).filter(x=>x.w.length>2).slice(0,5);world(L.world);
+ let n=0,arr,lock,miss,sel,busy,drag=null,skip=0,res=[],errs=0,clean=0;const x=()=>list[n],calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ show(bar('<span id="cnt"></span>','home',HEAR,1)+`<div class="game spell"><div class="in"><div class="host" id="host"></div><div id="sb"></div><div class="jum" id="jum"></div><p class="tell" id="tip" role="status"></p></div></div>`);SS.mount($('host'));const J=$('jum');
+ JU={get arr(){return arr},get lock(){return lock},word:()=>x().w,busy:()=>busy};
+ const tip=t=>$('tip').innerHTML=t,all=()=>[...J.children];
+ const draw=(from)=>{const old=from||new Map(all().map(b=>[b.dataset.id,b.getBoundingClientRect()])),len=arr.length,wide=J.clientWidth>=560;
+  J.style.setProperty('--n',wide||len<7?len:Math.ceil(len/2));
+  J.innerHTML=arr.map((t,j)=>`<button data-id="${t.id}" data-do="tap ${j}" aria-label="${esc(t.ch)}, place ${j+1}${lock[j]?', right':''}" class="${lock[j]?'ok':''} ${lock[j]===2?'flash':''} ${sel===j?'sel':''}" ${lock[j]?'disabled':''}>${esc(t.ch)}${miss>1&&!lock[j]?`<i aria-hidden="true">${esc(x().w[j])}</i>`:''}</button>`).join('');
+  if(!calm)all().forEach(b=>{const o=old.get(b.dataset.id),r=b.getBoundingClientRect();if(o&&(Math.abs(o.left-r.left)>2||Math.abs(o.top-r.top)>2))b.animate([{transform:`translate(${o.left-r.left}px,${o.top-r.top}px)`},{transform:'none'}],{duration:from?520:200,easing:'cubic-bezier(.2,1.3,.4,1)'})})};
+ const word=()=>{miss=0;sel=null;busy=true;const w=x().w;$('cnt').innerHTML=dots(Array.from(list,(_,j)=>res[j]),n);$('sb').innerHTML=sentBox(x());J.innerHTML='';tip('Uh oh, here comes a sneeze!');SS.do('sneeze');
+  /* the letters fly out of his nose */
+  later(()=>{arr=mix(w);lock=arr.map((t,j)=>t.ch===w[j]?1:0);const h=$('host').getBoundingClientRect(),from=new Map(arr.map(t=>[String(t.id),{left:h.left+h.width/2,top:h.top+h.height/2}]));busy=false;draw(from);tip('Drag the letters into the right order.');hear(x())},650)};
+ const next=()=>{if(++n<list.length)word();else finish(i,'jumble',errs,clean,1)};
+ const swap=(a,b)=>{const w=x().w;[arr[a],arr[b]]=[arr[b],arr[a]];sel=null;lock=lock.map(l=>l?1:0);let hit=0;for(const j of[a,b])if(arr[j].ch===w[j]){lock[j]=2;hit++}
+  if(lock.every(Boolean)){busy=true;draw();met(w);if(!miss)clean++;res[n]=miss?'b':'a';save();SFX.yes();tip(`<b>${hotWord(x())}</b>`);const m=SS.do('yes');if(!SS.loud(m))later(()=>cheer('yes'),380);later(next,SS.time(m));return}
+  if(hit){draw();SFX.eat(lock.filter(Boolean).length);tip('Yes! Keep going.');return}
+  miss++;errs++;SFX.no();
+  if(miss>2){busy=true;park(w);res[n]='c';const pool=[...arr];arr=[...w].map(c=>pool.splice(pool.findIndex(t=>t.ch===c),1)[0]);lock=arr.map(()=>1);draw();SS.do('palm');tip(`It is <b>${esc(w)}</b>. We'll come back to that one.`);cheer('skip');later(next,3000);return}
+  draw();SS.do('no');tip(miss>1?'The little letters show you the way.':'Not there. Say the word slowly.')};
+ act={hear:()=>hear(x()),tap(j){j=+j;if(busy||skip||lock[j])return;if(sel==null){sel=j;SFX.tick();draw();tip('Now tap where it goes.')}else if(sel===j){sel=null;draw()}else swap(sel,j)}};
+ /* drag a letter onto another and the two trade places. A tap picks a letter up instead. */
+ const centre=b=>{const r=b.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+ const over=e=>{const cx=drag.c[0]+e.clientX-drag.x,cy=drag.c[1]+e.clientY-drag.y;let best=-1,d=drag.size;drag.at.forEach(([a,b],j)=>{const q=Math.hypot(a-cx,b-cy);if(q<d){d=q;best=j}});return best<0||best===drag.j||lock[best]?-1:best};
+ J.onpointerdown=e=>{const b=e.target.closest('button');if(!b||b.disabled||busy||drag||e.button)return;const bs=all(),at=bs.map(centre),j=bs.indexOf(b);drag={b,j,id:e.pointerId,x:e.clientX,y:e.clientY,at,c:at[j],size:b.offsetWidth,on:false,to:-1};try{b.setPointerCapture(e.pointerId)}catch{}};
+ J.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.on){if(Math.hypot(dx,dy)<7)return;drag.on=true;drag.b.classList.add('up');SFX.tick()}
+  drag.b.style.transform=`translate(${dx}px,${dy}px) scale(1.14)`;const t=over(e);if(t!==drag.to){const bs=all();bs[drag.to]?.classList.remove('aim');bs[t]?.classList.add('aim');drag.to=t}};
+ J.onpointerup=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag,t=d.on?over(e):-1;drag=null;if(!d.on)return;skip=1;setTimeout(()=>skip=0,60);if(t<0){d.b.classList.remove('up');d.b.style.transform='';all()[d.to]?.classList.remove('aim')}else swap(d.j,t)};
+ J.onpointercancel=()=>{if(drag){drag=null;draw()}};
+ word()};
 
 /* ---------- Snake: eat the letters in order ---------- */
 const heads={};const headImg=()=>{const k=S.skin+S.hat;if(!heads[k]){const m=new Image;m.src='data:image/svg+xml,'+encodeURIComponent(headR(S.skin,S.hat));heads[k]=m}return heads[k]};
@@ -131,6 +166,6 @@ V.duel=(i,chk)=>{const rev=i==='due',set=chk?checkSet(i):[i],list=(rev?due().sli
   later(()=>{v=v.map((c,j)=>ok[j]?c:'');ok=ok.map(o=>o?1:0);if(cur.miss>1)ghost=1;busy=false;cells();hear(cur.x,1)},SS.loud(w)?1700:1100)};
  const end=()=>{const pass=rev||solo>=Math.ceil(total*.7),x={solo,total,missed,golds,parked:later2};
   if(rev){S.gem+=solo*3;S.tix++;save();SFX.win();confetti();return go('result',{i:lv,g:'due',st:starFor(total-solo),gm:solo*3,...x})}
-  if(chk){const won=set.filter(j=>!LEVELS[j].w.some(w=>missed.includes(w.w)));set.forEach(j=>{const L=lvl(j);L.chk=1;if(won.includes(j)){L.open=1;L.duel=Math.max(L.duel||0,3);S.tix++;S.gem+=5}});S.gem+=solo;save();if(won.length){SFX.win();confetti()}return go('result',{i:won[0]??i,g:'chk',st:3,gm:solo,won,set,...x})}
+  if(chk){const won=set.filter(j=>!LEVELS[j].w.some(w=>missed.includes(w.w)));set.forEach(j=>{const L=lvl(j);L.chk=1;if(won.includes(j)){L.open=1;L.duel=Math.max(L.duel||0,3);S.tix++;S.gem+=5}});S.gem+=solo;S.fun=treat(set,won);save();if(won.length){SFX.win();confetti()}return go('result',{i:won[0]??i,g:'chk',st:3,gm:solo,won,set,...x})}
   const L=lvl(i),first=pass&&!L.open;if(pass)L.open=1;if(first){S.tix+=2;S.gem+=10}finish(i,'duel',total-solo,solo,3,{...x,pass,caught:first,bonus:first?10:0})};
  next()};
