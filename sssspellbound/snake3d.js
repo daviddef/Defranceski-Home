@@ -77,6 +77,7 @@ const dark=new T.MeshStandardMaterial({color:lin('#231318'),roughness:.6});for(c
 const irisT=new T.CanvasTexture(cvs(512,256,(g,w,h)=>{g.fillStyle='#fffdf6';g.fillRect(0,0,w,h);const x=128,y=128;let q=g.createRadialGradient(x,y,8,x,y,56);q.addColorStop(0,'#ffe15a');q.addColorStop(.7,'#f29a1f');q.addColorStop(1,'#7a3b06');g.fillStyle=q;g.beginPath();g.arc(x,y,56,0,7);g.fill();g.strokeStyle='rgb(90 40 0/.35)';for(let a=0;a<40;a++){g.beginPath();g.moveTo(x+Math.cos(a/6.4)*24,y+Math.sin(a/6.4)*24);g.lineTo(x+Math.cos(a/6.4)*53,y+Math.sin(a/6.4)*53);g.stroke()}g.fillStyle='#140b08';g.beginPath();g.ellipse(x,y,25,40,0,0,7);g.fill()}));irisT.encoding=T.sRGBEncoding;
 const eyeMat=new T.MeshPhysicalMaterial({map:irisT,roughness:.12,clearcoat:1,clearcoatRoughness:.05}),glint=new T.MeshBasicMaterial({color:lin('#ffffff')});
 const eyes=[-1,1].map(s=>{const g=new T.Group;g.position.set(s*.32,.325,.38);g.scale.setScalar(1.06);head.add(g);const ball=add(g,new T.SphereGeometry(.215,32,24),eyeMat),lid=add(g,new T.SphereGeometry(.232,28,14,0,Math.PI*2,0,Math.PI/2),lidMat),low=add(g,new T.SphereGeometry(.228,28,14,0,Math.PI*2,0,Math.PI/2),lidMat);const gl=add(g,new T.SphereGeometry(.036,10,8),glint,-.075,.1,.178,false);const ch=add(head,new T.SphereGeometry(.15,18,12),cheekMat,s*.44,.13,.46,false);ch.scale.set(1,.7,.55);return{g,ball,lid,low,s,gl}});
+const browMat=new T.MeshStandardMaterial({color:lin('#3a1a12'),roughness:.8}),brows=[-1,1].map(s=>{const m=add(head,new T.TubeGeometry(new T.CatmullRomCurve3([V3(-.17,-.02,0),V3(0,.045,.02),V3(.17,-.02,0)]),12,.032,8),browMat,s*.33,.6,.42);return{m,s}});
 const tongue=new T.Group;tongue.position.set(0,.09,.64);head.add(tongue);const tm=new T.MeshStandardMaterial({color:lin('#e0294f'),roughness:.35});{const tube=(pts,r)=>new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V3(...p))),16,r,8);add(tongue,tube([[0,0,0],[0,.02,.25],[0,-.03,.5]],.032),tm);for(const s of[-1,1])add(tongue,tube([[0,-.03,.48],[s*.05,-.05,.6],[s*.13,-.03,.72]],.022),tm)}
 
 /* hats */
@@ -121,10 +122,17 @@ const tailAt=()=>P[4].clone().applyMatrix4(snake.matrixWorld);
 const gas=(n,pow=1)=>{const p=tailAt();for(let i=0;i<n;i++)puff(p.clone().add(V3(rnd(-.12,.12),rnd(-.05,.15),rnd(-.1,.1))),V3(rnd(-1.7,1.1)*pow,rnd(.1,1.7)*pow,rnd(-.2,1.1)*pow),GREEN[Math.random()*4|0],rnd(.7,1.5)*(pow>1?1.25:1),rnd(1.3,2.4))};
 const snot=(n,s)=>{const p=head.localToWorld(V3(0,0,1));for(let i=0;i<n;i++)puff(p.clone(),V3(rnd(-.9,.9),rnd(-.6,.3),rnd(1,2.4)),'#ffffff',s,.6)};
 /* the tip of his tail is his hand: hand(x,y,z) puts it there, measured from the middle of his face */
+const breath=()=>{const p=head.localToWorld(V3(0,0,.95));puff(p,V3(rnd(-.7,.7),rnd(-.1,.7),rnd(1,2)),any(['#d9e86a','#b7d84a','#eef2a0']),rnd(.45,.95),rnd(.8,1.3))};
+const tear=(s,small)=>{const p=head.localToWorld(V3(s*.4,.36,.5));puff(p,V3(s*rnd(.8,1.7),rnd(.9,2.1),rnd(.2,.7)),'#8fdcff',small?.16:rnd(.2,.34),.8)};
+let jolt=0;const shake=(k=1)=>{jolt=k};
+const bug=new T.Group;bug.visible=false;scene.add(bug);{const b=new T.Mesh(new T.SphereGeometry(.075,14,10),new T.MeshStandardMaterial({color:lin('#23262e'),roughness:.35}));b.scale.z=1.4;bug.add(b);for(const s of[-1,1]){const w=new T.Mesh(new T.CircleGeometry(.1,14),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.6,side:T.DoubleSide}));w.scale.y=.55;w.position.set(s*.09,.06,0);w.rotation.set(-1.1,0,s*.4);bug.add(w)}}
 const hand=(x,y,z,k=1)=>{W.hand=k;W.ax=x;W.ay=y;W.az=z};
 
 /* reactions. Each frame a reaction sets what it wants, and springs carry him there. */
-const X={x:0,y:0,z:0,roll:0,pitch:0,yaw:0,mouth:0,lid:0,look:0,lookY:0,tail:0,hop:0,spin:0,squash:1,hatY:0,hatR:0,blush:0,tong:0,cross:0,hand:0,ax:0,ay:0,az:0,hula:0,ghost:0};let W={...X};
+const X={x:0,y:0,z:0,roll:0,pitch:0,yaw:0,mouth:0,lid:0,look:0,lookY:0,tail:0,hop:0,spin:0,squash:1,hatY:0,hatR:0,blush:0,tong:0,cross:0,hand:0,ax:0,ay:0,az:0,hula:0,brow:0,mood:0,eye:1,wink:0,go:0};let W={...X};
+/* off he goes: his body stretches out along the ground and follows his head. away.u is how far his head has gone, away.s which way, away.inch crawls like a caterpillar. */
+const away={u:0,s:1,inch:0,off:false};
+const travel=(A,d,inch)=>{const t=A.t/d;once(A,'a',0,()=>{away.s=Math.random()<.5?-1:1;away.inch=inch;away.u=0;SFX.hiss()});W.go=t<.86?1:0;const n=away.u;away.u=t<.1?0:t<.52?(((t-.1)/.42)**1.35)*15:t<.88?mix(-5.2,.1,smooth(.5,.9,t)):.1;if(n>5&&away.u<0)SFX.hiss();W.lid=-.12;W.tong=(A.t%.7)<.3?1:0;W.mouth=.15;W.brow=.3};
 const once=(A,k,at,f)=>{if(A.t>=at&&!A[k]){A[k]=1;f()}};
 const ACT={
 dance:{d:1.7,f(A){const t=A.t,e=1-smooth(1.35,1.7,t);W.x=Math.sin(t*11)*.62*e;W.y=Math.abs(Math.cos(t*11))*.28*e;W.roll=-Math.sin(t*11)*.5*e;W.mouth=.75*e;W.lid=.35*e;W.hop=Math.abs(Math.sin(t*11))*.13*e;W.squash=1+Math.sin(t*22)*.05*e;W.hatY=Math.max(0,Math.sin(t*22))*.16*e;W.tail=.5+.5*Math.sin(t*22)}},
@@ -139,6 +147,24 @@ bow:{d:2,f(A){const t=A.t,u=smooth(.25,.6,t)*(1-smooth(1.35,1.7,t));hand(-.75,.6
 giggle:{d:1.9,f(A){const t=A.t,s=Math.sin(t*34);once(A,'l',.1,()=>SFX.line('silly'));W.y=-.12+s*.09;W.roll=.22*Math.sin(t*5);W.lid=.75;W.mouth=.55;W.blush=.7;W.squash=1+s*.035;W.hatY=Math.max(0,s)*.07;hand(-.3,-.25+s*.05,1.25)}},
 hula:{d:1.9,f(A){const t=A.t,e=1-smooth(1.6,1.9,t);W.hula=e;W.x=Math.sin(t*8)*.5*e;W.z=Math.cos(t*8)*.25*e;W.roll=Math.cos(t*8)*.3*e;W.y=.12;W.mouth=.6;W.lid=.35;hand(-1.2+Math.cos(t*8)*.25,.9+Math.sin(t*16)*.12,.3,e)}},
 palm:{d:2,f(A){const t=A.t;if(t<.35){W.lid=-.35;W.mouth=.4;hand(-.9,.3,1.3)}else{once(A,'a',.42,()=>SFX.thud());hand(-.12,.16,1.02);W.lid=1;W.pitch=t<.55?-.25:.2;W.yaw=t>.7?Math.sin(t*9)*.3:0;W.y=-.2;W.mouth=0;W.blush=.4}}},
+/* he slides off one side and comes back on the other */
+slither:{roam:1,d:4.4,f(A){travel(A,4.4,0)}},
+crawl:{roam:1,d:6.2,f(A){travel(A,6.2,1)}},
+burp:{d:2.5,next:2600,loud:1,f(A){const t=A.t;if(t<.7){const u=t/.7;once(A,'g',.05,()=>SFX.gulp());W.squash=1-.16*u;W.pitch=.25*u;W.lid=.35;W.blush=u;W.brow=.5*u;W.mood=.5;W.eye=1+.15*u;W.y=-.2*u}
+ else if(t<1.45){once(A,'a',.7,()=>{SFX.burp();shake()});W.mouth=1.15;W.pitch=-.35;W.z=.35;W.lid=.75;W.y=.2;W.squash=1.08+Math.sin(t*70)*.03;W.hatY=.3;W.hatR=Math.sin(t*45)*.12;W.tong=.5;if((A.c=(A.c||0)+1)%2===0)breath()}
+ else{once(A,'l',1.5,()=>SFX.line(any(['excuse','pardon','silly','whoops'])));hand(-.2,-.12,1.25);W.blush=1;W.lid=-.1;W.brow=.7;W.mood=.6;W.look=Math.sin(t*6)*.5;W.y=-.12}}},
+/* a fly buzzes past, and that was a mistake */
+fly:{roam:1,d:4.6,f(A){const t=A.t;once(A,'a',0,()=>SFX.buzz());if(t<2.1){const a=t*4.2,h=head.position;bug.visible=true;bug.position.set(h.x+Math.sin(a)*1.15,h.y+.35+Math.cos(a*1.7)*.4,h.z+.95+Math.cos(a)*.25);W.look=Math.sin(a)*1.1;W.lookY=-Math.cos(a*1.7)*.6;W.yaw=Math.sin(a)*.3;W.brow=.4;W.lid=-.2;if(t>1.7){W.mouth=.6;W.z=-.2}}
+ else if(t<2.4){W.tong=1.6;W.mouth=.9;W.z=.5;once(A,'b',2.12,()=>{SFX.pop();bug.visible=false})}
+ else if(t<3.1){once(A,'g',2.5,()=>SFX.gulp());W.squash=1+Math.sin(t*16)*.05;W.lid=.8;W.blush=.4;W.mouth=0}
+ else if(t<3.7){once(A,'c',3.1,()=>{SFX.burp(1);shake(.5)});W.mouth=1;W.lid=.6;W.pitch=-.25;W.hatY=.2;if((A.c2=(A.c2||0)+1)%3===0)breath()}
+ else{W.mouth=.55;W.lid=.2;W.brow=.4;W.wink=1;W.roll=.12}}},
+laugh:{d:2.4,f(A){const t=A.t,e=1-smooth(2,2.4,t),h=Math.sin(t*30);once(A,'l',.05,()=>SFX.line('silly'));W.roll=(.3+.55*smooth(.4,1,t))*e;W.x=.5*smooth(.4,1,t)*e;W.y=(-.75*smooth(.4,1,t)+h*.07)*e;W.mouth=.95*e;W.lid=.9*e;W.blush=.8;W.brow=.7;W.mood=.4;W.squash=1+h*.05*e;W.hatY=Math.max(0,h)*.15;W.pitch=-.3*e;W.tail=.5+.5*h;if((A.c=(A.c||0)+1)%9===0)tear(any([-1,1]),1)}},
+stare:{d:1.8,f(A){const t=A.t;once(A,'a',.05,()=>SFX.boing());const e=1-smooth(1.4,1.8,t);W.eye=1+.55*e*(1+.05*Math.sin(t*26));W.lid=-.5;W.brow=1*e;W.mouth=.85*e;W.hatY=t<.5?.6*Math.sin(t/.5*Math.PI):0;W.y=.3*e;W.z=.3*e;W.squash=1+.1*e}},
+proud:{d:2,f(A){const t=A.t;W.y=.3;W.pitch=-.28;W.lid=.55;W.brow=.6;W.mouth=.35;W.squash=1.08;W.yaw=Math.sin(t*3)*.3;hand(-.5,-.55+Math.sin(t*12)*.06,1);W.wink=t>1.2&&t<1.6?1:0}},
+/* a fountain of pretend tears */
+sob:{d:2.4,f(A){const t=A.t;if(t<1.6){once(A,'a',.1,()=>SFX.wobble());W.mood=1;W.brow=.4;W.lid=.75;W.mouth=.7+Math.sin(t*20)*.15;W.pitch=-.35;W.y=-.2;W.roll=Math.sin(t*9)*.08;if((A.c=(A.c||0)+1)%3===0){tear(-1);tear(1)}}else{W.lid=-.1;W.mouth=.6;W.brow=.8;W.y=.15;W.wink=t>1.8&&t<2.2?1:0;W.tail=.6}}},
+think:{d:2.8,f(A){const t=A.t;hand(-.1,-.42+Math.sin(t*9)*.04,1.15);W.roll=.22;W.lookY=-.8;W.look=Math.sin(t*2.2)*.7;W.brow=.5;W.mood=-.35;W.lid=.15;W.mouth=.05}},
 faint:{d:2.2,f(A){const t=A.t;if(t<.55){hand(-.35,.75,.7);W.roll=-.2*t;W.lid=.4;W.mouth=.5;W.x=-.15;once(A,'a',.1,()=>SFX.slide())}else if(t<1.55){once(A,'b',.8,()=>{SFX.thud();for(let i=0;i<8;i++)puff(V3(rnd(-.2,1.6),.4,rnd(.4,1.3)),V3(rnd(-1.2,1.2),rnd(.1,.5),.2),'#ffffff',.6,.7)});W.x=1.05;W.y=-1.25;W.z=.45;W.roll=-1.35;W.cross=1;W.tong=1;W.mouth=.35;W.lid=t>1.25?.1:.55;W.hatY=t<.8?.4:0}else{once(A,'c',1.58,()=>SFX.boing());W.y=.35;W.lid=-.35;W.mouth=.2}}},
 peek:{d:2.2,f(A){const t=A.t;W.blush=.7;if(t<1){W.y=-1.75;W.z=.1;W.pitch=.2;W.lid=.9;once(A,'a',.05,()=>SFX.slide())}else{W.y=t<1.6?-1.2:0;W.z=.2;W.lid=-.35;W.look=t<1.6?Math.sin((t-1)*10.5)*.9:0;W.yaw=W.look*.35;W.hatY=t<1.12?.3:0}}},
 /* quiet things he does while he waits */
@@ -146,13 +172,14 @@ yawn:{d:2.6,f(A){const u=Math.sin(clamp(A.t/2.6)*Math.PI);W.mouth=u*1.1;W.lid=u;
 scratch:{d:2.4,f(A){const t=A.t;hand(-.62+Math.sin(t*22)*.1,.7,.25);W.roll=.24;W.lookY=-.5;W.look=.5;W.mouth=.12;W.hatR=Math.sin(t*22)*.09}},
 peer:{d:2.6,f(A){const t=A.t,s=t<1.3?-1:1;W.x=s*.45;W.look=s*.8;W.yaw=s*.45;W.z=.3;W.lid=-.2}},
 doze:{d:3.2,f(A){const t=A.t;if(t<2.3){const u=t/2.3;W.lid=.4+u*.6;W.pitch=u*.45;W.y=-u*.45;W.roll=.12*u}else{W.lid=-.35;W.y=.2;W.pitch=-.1;W.hatY=t<2.5?.3:0}}}};
-const SETS={yes:['rocket','dance','twirl','bow','giggle','hula'],no:['toot','sneeze','palm','toot','dizzy','faint','peek'],hi:['wave','toot','giggle','rocket','hula','scratch'],idle:['yawn','scratch','peer','peer','doze','wave']};let still=6;
-SS.loud=n=>!!ACT[n]?.loud||n==='giggle';SS.time=n=>ACT[n]?.next||1850;let A=null,last='';
-SS.do=n=>{const s=SETS[n];if(s){const o=s.filter(k=>k!==last);n=o[Math.random()*o.length|0]}last=n;A={n,t:0};still=9;snake.rotation.y=0;spin=0;return n};
+const SETS={yes:['rocket','dance','twirl','bow','laugh','hula','stare','proud','burp'],no:['toot','sneeze','palm','burp','dizzy','faint','peek','sob','laugh'],hi:['wave','toot','laugh','rocket','burp','slither','fly','stare'],idle:['yawn','scratch','peer','think','doze','fly','slither','crawl']};
+let bag={};let still=6;
+SS.loud=n=>!!ACT[n]?.loud||['giggle','laugh'].includes(n);SS.time=n=>ACT[n]?.next||1850;let A=null,last='';
+SS.do=n=>{const s=SETS[n];if(s){/* every trick in the set comes up once before any comes again */const roam=SS.opt.baby==null&&SS.opt.big==null;let b=(bag[n]||[]).filter(k=>k!==last&&(roam||!ACT[k].roam));if(!b.length){b=s.filter(k=>k!==last&&(roam||!ACT[k].roam));bag[n]=s.filter(k=>k!==last)}const k=b[Math.random()*b.length|0];bag[n]=bag[n].filter(q=>q!==k);n=k}last=n;bug.visible=false;A={n,t:0};still=9;snake.rotation.y=0;spin=0;return n};
 
 /* springs */
 const mk=(k,d,x=0)=>({x,v:0,k,d}),go1=(s,to,dt)=>{s.v+=((to-s.x)*s.k-s.v*s.d)*dt;s.x+=s.v*dt;return s.x};
-const K={x:mk(95,9),y:mk(95,9),z:mk(95,9),mx:mk(60,7),mz:mk(60,7),roll:mk(110,10),pitch:mk(110,10),yaw:mk(80,11),mouth:mk(260,20),lid:mk(420,34),look:mk(140,18),lookY:mk(140,18),tail:mk(120,8),hop:mk(420,34),squash:mk(300,13,1),hatY:mk(170,9),hatR:mk(120,8),blush:mk(30,10),tong:mk(200,18),hand:mk(90,15),ax:mk(150,14),ay:mk(150,14),az:mk(150,14),hula:mk(60,12)};
+const K={x:mk(95,9),y:mk(95,9),z:mk(95,9),mx:mk(60,7),mz:mk(60,7),roll:mk(110,10),pitch:mk(110,10),yaw:mk(80,11),mouth:mk(260,20),lid:mk(420,34),look:mk(140,18),lookY:mk(140,18),tail:mk(120,8),hop:mk(420,34),squash:mk(300,13,1),hatY:mk(170,9),hatR:mk(120,8),blush:mk(30,10),tong:mk(200,18),hand:mk(90,15),ax:mk(150,14),ay:mk(150,14),az:mk(150,14),hula:mk(60,12),brow:mk(150,14),mood:mk(120,14),eye:mk(260,14,1),wink:mk(420,34),go:mk(70,15)};
 let open1=false,openT=0,rise=0,nudge=1.5;const rock=mk(170,5);let camY=2.45,spin=0,blink=2,flick=1.4,clock=0,pt=0;
 const frame=dt=>{clock+=dt;const c=clock,opt=SS.opt,small=opt.baby!=null||opt.big!=null;W={...X};if(opt.big!=null&&!open1){A=null;still=9}if(A){A.t+=dt;const a=ACT[A.n];if(A.t>a.d){A=null}else a.f(A)}
  if(!A&&(still-=dt)<0){SS.do('idle');still=rnd(6,11)}
@@ -161,23 +188,27 @@ const frame=dt=>{clock+=dt;const c=clock,opt=SS.opt,small=opt.baby!=null||opt.bi
  const sub=Math.max(1,Math.ceil(dt/.012));for(let n=0;n<sub;n++){const h=dt/sub;
   go1(K.x,W.x+(Math.sin(c*.9)*.13+Math.sin(c*.37)*.1)*calm,h);go1(K.y,W.y+Math.sin(c*1.7)*.045*calm,h);go1(K.z,W.z+Math.cos(c*.7)*.06*calm,h);go1(K.mx,K.x.x*.35+Math.sin(c*.9-1)*.09,h);go1(K.mz,K.z.x*.4,h);
   go1(K.roll,W.roll+Math.sin(c*.9+.5)*.06*calm,h);go1(K.yaw,W.yaw+Math.sin(c*.45)*.16*calm,h);
-  for(const k of['pitch','mouth','look','lookY','tail','hop','squash','hatY','hatR','blush','hand','hula'])go1(K[k],W[k],h);if(W.hand)for(const k of['ax','ay','az'])go1(K[k],W[k],h);go1(K.lid,blink<0?1:W.lid,h);go1(K.tong,tongOut,h)}
+  for(const k of['pitch','mouth','look','lookY','tail','hop','squash','hatY','hatR','blush','hand','hula','brow','mood','eye','wink','go'])go1(K[k],W[k],h);if(W.hand)for(const k of['ax','ay','az'])go1(K[k],W[k],h);go1(K.lid,blink<0?1:W.lid,h);go1(K.tong,tongOut,h)}
  /* spine */
  const br=1+Math.sin(c*1.7)*.018*calm,nC=21,tl=clamp(K.tail.x,-.3,1.4);
  for(let i=0;i<=nC;i++){const k=i/nC,a=.5+k*Math.PI*2*2.02,R=mix(1.5,.6,Math.pow(k,1.05))*br+(i<4?(4-i)*.13:0)+Math.sin(c*1.1+i*.8)*.012+K.hula.x*.24*Math.sin(c*8-k*7);const wig=i<5?Math.sin(c*2.6+i*.9)*.05*(5-i)/5+(i<5?Math.sin(c*24)*.02*tl*(5-i):0):0;CP[i].set(Math.cos(a)*R,mix(.1,.33,clamp(k*3))+k*k*.62+(i<5?tl*.17*(5-i):0)+wig,Math.sin(a)*R*.94+wig)}
  const hx=K.x.x,hy=2.3+K.y.x,hz=.42+K.z.x;CP[22].set(-.12+K.mx.x*.2,1.13+K.y.x*.2,-.28);CP[23].set(-.02+K.mx.x*.6,1.5+K.y.x*.45,-.36+K.mz.x*.5);CP[24].set(mix(K.mx.x,hx,.45),1.9+K.y.x*.75,-.22+K.mz.x);CP[25].set(mix(K.mx.x,hx,.85),2.24+K.y.x*.95,.02+K.z.x*.85);CP[26].set(hx,hy+.03,hz-.1);
  {const w=clamp(K.hand.x,0,1.1);if(w>.01){const b=CP[4],tx=hx+K.ax.x,ty=hy+K.ay.x,tz=hz+K.az.x;for(let i=0;i<4;i++){const k=1-i/4,j=1-k;Q.set(b.x*j*j+(Math.min(b.x,tx)-.75)*2*j*k+tx*k*k,b.y*j*j+(b.y+(ty-b.y)*.55)*2*j*k+ty*k*k,b.z*j*j+(Math.max(b.z,tz)+.45)*2*j*k+tz*k*k);CP[i].lerp(Q,w)}}}
+ const go=clamp(K.go.x),yes=go>.002;if(yes){if(!A&&Math.abs(away.u)>1)away.u*=.8;for(let i=0;i<=26;i++){const b=26-i,x=away.u-b*.37,rise=i>21?(i-21)/5:0,ph=x*1.75;if(away.inch)Q.set(away.s*x,.3+(i>22?0:.62*Math.max(0,Math.sin(b*.62+away.u*2.2))),.35);else Q.set(away.s*x,.27,.35+.5*Math.sin(ph)*(1-rise*.5));Q.y+=rise*rise*1.05;Q.z+=rise*.25;CP[i].lerp(Q,go)}}
  for(let i=0;i<=N;i++)curve.getPoint(i/N,P[i]);
- let len=0;for(let i=0;i<=N;i++){const t=i/N;tan.subVectors(P[Math.min(N,i+1)],P[Math.max(0,i-1)]).normalize();if(i)len+=P[i].distanceTo(P[i-1]);const u=smooth(.76,.88,t);up.set(0,1-u,-u);up.addScaledVector(tan,-up.dot(tan)).normalize();side.crossVectors(tan,up);const r=radius(t)*(1+.035*Math.sin(c*1.7-t*6)*calm);
+ let len=0;for(let i=0;i<=N;i++){const t=i/N;tan.subVectors(P[Math.min(N,i+1)],P[Math.max(0,i-1)]).normalize();if(i)len+=P[i].distanceTo(P[i-1]);const u=smooth(.76,.88,t)*(1-go);up.set(0,1-u,-u);up.addScaledVector(tan,-up.dot(tan)).normalize();side.crossVectors(tan,up);const r=radius(t)*(1+.035*Math.sin(c*1.7-t*6)*calm);
   for(let j=0;j<=M;j++){const a=j/M*Math.PI*2,q=i*(M+1)+j;dir.copy(up).multiplyScalar(Math.cos(a)).addScaledVector(side,Math.sin(a));pos[q*3]=P[i].x+dir.x*r;pos[q*3+1]=P[i].y+dir.y*r*.94;pos[q*3+2]=P[i].z+dir.z*r;nor[q*3]=dir.x;nor[q*3+1]=dir.y;nor[q*3+2]=dir.z;uv[q*2]=j/M;uv[q*2+1]=len*.62}}
  for(const k of['position','normal','uv'])geo.attributes[k].needsUpdate=true;
  head.position.set(hx,hy-.02,hz);head.rotation.set(.06+K.pitch.x,K.yaw.x-hx*.12,K.roll.x);
+ if(yes){const e=CP[26];head.position.lerp(Q.set(e.x+away.s*.12,e.y+.06,e.z+.1),go);head.rotation.y=mix(head.rotation.y,away.s*(1.02+.16*Math.sin(away.u*1.75)),go);head.rotation.x*=1-go}
  jaw.rotation.x=.03+clamp(K.mouth.x,0,1.1)*.55;const L=clamp(K.lid.x,-.5,1);
- eyes.forEach(e=>{e.gl.visible=L<.42;e.lid.rotation.x=mix(-.72,.62,clamp(L,-.35,1));e.low.rotation.x=Math.PI-mix(-.95,-.28,clamp(L,0,1));const cr=W.cross?e.s*-.3:0;e.ball.rotation.set(.04+K.lookY.x*.5,K.look.x*.7-hx*.1+cr-e.s*.06,0)});
+ const by=K.brow.x,bm=K.mood.x;brows.forEach(({m,s})=>{m.position.y=.615+by*.13-clamp(L,0,1)*.035;m.position.z=.43-by*.05;m.rotation.set(-.25,s*.12,-s*bm*.5)});
+ eyes.forEach(e=>{const L0=clamp(K.lid.x,-.5,1),L=e.s>0?mix(L0,1,clamp(K.wink.x)):L0;e.g.scale.setScalar(1.06*clamp(K.eye.x,.8,1.7));e.gl.visible=L<.42;e.lid.rotation.x=mix(-.72,.62,clamp(L,-.35,1));e.low.rotation.x=Math.PI-mix(-.95,-.28,clamp(L,0,1));const cr=W.cross?e.s*-.3:0;e.ball.rotation.set(.04+K.lookY.x*.5,K.look.x*.7-hx*.1+cr-e.s*.06,0)});
  tongue.scale.set(1,1,Math.max(.01,K.tong.x*1.05));tongue.visible=K.tong.x>.04;tongue.rotation.x=Math.sin(c*32)*.22*K.tong.x+(W.tong?.5:0);
  hat.position.y=.45+K.hatY.x;hat.rotation.set(-.24+(K.hatY.x<0?-K.hatY.x*.9:0),0,K.hatR.x-K.x.v*.02);cheekMat.opacity=clamp(K.blush.x)*.8;
  cam.position.y=camY+Math.max(0,K.hop.x)*.72;spin=W.spin;snake.rotation.y=spin;snake.position.y=Math.max(0,K.hop.x);const q=clamp(K.squash.x,.6,1.3);snake.scale.set(1/Math.sqrt(q),q,1/Math.sqrt(q));snake.position.x=opt.egg!=null&&!small?-.3:0;head.scale.setScalar(small?1.95:1.42);
  if(small){const s=.45;snake.scale.multiplyScalar(s);snake.position.y=snake.position.y*s+1.06+(opt.big!=null?-1.1*(1-rise):0)}snake.visible=opt.big==null||open1;
+ if(jolt>.02){jolt*=Math.exp(-dt*3.2);cam.position.x=Math.sin(c*62)*.09*jolt;cam.rotation.z=Math.sin(c*47)*.012*jolt}else if(jolt){jolt=0;cam.position.x=0;cam.rotation.z=0}
  /* the egg rocks now and then, and hard when it is tapped */
  EG.visible=opt.egg!=null||small;if(EG.visible){const n=opt.big??opt.baby??S.hatch,cr=opt.baby!=null?0:clamp(opt.egg||0,0,3),t=eggTex(n,cr);if(eggMat.map!==t){eggMat.map=t;eggMat.needsUpdate=true}
   nudge-=dt;if(nudge<0){nudge=rnd(2.2,4.5);if(!small||!open1&&opt.big!=null)rock.v+=(Math.random()<.5?-1:1)*(1.1+cr*.7)*calm}
@@ -191,11 +222,11 @@ const wear=()=>{const o=SS.opt,b=o.big??o.baby;b!=null?dress('b'+b,'shell'):dres
 SS.crack=n=>{SS.opt.egg=n;rock.v+=(n%2?1:-1)*7;nudge=2;for(let i=0;i<5;i++)puff(V3(rnd(-.6,.6),rnd(1.2,1.7),.95),V3(rnd(-.8,.8),rnd(.2,1),.4),'#fff6dc',.28,.6)};
 SS.hatch=()=>{if(open1)return;SS.opt.egg=3;open1=true;openT=0;for(let i=0;i<26;i++)puff(V3(rnd(-.7,.7),1.4,rnd(0,.9)),V3(rnd(-2,2),rnd(.3,2.4),rnd(0,1.4)),any(['#fff3b0','#ffffff','#ffd23f']),rnd(.4,.9),rnd(.8,1.5))};
 const resize=()=>{const w=SS.host.clientWidth,h=SS.host.clientHeight,k=w+'x'+h;if(k===size||!w||!h)return;size=k;rd.setPixelRatio(Math.min(2,devicePixelRatio||1));rd.setSize(w,h);fit(w,h)};
-const pics={};SS.babyPic=i=>SS.pic('b'+i,'shell');SS.pic=(s,h)=>{const k=s+h;if(!pics[k]){const o=A,was=SS.opt,wo=open1;SS.opt=isBaby(s)?{baby:+s.slice(1)}:{};open1=false;A=null;still=9;blink=2;flick=2;for(const k in K){K[k].x=k==='squash'?1:0;K[k].v=0}const sp=rd.getPixelRatio();rd.setPixelRatio(1);rd.setSize(260,240,false);fit(260,240);dress(s,h);for(const p of puffs)p.m.visible=false;frame(.016);rd.render(scene,cam);pics[k]=el.toDataURL();A=o;rd.setPixelRatio(sp);size='';SS.opt=was;open1=wo;wear()}return `<img alt="" src="${pics[k]}">`};
+const pics={};SS.babyPic=i=>SS.pic('b'+i,'shell');SS.pic=(s,h)=>{const k=s+h;if(!pics[k]){const o=A,was=SS.opt,wo=open1;SS.opt=isBaby(s)?{baby:+s.slice(1)}:{};open1=false;A=null;still=9;blink=2;flick=2;for(const k in K){K[k].x=k==='squash'||k==='eye'?1:0;K[k].v=0}const sp=rd.getPixelRatio();rd.setPixelRatio(1);rd.setSize(260,240,false);fit(260,240);dress(s,h);for(const p of puffs)p.m.visible=false;frame(.016);rd.render(scene,cam);pics[k]=el.toDataURL();A=o;rd.setPixelRatio(sp);size='';SS.opt=was;open1=wo;wear()}return `<img alt="" src="${pics[k]}">`};
 /* pictures for the snake game: a strip of his back, and his head from above, facing right */
 const strips={},tops={};
 SS.strip=s=>{if(strips[s])return strips[s];const c=NAT[s]||NAT.coral,src=(texes[s]||=skinTex(c)).image,W=src.width;return strips[s]=cvs(96,1024,g=>{const n=Math.max(1,Math.round(1024/(src.height*192/W))),h=1024/n;for(let i=0;i<n;i++){g.drawImage(src,W*.75,0,W*.25,src.height,0,i*h,48,h);g.drawImage(src,0,0,W*.25,src.height,48,i*h,48,h)}const q=g.createLinearGradient(0,0,96,0);for(const [k,v] of[[0,'rgb(0 0 0/.42)'],[.16,'rgb(0 0 0/.08)'],[.36,'rgb(255 255 255/.26)'],[.5,'rgb(255 255 255/.24)'],[.76,'rgb(0 0 0/.02)'],[1,'rgb(0 0 0/.46)']])q.addColorStop(k,v);g.fillStyle=q;g.fillRect(0,0,96,1024)})};
-SS.top=(s,h)=>{const k=s+h;if(tops[k])return tops[k];const o=A,was=SS.opt,wo=open1,sp=rd.getPixelRatio(),shown=[ground,rim].map(x=>x.visible);SS.opt={};open1=false;A=null;blink=2;flick=-.25;for(const k in K){K[k].x=k==='squash'?1:0;K[k].v=0}K.tong.x=1;K.lid.x=-.2;
+SS.top=(s,h)=>{const k=s+h;if(tops[k])return tops[k];const o=A,was=SS.opt,wo=open1,sp=rd.getPixelRatio(),shown=[ground,rim].map(x=>x.visible);SS.opt={};open1=false;A=null;blink=2;flick=-.25;for(const k in K){K[k].x=k==='squash'||k==='eye'?1:0;K[k].v=0}K.tong.x=1;K.lid.x=-.2;
  dress(s,h);for(const p of puffs)p.m.visible=false;frame(.001);body.visible=ground.visible=false;rd.setPixelRatio(1);rd.setSize(320,320,false);const c=new T.PerspectiveCamera(26,1,.1,40),p=head.getWorldPosition(V3());p.z+=.25;c.position.set(p.x,p.y+6.4,p.z+4.6);c.up.set(1,0,0);c.lookAt(p.x,p.y+.12,p.z);c.updateMatrixWorld();rd.render(scene,c);
  const out=cvs(320,320,g=>g.drawImage(el,0,0));body.visible=true;ground.visible=shown[0];A=o;rd.setPixelRatio(sp);size='';SS.opt=was;open1=wo;wear();return tops[k]=out};
 SS.step=dt=>{frame(dt);rd.render(scene,cam)};

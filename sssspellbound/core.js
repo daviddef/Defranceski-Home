@@ -7,10 +7,14 @@ const KEY='sssspellbound-v1',GAP=[0,1,3,14,30];
    a:times asked from memory, c:times right first go, x:last wrong tries [day, what was written]}
    days: {day:[right first go, wrong first go]}
    lv: per level {story,potion,snake,cross,jumble,duel: stars; open: beaten}
-   A word's record also keeps l:day first learnt, gd:day it turned golden.
+   A word's record also keeps l:day first learnt, gd:day it turned golden, s:day it was last in any game,
+   k:1 if it was right last time and 0 if not.
+   last: the game finished last {k:game, i:level, d:day}, so Play never offers the same thing twice in a row
    egg: games finished for the egg (3 means ready to hatch), hatch: babies hatched, hday: day of the last one
+   spd: how fast the snake goes, 0 to 10. timer: 1 when the clock is on, pace: how much time it gives (1 is normal)
+   jk: games since the last joke, joke: the next one to tell
    fun: the game to play next as a treat after a quick check */
-const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,u:0});
+const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,spd:3,u:0});
 /* Players. who.list holds {id, n:name, u:changed, x:removed} and who.cur is the one playing on this device.
    The first player's progress stays under KEY, where it was before there were players, so old saves carry on. */
 const WHO=KEY+'-players',FIRST='p0',slot=id=>id===FIRST?KEY:KEY+'-'+id,mem={};
@@ -28,7 +32,7 @@ function flush(){clearTimeout(dbT);return dirty&&dbRef?send(dbRef,S):null}
 const saveWho=()=>{write(WHO,who);whoRef?.set({json:JSON.stringify(who.list)}).catch(()=>{})};
 function use(id){if(id===who.cur)return;flush();mem[who.cur]=S;S=peek(id);who.cur=id;dirty=false;dbRef=null;write(WHO,who);if(refOf)attach()}
 /* a new player starts in the next colour, so the children can tell their snakes apart */
-function addPlayer(n='',s){const p={id:'p'+Date.now().toString(36)+(Math.random()*1296|0).toString(36),n,u:Date.now()};who.list.push(p);const k=Object.keys(SKINS),c=k[(players().length-1)%k.length];mem[p.id]=s||{...blank(),prizes:S.prizes.map(q=>({...q})),pu:Date.now(),skin:c,own:{...blank().own,[c]:1}};write(slot(p.id),mem[p.id]);saveWho();return p}
+function addPlayer(n='',s,g=1){const p={id:'p'+Date.now().toString(36)+(Math.random()*1296|0).toString(36),n,u:Date.now()};who.list.push(p);const k=Object.keys(SKINS),c=k[(players().length-1)%k.length];mem[p.id]=s||{...blank(),prizes:S.prizes.map(q=>({...q})),pu:Date.now(),skin:c,own:{...blank().own,[c]:1},from:g};write(slot(p.id),mem[p.id]);saveWho();return p}
 async function dropPlayer(id){const p=who.list.find(q=>q.id===id);if(!p||!many())return;const sent=id===who.cur?flush():null;p.x=1;p.n='';p.u=Date.now();if(id===who.cur){dirty=false;use(players()[0].id)}delete mem[id];try{localStorage.removeItem(slot(id))}catch{}saveWho();try{await sent;await refOf?.(id).delete()}catch{}}
 /* the same player list on two devices: the newest word on each player wins */
 function mergeWho(l){const m=new Map(who.list.map(p=>[p.id,p]));for(const p of l)if(!m.has(p.id)||(p.u||0)>(m.get(p.id).u||0))m.set(p.id,p);const was=who.cur;who.list=[...m.values()];
@@ -42,7 +46,7 @@ function merge(o){const n=(o.u||0)>(S.u||0)?o:S,r={...blank(),...n};
  for(const k of['own','claim','given'])r[k]={...S[k],...o[k]};
  r.days={...S.days};for(const k in o.days||{}){const a=r.days[k]||[0,0],b=o.days[k];r.days[k]=[Math.max(a[0],b[0]),Math.max(a[1],b[1])]}
  r.best={...S.best};for(const k in o.best||{})r.best[k]=Math.max(r.best[k]||0,o.best[k]);
- const p=(o.pu||0)>(S.pu||0)?o:S;r.prizes=p.prizes;r.pu=p.pu;r.all=p.all;r.skip1=p.skip1;return r}
+ const p=(o.pu||0)>(S.pu||0)?o:S;r.prizes=p.prizes;r.pu=p.pu;r.all=p.all;r.skip1=p.skip1;r.from=p.from;return r}
 async function pull(r){const id=who.cur;try{const s=await r.get();if(s.metadata?.fromCache||id!==who.cur)return;if(s.exists)S=merge(JSON.parse(s.data().json));local();return true}catch{}}
 /* start saving the current player online, but only once what is there has been read and merged */
 async function attach(){const id=who.cur,r=refOf(id);if(await pull(r)&&id===who.cur){dbRef=r;push();if(['home','level','book','map','rewards','who'].includes(at[0]))go(...at);return true}}
@@ -55,27 +59,57 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden||dirty||!re
 const rec=w=>S.w[w]||={b:0,d:0,t:0,n:0,m:0,u:0};
 const stage=w=>{const r=S.w[w];return !r?0:r.g?3:r.b>0?2:1};
 const golden=()=>WORDS.filter(x=>stage(x.w)===3).length,known=l=>l.filter(x=>stage(x.w)>=2).length;
-function met(w){const r=rec(w);r.n++;r.u=Date.now()}
+function met(w){const r=rec(w);r.n++;r.s=today();r.u=Date.now()}
 /* spelt from memory. A word turns golden after three right answers on three different days. */
-function recall(w,ok,typed){const r=rec(w),d=today(),day=S.days[d]||=[0,0];r.n++;r.a=(r.a||0)+1;if(ok)r.c=(r.c||0)+1;else r.x=[...r.x||[],[d,typed]].slice(-4);day[ok?0:1]++;r.u=Date.now();let gold=false;
- if(ok){if(!r.b&&!r.l)r.l=d;if(!r.b||(d>=r.d&&r.t!==d)){r.b=Math.min(4,r.b+1);r.d=d+GAP[r.b];if(r.b>=3&&!r.g){r.g=1;r.gd=d;gold=true;S.gem+=5}}}
+function recall(w,ok,typed){const r=rec(w),d=today(),day=S.days[d]||=[0,0];r.n++;r.a=(r.a||0)+1;if(ok)r.c=(r.c||0)+1;else r.x=[...r.x||[],[d,typed]].slice(-6);r.s=d;day[ok?0:1]++;r.k=ok?1:0;r.u=Date.now();let gold=false;
+ if(ok){if(!r.b&&!r.l)r.l=d;if(!r.b||(d>=r.d&&r.t!==d)){r.b=Math.min(4,r.b+1);r.d=d+(r.b===1&&!r.m?3:GAP[r.b]);if(r.b>=3&&!r.g){r.g=1;r.gd=d;gold=true;S.gem+=5}}}
  else{r.m++;r.b=Math.min(r.b,1);r.d=d+1}
  r.t=d;return gold}
 /* three misses in a game: leave the word and bring it back another day */
-function park(w){const r=rec(w);r.m++;r.b=Math.min(r.b,1);r.t=today();r.d=r.t+1;r.u=Date.now();save()}
-const due=()=>{const d=today();return WORDS.filter(x=>{const r=S.w[x.w];return r&&r.t&&r.d<=d&&r.t!==d&&(r.b||r.m)}).sort((a,b)=>S.w[a.w].d-S.w[b.w].d)};
+function park(w){const r=rec(w);r.m++;r.k=0;r.b=Math.min(r.b,1);r.t=r.s=today();r.d=r.t+1;r.u=Date.now();save()}
+const due=()=>{const d=today();return WORDS.filter(x=>{const r=S.w[x.w];return r&&r.t&&r.d<=d&&r.t!==d&&(r.b||r.m)})};
 const lvl=i=>S.lv[LEVELS[i].id]||={},open=i=>!!S.lv[LEVELS[i].id]?.open;
-const nowLevel=()=>{const i=LEVELS.findIndex(l=>!open(l.i)&&!(S.skip1&&l.g===1));return i<0?LEVELS.length-1:i};
-const unlocked=i=>S.all||open(i)||i===nowLevel();
+/* A Year 1 level is checked with a few of its words. If one is wrong the level waits, and Play moves on:
+   its missed words come back among other words until they are right, and then its monster is caught. */
+/* the school year a child starts at. Levels from earlier years are left out of Play */
+const from=(s=S)=>s.from||(s.skip1?2:1),skip=l=>l.g<from();
+function setFrom(id,g){const s=peek(id);s.from=g;s.pu=Date.now();if(id===who.cur)save();else{s.u=Date.now();write(slot(id),s)}}
+const waiting=()=>LEVELS.filter(l=>l.g===1&&!skip(l)&&!open(l.i)&&(lvl(l.i).chk||lvl(l.i).story)).map(l=>l.i);
+const nowLevel=()=>{const l=LEVELS.filter(l=>!open(l.i)&&!skip(l)),n=l.find(l=>l.g===1&&!lvl(l.i).chk&&!lvl(l.i).story)||l[0];return n?n.i:LEVELS.length-1};
+const unlocked=i=>S.all||open(i)||i===nowLevel()||!!(lvl(i).chk||lvl(i).story);
 const beaten=()=>LEVELS.filter(l=>open(l.i)).length;
 /* The one Play button: old words first, then the next step of the next level. */
 /* The puzzle changes from level to level. The scramble comes up most from Year 2 on, where words are longer. */
 const canPlay=(g,i)=>{const w=LEVELS[i].w.map(x=>x.w);return g==='jumble'?w.filter(x=>x.length>2).length>4:g==='cross'?w.filter(x=>x.length>1&&x===x.toLowerCase()).length>4:true};
 const puzzle=i=>{const g=LEVELS[i].g===1?['potion','cross','jumble'][i%3]:i%2?'jumble':i%4?'cross':'potion';return canPlay(g,i)?g:'potion'};
-/* a treat after each quick check: a different game each time, with words the child just got right */
-const treat=(set,won)=>{const n=set[0]/3|0,o=['snake','jumble','potion','cross'];for(let k=0;k<4;k++){const g=o[(n+k)%4],i=[...won].reverse().find(j=>canPlay(g,j));if(i!=null)return{g,i}}return null};
-function step(i){const s=lvl(i),z=puzzle(i);if(LEVELS[i].g===1&&!s.chk&&!s.story)return['duel',i,1];if(!s.story)return['story',i];if(!s.snake)return['snake',i];if(!s.potion&&!s.cross&&!s.jumble)return[z,i];return['duel',i]}
-function playNext(){if(S.egg>=3)return go('hatch');if(S.fun)return go(S.fun.g,S.fun.i);const n=due().length;if(n>=5&&S.rev!==today())return go('duel','due');go(...step(nowLevel()))}
+/* where a word is up to: gold, ok (right last time), needs (wrong last time) or none (not tested) */
+const status=w=>{const r=S.w[w];if(!r||!(r.b||r.m))return 'none';if(r.g)return 'gold';return !r.b||(r.k==null?r.x?.at(-1)?.[0]===r.t:!r.k)?'needs':'ok'};
+const solid=x=>['ok','gold'].includes(status(x.w));
+/* The words for a game: mostly this level's, with old words that need another go mixed in.
+   Words the child has not seen today come first, so the same word does not keep turning up. */
+function choose(i,n,fit=()=>true){const d=today(),L=LEVELS[i],fresh=x=>S.w[x.w]?.s!==d&&S.w[x.w]?.t!==d,
+  rank=x=>(fresh(x)?0:solid(x)?40:20)+({needs:0,none:3,ok:6,gold:9})[status(x.w)]+Math.min(2,S.w[x.w]?.n||0),
+  sort=l=>shuf(l.filter(fit)).sort((a,b)=>rank(a)-rank(b)),own=sort(L.w),
+  back=shuf(WORDS.filter(x=>x.l!==i&&fit(x)&&fresh(x)&&S.w[x.w]&&(status(x.w)==='needs'||S.w[x.w].t&&S.w[x.w].d<=d))).sort((a,b)=>(status(b.w)==='needs')-(status(a.w)==='needs')),
+  near=sort(LEVELS.filter(l=>l.g===L.g&&l.i!==i&&Math.abs(l.i-i)<4&&unlocked(l.i)).flatMap(l=>l.w)).filter(fresh),
+  out=back.slice(0,Math.round(n*.4)),add=l=>{for(const x of l)if(out.length<n&&!out.includes(x))out.push(x)};
+ add(own.filter(fresh));add(near);add(back);add(own);return shuf(out)}
+/* a treat after each quick check: a different game each time, mostly with words the check did not ask */
+const other=(i,not)=>any(['snake','jumble','potion','cross'].filter(g=>g!==not&&canPlay(g,i)));
+const treat=set=>{const i=any(set);return{g:other(i,S.last?.k),i}};
+function step(i){const s=lvl(i),z=puzzle(i),k=S.last?.k;if(LEVELS[i].g===1&&!s.chk&&!s.story)return['duel',i,1];if(!s.story)return['story',i];
+ const todo=[!s.snake&&'snake',!s.potion&&!s.cross&&!s.jumble&&z].filter(Boolean);if(todo.length)return[todo.find(g=>g!==k&&(todo.length<2||g===todo[i%2]))||todo[0],i];
+ return k==='duel'?[other(i),i]:['duel',i]}
+function playNext(){if(S.egg>=3)return go('hatch');if(S.jk>=3)return go('joke');if(S.fun)return go(S.fun.g,S.fun.i);const d=today(),n=nowLevel(),W=waiting(),k=S.last?.k;
+ /* a short round of old words, once a day, but never the first thing */
+ if(S.last?.d===d&&k!=='duel'&&S.rev!==d&&due().length>=6)return go('duel','due');
+ if(!W.length||W.includes(n)&&W.length<2)return go(...step(n));
+ const front=!W.includes(n);
+ if(front&&W.length<4){const s=k!=='story'&&W.find(i=>!lvl(i).story);return s||s===0?go('story',s):go(...step(n))}
+ const o=shuf(W).map(step);go(...o.find(q=>q[0]!==k&&q[1]!==S.last?.i)||o.find(q=>q[0]!==k)||o[0])}
+const did=(k,i)=>{S.last={k,i,d:today()};if(k!=='story')S.jk=(S.jk||0)+1};
+/* monsters caught because every word asked from their level is now right */
+const settle=()=>waiting().filter(i=>{const l=LEVELS[i].w,t=l.filter(x=>status(x.w)!=='none');if(t.length<3||!t.every(solid))return false;lvl(i).open=1;S.tix++;S.gem+=5;return true});
 /* Sssid's egg: three finished games make it ready, and one hatches a day. It never spoils, so a missed day costs nothing. */
 const eggOn=()=>S.egg>=3||S.hday!==today(),warm=()=>{if(eggOn())S.egg=Math.min(3,(S.egg||0)+1)};
 const gems=()=>S.gem-S.spent,tickets=()=>S.tix-S.used;
@@ -109,16 +143,16 @@ let fxBuf=null,fxShift=0;const fxLoad=()=>fxBuf||bank('sfx').then(b=>{const d=b.
 function fx(k,o={}){const c=VOICE.sfx?.[k];if(!c)return;if(!fxBuf){fxLoad();return}try{clipAt(fxBuf,c,ac.currentTime,{...o,shift:fxShift-.004}).addEventListener('ended',()=>{})}catch{}}
 const any=a=>a[Math.random()*a.length|0],vary=()=>.94+Math.random()*.14;
 const SFX={tick:()=>fx('tick',{rate:vary()}),pop:()=>fx('pop'),eat:n=>fx('pluck',{rate:2**([0,2,4,7,9,12,14,16,19,21][Math.min(9,n)]/12)}),yes:()=>fx('yes'),no:()=>fx('no'),win:()=>fx('win'),gold:()=>fx('gold'),
- toot:big=>fx(big?any(['big1','big2']):any(['toot1','toot2','toot3','toot4']),{rate:vary()}),sneeze:()=>fx('sneeze'),thud:()=>fx('thud'),boing:()=>fx('boing'),wobble:()=>fx('wobble'),slide:()=>fx('slide'),line:k=>fx('s_'+k)};
+ toot:big=>fx(big?any(['big1','big2']):any(['toot1','toot2','toot3','toot4']),{rate:vary()}),sneeze:()=>fx('sneeze'),thud:()=>fx('thud'),boing:()=>fx('boing'),wobble:()=>fx('wobble'),slide:()=>fx('slide'),burp:small=>fx(small?'burp2':any(['burp1','burp2','burp3']),{rate:vary()}),gulp:()=>fx('gulp'),buzz:()=>fx('buzz'),hiss:()=>fx('hiss',{rate:vary()}),line:k=>fx('s_'+k)};
 let flT;function flash(t,small){$('flash').innerHTML=`<b class="${small?'sm':''}">${esc(t)}</b>`;clearTimeout(flT);flT=setTimeout(()=>$('flash').innerHTML='',small?1500:2200)}
 function confetti(n=36){$('fx').innerHTML=Array.from({length:n},(_,i)=>`<i style="left:${Math.random()*100}vw;top:${-5-Math.random()*20}vh;--dx:${(Math.random()*200-100)|0}px;animation-delay:${Math.random()*.4}s;background:${['#ff4f7b','#ffd23f','#2fb6e8','#8fd62e','#fff'][i%5]}"></i>`).join('');setTimeout(()=>$('fx').innerHTML='',2400)}
 
 /* screens */
 const V={};let at=['home'],keyFn=null,act={},stops=[];
 const later=(f,ms)=>{const t=setTimeout(f,ms);stops.push(()=>clearTimeout(t));return t};
-function go(v,...a){stops.forEach(f=>f());stops=[];keyFn=null;act={};hush();$('flash').innerHTML='';at=[v,...a];V[v](...a);scrollTo(0,0)}
+function go(v,...a){stops.forEach(f=>f());stops=[];keyFn=null;act={};hush();$('flash').innerHTML='';at=[v,...a];TM=null;if(v in NAMES)TW=0;V[v](...a);if(v in NAMES)ring();scrollTo(0,0)}
 const world=w=>{const s=document.documentElement.style,W=WORLDS[w];s.setProperty('--sky',W.sky);s.setProperty('--mid',W.mid);s.setProperty('--deep',W.deep);s.setProperty('--dark',W.ink)};
-const show=h=>$('app').innerHTML=h;
+const show=h=>{$('app').innerHTML=h;ring();SC.wake()};
 const bar=(title,back='home',right='<span style="width:64px"></span>',html)=>`<div class="bar"><div class="in"><button data-go="${back}">Back</button><b>${html?title:esc(title)}</b>${right}</div></div>`;
 /* keys act the moment a finger lands, not when it lifts */
 const down=new Map,lift=e=>{const b=down.get(e.pointerId);if(b){down.delete(e.pointerId);setTimeout(()=>b.classList.remove('dn'),70)}};
@@ -132,6 +166,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(b.dataset.go){const [v,...a]=b.dataset.go.split(' ');go(v,...a.map(x=>/^\d+$/.test(x)?+x:x))}
  else if(b.dataset.k!=null){if(!e.detail)keyFn?.(b.dataset.k)}
  else if(b.id==='play')playNext();
+ else if(b.classList.contains('clk'))flipClock();
  else if(b.dataset.do){const [f,...a]=b.dataset.do.split(' ');act[f]?.(...a)}});
 document.addEventListener('keydown',e=>{if(!keyFn||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const k=e.key;
  if(k==='Enter'||k===' '){if(e.target.tagName==='BUTTON')return;e.preventDefault();keyFn('Enter')}
@@ -148,5 +183,6 @@ const hotWord=x=>x.c.map(c=>c.hot?`<mark${LEVELS[x.l].heart?' class="h"':''}>${e
 const gapText=x=>esc(x.s).replace('___','<b aria-label="gap">_____</b>');
 const sentBox=x=>`<p class="sent" id="sent">${gapText(x)}</p>`;
 /* the speaker lives in the top corner of every spelling game */
-const HEAR=`<button class="ear" data-do="hear" aria-label="Hear it again"><svg viewBox="0 0 30 30" width="32"><path d="M3 11h6l8-7v22l-8-7H3z" fill="currentColor"/><path d="M21 10q4 5 0 10M24.5 6q7 9 0 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
+const clockIcon='<svg viewBox="0 0 40 40" width="30" aria-hidden="true"><circle cx="20" cy="22" r="13" fill="#fffdf4" stroke="currentColor" stroke-width="3.500"/><path d="M20 14v8l5 4M16 4h8M20 4v5" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const HEAR=`<span class="rt"><button class="clk" aria-label="Clock" aria-pressed="false">${clockIcon}<b id="secs"></b></button><button class="ear" data-do="hear" aria-label="Hear it again"><svg viewBox="0 0 30 30" width="32"><path d="M3 11h6l8-7v22l-8-7H3z" fill="currentColor"/><path d="M21 10q4 5 0 10M24.5 6q7 9 0 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></span>`;
 const stars=n=>'★'.repeat(n)+`<span style="opacity:.28">${'★'.repeat(3-n)}</span>`;

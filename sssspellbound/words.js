@@ -609,3 +609,9 @@ LEVELS.forEach((l,i)=>{l.i=i;l.w=l.words.split('\n').map(x=>{const [m,s]=x.split
 const WORDS=LEVELS.flatMap(l=>l.w),yearWords=g=>WORDS.filter(x=>LEVELS[x.l].g===g),BY=Object.fromEntries(WORDS.map(x=>[x.w,x]));
 /* Prizes a grown-up gives, unlocked by golden words. These are starting examples. */
 const PRIZES=[[5,'Pick what we have for dinner'],[20,'Choose the movie on movie night'],[50,'A trip for ice cream'],[100,'A day out you choose'],[200,'A big end-of-year surprise']];
+/* Sssid's jokes, told between games: the question, then the answer. tools/voice.py records them in this order. */
+const JOKES=[["What is a snake's favourite subject at school?","Hissss-tory!"],["What do you call a snake who builds houses?","A boa constructor!"],["What do you get if you cross a snake with a pie?","A pie-thon!"],["Why can't you trick a snake?","You can't pull its leg!"],
+["How do you measure a snake?","In inches. It has no feet!"],["What do snakes do after a fight?","They hiss and make up!"],["What do you call a crab who will not share?","Shellfish!"],["What do you call a bee who can't make up its mind?","A maybe!"],
+["How does a penguin build a house?","Igloos it together!"],["What do you call a dinosaur who is fast asleep?","A dino-snore!"],["What is worse than finding a worm in your apple?","Finding half a worm!"],["Which word is always spelt wrong?","The word wrong!"],
+["What word gets shorter when you add two letters?","Short!"],["What do you call a fish with no eyes?","A fsh!"],["What did one toilet say to the other toilet?","You look a bit flushed!"],["Why did the banana go to the doctor?","It was not peeling well!"],
+["Why did the teddy bear say no to cake?","She was already stuffed!"],["What is brown and sticky?","A stick!"],["What starts with T, ends with T and is full of T?","A teapot!"],["Why did my burp sit an exam?","It wanted to pass!"]];
