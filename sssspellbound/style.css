@@ -116,3 +116,9 @@ summary{font:800 22px Grandstander,sans-serif;cursor:pointer;min-height:44px;dis
 .wk+p{margin-top:14px}
 @media(max-height:700px){.pot svg{height:115px}}
 .band svg{overflow:visible}
+.jum{--g:6px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px var(--g);width:100%;min-height:78px;touch-action:none}
+.jum button{--s:min(88px,calc((100% - (var(--n,6) - 1)*var(--g))/var(--n,6) - .5px));flex:0 0 var(--s);width:var(--s);aspect-ratio:1/1.12;min-height:0;padding:0;border-radius:16px;font-size:clamp(30px,9vw,50px);font-weight:700;position:relative;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.jum .up{z-index:5;cursor:grabbing;box-shadow:0 14px 22px rgb(0 0 0/.3);transition:none}.jum .aim,.jum .sel{background:var(--gold)}.jum .ok,.jum .ok:disabled{background:var(--good);color:#fff;opacity:1}.jum .flash{animation:flash .3s 3 alternate}
+.jum i{position:absolute;top:2px;right:7px;line-height:1.1;font-style:normal;font-size:22px;color:#c2185b}
+.jum+.tell{color:#fff;min-height:2.8em;margin:0;text-align:center}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.games button{padding-inline:6px;font-size:clamp(16px,4.6vw,20px)}

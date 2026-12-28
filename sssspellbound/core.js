@@ -6,7 +6,8 @@ const KEY='sssspellbound-v1',GAP=[0,1,3,14,30];
 /* w: each word's record {b:strength 0-4, d:day it is due, t:day last tried, n:tries, m:misses, g:golden, u:updated,
    a:times asked from memory, c:times right first go, x:last wrong tries [day, what was written]}
    days: {day:[right first go, wrong first go]}
-   lv: per level {story,potion,snake,cross,duel: stars; open: beaten} */
+   lv: per level {story,potion,snake,cross,jumble,duel: stars; open: beaten}
+   fun: the game to play next as a treat after a quick check */
 const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},u:0});
 let S=blank(),DB=null,dbRef=null,dbT,dirty=false;
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
@@ -45,9 +46,13 @@ const nowLevel=()=>{const i=LEVELS.findIndex(l=>!open(l.i)&&!(S.skip1&&l.g===1))
 const unlocked=i=>S.all||open(i)||i===nowLevel();
 const beaten=()=>LEVELS.filter(l=>open(l.i)).length;
 /* The one Play button: old words first, then the next step of the next level. */
-const puzzle=i=>i%2?'cross':'potion';
-function step(i){const s=lvl(i),z=puzzle(i);if(LEVELS[i].g===1&&!s.chk&&!s.story)return['duel',i,1];if(!s.story)return['story',i];if(!s.snake)return['snake',i];if(!s.potion&&!s.cross)return[z,i];return['duel',i]}
-function playNext(){const n=due().length;if(n>=5&&S.rev!==today())return go('duel','due');go(...step(nowLevel()))}
+/* The puzzle changes from level to level. The scramble comes up most from Year 2 on, where words are longer. */
+const canPlay=(g,i)=>{const w=LEVELS[i].w.map(x=>x.w);return g==='jumble'?w.filter(x=>x.length>2).length>4:g==='cross'?w.filter(x=>x.length>1&&x===x.toLowerCase()).length>4:true};
+const puzzle=i=>{const g=LEVELS[i].g===1?['potion','cross','jumble'][i%3]:i%2?'jumble':i%4?'cross':'potion';return canPlay(g,i)?g:'potion'};
+/* a treat after each quick check: a different game each time, with words the child just got right */
+const treat=(set,won)=>{const n=set[0]/3|0,o=['snake','jumble','potion','cross'];for(let k=0;k<4;k++){const g=o[(n+k)%4],i=[...won].reverse().find(j=>canPlay(g,j));if(i!=null)return{g,i}}return null};
+function step(i){const s=lvl(i),z=puzzle(i);if(LEVELS[i].g===1&&!s.chk&&!s.story)return['duel',i,1];if(!s.story)return['story',i];if(!s.snake)return['snake',i];if(!s.potion&&!s.cross&&!s.jumble)return[z,i];return['duel',i]}
+function playNext(){if(S.fun)return go(S.fun.g,S.fun.i);const n=due().length;if(n>=5&&S.rev!==today())return go('duel','due');go(...step(nowLevel()))}
 const gems=()=>S.gem-S.spent,tickets=()=>S.tix-S.used;
 
 /* sound: recordings in voice/, played through one audio context. voice.js says where each clip starts. */
