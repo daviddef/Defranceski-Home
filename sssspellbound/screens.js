@@ -1,9 +1,9 @@
 /* Home map, levels, rule stories, results, spell book, prizes, grown-ups. */
 const claimable=()=>S.prizes.filter(p=>golden()>=p.n&&!S.claim[p.n]&&!S.given[p.n]).length;
 V.home=()=>{const n=nowLevel(),L=LEVELS[n],g1=L.g===1,list=g1?WORDS.filter(x=>LEVELS[x.l].g===1):GRADE2WORDS,k=known(list),c=claimable();world(L.world);
- show(`<div class="home">${scenery(L.world)}<div class="in"><h1>${NAME}</h1><div class="sn" id="host"></div><button class="go huge" id="play">Play</button>
+ show(`<div class="home">${ground(L.world)}<div class="in"><h1>${NAME}</h1><div class="sn" id="host"></div><button class="go huge" id="play">Play</button>
  <div class="card"><b>${k} of ${list.length} grade ${g1?1:2} words learnt</b><div class="meter" role="img" aria-label="${k} of ${list.length}"><i style="width:${k/list.length*100}%"></i></div></div>
- <div class="row mid"><button data-go="map">My snake</button><button data-go="rewards">Rewards${c?` (${c} ready!)`:''}</button><button data-go="gate">Grown-ups</button></div></div></div>`);keyFn=q=>{if(q==='Enter')playNext()};SS.mount($('host'))};
+ <div class="trio"><button data-go="map">My snake</button><button data-go="rewards"${c?` aria-label="Rewards, ${c} ready"`:''}>Rewards${c?`<i>${c}</i>`:''}</button><button data-go="gate">Grown-ups</button></div></div></div>`);keyFn=q=>{if(q==='Enter')playNext()};SS.mount($('host'))};
 V.map=()=>{const n=nowLevel(),nb=Math.max(0,LEVELS.findIndex(l=>!open(l.i)&&!(S.skip1&&l.g===1))),end=LEVELS.length-1,head=LEVELS.every(l=>open(l.i))?end:nb;world(LEVELS[n].world);
  const pts=LEVELS.map(l=>{const row=LEVELS.filter(x=>x.world===l.world),j=row.indexOf(l),c=l.world%2?row.length-1-j:j;return[90+c*320/(row.length-1),82+l.world*150]});
  const seg=m=>{let s=`M${pts[0]}`;for(let i=1;i<=m;i++){const [x,y]=pts[i],[a,b]=pts[i-1];s+=y===b?`L${x} ${y}`:`C${a+(a>250?92:-92)} ${b} ${x+(x>250?92:-92)} ${y} ${x} ${y}`}return s};
