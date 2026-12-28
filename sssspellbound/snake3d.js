@@ -1,6 +1,8 @@
 /* Sssid in 3D: scaly skin, springy neck, blinking eyes, and silly reactions.
    SS.mount(el) puts him in a box, SS.do('yes'|'no'|name) makes him react. Without WebGL the flat drawing stays. */
-const SS={ready:false,host:null,mount(el){SS.host=el;if(!el)return;if(SS.ready)SS.place();else el.innerHTML=hero(S.skin,S.hat)},do(){return ''},loud:()=>false,time:()=>1750,pic:(s,h)=>hero(s,h)};
+const SS={ready:false,host:null,opt:{},
+/* what to show: {} is Sssid, {egg:n} puts his egg beside him with n cracks, {egg:n,big:i} is the egg of baby i alone, {baby:i} is a hatched baby */
+mount(el,opt={}){SS.host=el;SS.opt=opt;SS.onTap=null;if(!el)return;if(SS.ready)SS.place();else el.innerHTML=opt.big!=null?eggArt():opt.baby!=null?hero('b'+opt.baby,'none'):hero(S.skin,S.hat)},do(){return ''},loud:()=>false,time:()=>1750,crack(){},hatch(){},babyPic:i=>hero('b'+i,'none'),pic:(s,h)=>hero(s,h)};
 {const sc=document.createElement('script');sc.src='three.min.js';sc.async=true;sc.onload=()=>{try{build3d()}catch(e){console.warn('3D off',e)}};document.head.append(sc)}
 function build3d(){
 const T=THREE,V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
@@ -31,7 +33,7 @@ const scale=(g,x,y,dx,dy)=>{g.beginPath();g.moveTo(x-dx*.5,y-dy*.55);g.quadratic
 const belly=(g,w,h,f)=>{const n=16,dy=h/n,x0=w*.375,x1=w*.625;for(let j=n;j>=-1;j--){const y=j*dy;g.beginPath();g.moveTo(x0,y-dy*.3);g.lineTo(x1,y-dy*.3);g.quadraticCurveTo(x1-w*.01,y+dy*.8,w/2,y+dy*1.02);g.quadraticCurveTo(x0+w*.01,y+dy*.8,x0,y-dy*.3);g.closePath();f(g,y,dy,((j%n)+n)%n)}};
 const rep=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t};
 const bump=rep(new T.CanvasTexture(cvs(1024,1024,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);scales(g,w,h,(g,x,y,dx,dy)=>{const q=g.createLinearGradient(0,y-dy*.5,0,y+dy*.95);q.addColorStop(0,'#3a3a3a');q.addColorStop(.7,'#e8e8e8');q.addColorStop(1,'#fff');g.fillStyle=q;scale(g,x,y,dx,dy);g.fill();g.strokeStyle='#000';g.lineWidth=2.4;g.stroke()});belly(g,w,h,(g,y,dy)=>{const q=g.createLinearGradient(0,y-dy*.3,0,y+dy);q.addColorStop(0,'#666');q.addColorStop(1,'#fff');g.fillStyle=q;g.fill();g.strokeStyle='#000';g.lineWidth=4;g.stroke()})})));
-const skinTex=([a,b,c,d,kind])=>{const t=rep(new T.CanvasTexture(cvs(1024,1024,(g,w,h)=>{
+const skinTex=([a,b,c,d,kind],size=1024)=>{const t=rep(new T.CanvasTexture(cvs(size,size,(g,w,h)=>{
  const col=(u,v)=>{const s=Math.abs(frac(u+.5)-.5)*2,wob=.05*Math.sin(v*Math.PI*6+u*19)+.04*Math.sin(u*31-v*Math.PI*4);
   if(kind==='band'){const k=frac(v*3+.06*Math.sin(u*Math.PI*4)),e=Math.abs(k-.5)*2+wob;return e<.44?b:e<.54?c:a}
   const n=Math.floor(v*3),k=Math.abs(frac(v*3)-.5)*2,r=Math.hypot(s/(.46+.07*hash(n,3)),k/.74)+wob*1.6;if(r<.86)return r<.42?shade(b,.1):b;if(r<1.06)return c;
@@ -86,8 +88,29 @@ cap(h){h.add(new T.Mesh(new T.SphereGeometry(.45,32,16,0,Math.PI*2,0,Math.PI/2),
 party(h){const t=new T.CanvasTexture(cvs(128,128,(g)=>{g.fillStyle='#24c2a5';g.fillRect(0,0,128,128);g.fillStyle='#ffd23f';for(let i=0;i<4;i++)g.fillRect(0,i*32,128,13)}));const c=new T.Mesh(new T.ConeGeometry(.33,.85,32,1,true),std('#ffffff',{map:t}));c.position.y=.42;const b=new T.Mesh(new T.IcosahedronGeometry(.1,1),std('#ff4f7b'));b.position.y=.87;h.add(c,b)},
 pirate(h){const m=std('#23262e');const br=lathe([[.36,0],[.72,.05],[.74,.09],[.38,.06]],m),p=br.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z);if(r>.5)p.setY(i,p.getY(i)+Math.abs(z/r)*.42)}br.geometry.computeVertexNormals();h.add(br,new T.Mesh(new T.SphereGeometry(.42,28,14,0,Math.PI*2,0,Math.PI/2),m));const s=new T.Mesh(new T.SphereGeometry(.1,16,12),std('#ffffff'));s.scale.z=.35;s.position.set(0,.3,.72);h.add(s)},
 crown(h){const g=std('#ffcb2e',{metalness:.65,roughness:.28});h.add(lathe([[.4,0],[.42,.0],[.44,.24],[.41,.24],[.39,0]],g));for(let i=0;i<8;i++){const a=i*Math.PI/4,c=new T.Mesh(new T.ConeGeometry(.1,.24,4),g);c.position.set(Math.cos(a)*.425,.34,Math.sin(a)*.425);const b=new T.Mesh(new T.SphereGeometry(.045,12,8),std(i%2?'#ff4f7b':'#2fb6e8',{roughness:.2}));b.position.set(Math.cos(a+.39)*.445,.12,Math.sin(a+.39)*.445);h.add(c,b)}}};
-let worn='';const texes={},heads3={};
-const dress=(sk,h)=>{const k=sk+h;if(k===worn)return;worn=k;const c=NAT[sk]||NAT.coral;const t=texes[sk]||=skinTex(c);bodyMat.map=t;headMat.map=heads3[sk]||=headTex(c);jawMat.color.copy(lin(shade(c[3],-.04)));lidMat.color.copy(lin(shade(c[0],-.2)));bodyMat.needsUpdate=headMat.needsUpdate=true;hat.clear();(HAT3[h]||HAT3.none)(hat);hat.scale.setScalar(h==='wizard'?.74:.92);hat.children.forEach(o=>o.position.y+=h==='wizard'?0:.09);hat.traverse(o=>{o.castShadow=true})};
+/* a baby wears the top of its own egg */
+HAT3.shell=h=>{const m=new T.Mesh(shellGeo(1),new T.MeshPhysicalMaterial({map:eggTex(eggOf,0),side:T.DoubleSide,roughness:.5}));m.scale.setScalar(.62);m.position.y=-.02;m.rotation.z=.12;h.add(m)};
+/* the eggs: two shells that meet in a zigzag, so a whole egg can break open */
+const EN=56,SEAM=1.72,zig=i=>{i=((i%EN)+EN)%EN;return i%4===0?-.075-.05*hash(i,2):i%4===2?.075+.05*hash(i,5):0};
+const shellGeo=top=>{const R=16,p=[],n=[],t=[],ix=[],at=f=>{const y=-Math.cos(f);return[.76*Math.sin(f)*(1-.13*y),y]};
+ for(let r=0;r<=R;r++)for(let i=0;i<=EN;i++){const cut=SEAM+zig(i),f=top?mix(cut,Math.PI,r/R):mix(0,cut,r/R),a=i/EN*Math.PI*2,[x,y]=at(f),[x0,y0]=at(f-.01),[x1,y1]=at(f+.01),L=Math.hypot(x1-x0,y1-y0);p.push(Math.cos(a)*x,y,Math.sin(a)*x);n.push(Math.cos(a)*(y1-y0)/L,-(x1-x0)/L,Math.sin(a)*(y1-y0)/L);t.push(i/EN,f/Math.PI)}
+ for(let r=0;r<R;r++)for(let i=0;i<EN;i++){const a=r*(EN+1)+i,b=a+EN+1;ix.push(a,b,a+1,b,b+1,a+1)}
+ const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(t,2));g.setIndex(ix);return g};
+/* pale shell with speckles in the baby's own colours, and cracks that spread from the front */
+const eggCols=i=>{const [a,b]=baby(i).skin;return[shade(a,.5),shade(a,-.08),b]};let eggTexs={};
+const eggTex=(i,cr)=>{const k=i+'/'+cr;if(eggTexs[k])return eggTexs[k];const ks=Object.keys(eggTexs);if(ks.length>7){eggTexs[ks[0]].dispose();delete eggTexs[ks[0]]}
+ const [c0,c1,c2]=eggCols(i),t=new T.CanvasTexture(cvs(1024,512,(g,w,h)=>{g.fillStyle=c0;g.fillRect(0,0,w,h);
+  for(let s=0;s<150;s++){const x=hash(s,i+1)*w,y=h*(.1+.8*hash(s,i+40)),r=2+hash(s,i+80)**4*24,squeeze=1/Math.max(.3,Math.sin(y/h*Math.PI));g.fillStyle=hash(s,3)>.62?c2:c1;g.globalAlpha=.55+.4*hash(s,6);for(const o of[-w,0,w]){g.beginPath();for(let a=0;a<12;a++){const q=r*(.75+.4*hash(s*13+a,7)),z=a/12*Math.PI*2;g[a?'lineTo':'moveTo'](x+o+Math.cos(z)*q*squeeze,y+Math.sin(z)*q)}g.fill()}}
+  g.globalAlpha=1;const reach=[0,3,7,EN/2][cr];if(reach){const pt=j=>[j/EN*w,(1-(SEAM+zig(j))/Math.PI)*h];g.lineJoin=g.lineCap='round';for(const [lw,col] of[[9,'rgb(255 255 255/.7)'],[5,'#2a1a12']]){g.strokeStyle=col;g.lineWidth=lw;for(const o of[-w,0,w]){g.beginPath();for(let j=EN/4-reach;j<=EN/4+reach;j++){const [x,y]=pt(j);g[j===EN/4-reach?'moveTo':'lineTo'](x+o,y)}for(let j=EN/4-reach+2;j<EN/4+reach;j+=4){const [x,y]=pt(j),s=hash(j,8)>.5?1:-1;g.moveTo(x+o,y);g.lineTo(x+o+16*s,y-26-20*hash(j,4));g.lineTo(x+o+4*s,y-50-30*hash(j,9))}g.stroke()}}}}));
+ t.encoding=T.sRGBEncoding;t.wrapS=T.RepeatWrapping;t.anisotropy=4;return eggTexs[k]=t};
+const EG=new T.Group,eggMat=new T.MeshPhysicalMaterial({roughness:.42,clearcoat:.35,clearcoatRoughness:.3,side:T.DoubleSide});EG.visible=false;scene.add(EG);
+const eggLow=new T.Mesh(shellGeo(0),eggMat),eggTop=new T.Mesh(shellGeo(1),eggMat);for(const m of[eggLow,eggTop]){m.castShadow=true;EG.add(m)}
+/* a baby wears the top of its own egg */
+const capGeo=shellGeo(1);HAT3.shell=(h,sk)=>{const m=new T.Mesh(capGeo,new T.MeshPhysicalMaterial({map:eggTex(+sk.slice(1),0),side:T.DoubleSide,roughness:.45}));m.scale.setScalar(.6);m.position.y=-.06;m.rotation.set(-.1,0,-.16);h.add(m)};
+let worn='';const texes={},heads3={},isBaby=k=>/^b\d/.test(k);
+/* baby skins are made when needed and dropped again, to spare a phone's memory */
+const babySkins=[];const babySkin=k=>{const j=babySkins.indexOf(k);if(j>=0)babySkins.splice(j,1);else{const c=baby(+k.slice(1)).skin;texes[k]=skinTex(c,512);heads3[k]=headTex(c)}babySkins.push(k);if(babySkins.length>2){const o=babySkins.shift();for(const m of[texes,heads3]){m[o].dispose();delete m[o]}}};
+const dress=(sk,h)=>{const k=sk+h;if(k===worn)return;worn=k;const c=isBaby(sk)?baby(+sk.slice(1)).skin:NAT[sk]||NAT.coral;if(isBaby(sk))babySkin(sk);const t=texes[sk]||=skinTex(c);bodyMat.map=t;headMat.map=heads3[sk]||=headTex(c);jawMat.color.copy(lin(shade(c[3],-.04)));lidMat.color.copy(lin(shade(c[0],-.2)));bodyMat.needsUpdate=headMat.needsUpdate=true;hat.clear();(HAT3[h]||HAT3.none)(hat,sk);hat.scale.setScalar(h==='wizard'?.74:.92);hat.children.forEach(o=>o.position.y+=h==='wizard'?0:.09);hat.traverse(o=>{o.castShadow=true})};
 
 /* green fog, stars and dust */
 const soft=new T.CanvasTexture(cvs(128,128,g=>{for(const [x,y,r] of[[64,64,60],[44,52,34],[86,56,32],[62,86,34]]){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgb(255 255 255/.55)');q.addColorStop(1,'rgb(255 255 255/0)');g.fillStyle=q;g.fillRect(0,0,128,128)}}));
@@ -130,8 +153,8 @@ SS.do=n=>{const s=SETS[n];if(s){const o=s.filter(k=>k!==last);n=o[Math.random()*
 /* springs */
 const mk=(k,d,x=0)=>({x,v:0,k,d}),go1=(s,to,dt)=>{s.v+=((to-s.x)*s.k-s.v*s.d)*dt;s.x+=s.v*dt;return s.x};
 const K={x:mk(95,9),y:mk(95,9),z:mk(95,9),mx:mk(60,7),mz:mk(60,7),roll:mk(110,10),pitch:mk(110,10),yaw:mk(80,11),mouth:mk(260,20),lid:mk(420,34),look:mk(140,18),lookY:mk(140,18),tail:mk(120,8),hop:mk(420,34),squash:mk(300,13,1),hatY:mk(170,9),hatR:mk(120,8),blush:mk(30,10),tong:mk(200,18),hand:mk(90,15),ax:mk(150,14),ay:mk(150,14),az:mk(150,14),hula:mk(60,12)};
-let camY=2.45,spin=0,blink=2,flick=1.4,clock=0,pt=0;
-const frame=dt=>{clock+=dt;const c=clock;W={...X};if(A){A.t+=dt;const a=ACT[A.n];if(A.t>a.d){A=null}else a.f(A)}
+let open1=false,openT=0,rise=0,nudge=1.5;const rock=mk(170,5);let camY=2.45,spin=0,blink=2,flick=1.4,clock=0,pt=0;
+const frame=dt=>{clock+=dt;const c=clock,opt=SS.opt,small=opt.baby!=null||opt.big!=null;W={...X};if(opt.big!=null&&!open1){A=null;still=9}if(A){A.t+=dt;const a=ACT[A.n];if(A.t>a.d){A=null}else a.f(A)}
  if(!A&&(still-=dt)<0){SS.do('idle');still=rnd(6,11)}
  blink-=dt;if(blink<-.13)blink=rnd(1.8,4.6);flick-=dt;if(flick<-.55)flick=rnd(1.6,4);
  const tongOut=Math.max(W.tong,flick<0&&!A?Math.sin(-flick/.55*Math.PI):0);
@@ -153,14 +176,29 @@ const frame=dt=>{clock+=dt;const c=clock;W={...X};if(A){A.t+=dt;const a=ACT[A.n]
  eyes.forEach(e=>{e.gl.visible=L<.42;e.lid.rotation.x=mix(-.72,.62,clamp(L,-.35,1));e.low.rotation.x=Math.PI-mix(-.95,-.28,clamp(L,0,1));const cr=W.cross?e.s*-.3:0;e.ball.rotation.set(.04+K.lookY.x*.5,K.look.x*.7-hx*.1+cr-e.s*.06,0)});
  tongue.scale.set(1,1,Math.max(.01,K.tong.x*1.05));tongue.visible=K.tong.x>.04;tongue.rotation.x=Math.sin(c*32)*.22*K.tong.x+(W.tong?.5:0);
  hat.position.y=.45+K.hatY.x;hat.rotation.set(-.24+(K.hatY.x<0?-K.hatY.x*.9:0),0,K.hatR.x-K.x.v*.02);cheekMat.opacity=clamp(K.blush.x)*.8;
- cam.position.y=camY+Math.max(0,K.hop.x)*.72;spin=W.spin;snake.rotation.y=spin;snake.position.y=Math.max(0,K.hop.x);const q=clamp(K.squash.x,.6,1.3);snake.scale.set(1/Math.sqrt(q),q,1/Math.sqrt(q));
+ cam.position.y=camY+Math.max(0,K.hop.x)*.72;spin=W.spin;snake.rotation.y=spin;snake.position.y=Math.max(0,K.hop.x);const q=clamp(K.squash.x,.6,1.3);snake.scale.set(1/Math.sqrt(q),q,1/Math.sqrt(q));snake.position.x=opt.egg!=null&&!small?-.3:0;head.scale.setScalar(small?1.95:1.42);
+ if(small){const s=.45;snake.scale.multiplyScalar(s);snake.position.y=snake.position.y*s+1.06+(opt.big!=null?-1.1*(1-rise):0)}snake.visible=opt.big==null||open1;
+ /* the egg rocks now and then, and hard when it is tapped */
+ EG.visible=opt.egg!=null||small;if(EG.visible){const n=opt.big??opt.baby??S.hatch,cr=opt.baby!=null?0:clamp(opt.egg||0,0,3),t=eggTex(n,cr);if(eggMat.map!==t){eggMat.map=t;eggMat.needsUpdate=true}
+  nudge-=dt;if(nudge<0){nudge=rnd(2.2,4.5);if(!small||!open1&&opt.big!=null)rock.v+=(Math.random()<.5?-1:1)*(1.1+cr*.7)*calm}
+  go1(rock,0,dt);const k=small?1.22:.6;EG.scale.setScalar(k);EG.position.set(small?0:1.32,k*.985,small?0:1.25);EG.rotation.z=clamp(rock.x,-.5,.5);EG.rotation.y=.12;
+  if(opt.baby!=null){eggTop.visible=false}else if(open1&&opt.big!=null){openT+=dt;rise+=(1-rise)*Math.min(1,dt*7);const u=openT;eggTop.visible=u<1.1;eggTop.position.set(u*1.5,u*3.4-u*u*2.4,-u*1.4);eggTop.rotation.set(-u*2,0,-u*4.2)}else{eggTop.visible=true;eggTop.position.set(0,0,0);eggTop.rotation.set(0,0,0)}}
  for(const p of puffs)if(p.t<p.life){p.t+=dt;const u=clamp(p.t/p.life);p.m.position.addScaledVector(p.v,dt);p.v.multiplyScalar(1-dt*1.5);p.v.y+=dt*.12;p.m.scale.setScalar(p.size*(.35+1.25*Math.sqrt(u)));p.m.material.opacity=.92*Math.min(1,u*9)*(1-u);p.m.material.rotation+=dt*.35;if(u>=1)p.m.visible=false}};
-const fit=(w,h)=>{const a=w/h;cam.aspect=a;const need=Math.max(4.75,3.9/a);cam.position.set(0,2.45,need/2/Math.tan(cam.fov*Math.PI/360)+.6);cam.lookAt(0,2.0,0);camY=cam.position.y;cam.updateProjectionMatrix()};
-let size='';const el=rd.domElement;el.className='sss';el.setAttribute('role','img');el.setAttribute('aria-label','Sssid the snake');el.onclick=()=>SS.do('hi');
-SS.place=()=>{const h=SS.host;if(!h)return;if(el.parentElement!==h){h.replaceChildren(el);size=''}dress(S.skin,S.hat)};
+const fit=(w,h)=>{const a=w/h;cam.aspect=a;const small=SS.opt.baby!=null||SS.opt.big!=null,need=small?Math.max(3.45,2.7/a):Math.max(4.75,(SS.opt.egg!=null?4.3:3.9)/a);cam.position.set(0,small?2.1:2.45,need/2/Math.tan(cam.fov*Math.PI/360)+.6);cam.lookAt(0,small?1.6:2,0);camY=cam.position.y;cam.updateProjectionMatrix()};
+let size='';const el=rd.domElement;el.className='sss';el.setAttribute('role','img');el.setAttribute('aria-label','Sssid the snake');el.onclick=()=>SS.onTap?SS.onTap():SS.do('hi');
+SS.place=()=>{const h=SS.host;if(!h)return;if(el.parentElement!==h){h.replaceChildren(el);}size='';open1=false;openT=rise=0;rock.x=rock.v=0;wear()};
+const wear=()=>{const o=SS.opt,b=o.big??o.baby;b!=null?dress('b'+b,'shell'):dress(S.skin,S.hat)};
+SS.crack=n=>{SS.opt.egg=n;rock.v+=(n%2?1:-1)*7;nudge=2;for(let i=0;i<5;i++)puff(V3(rnd(-.6,.6),rnd(1.2,1.7),.95),V3(rnd(-.8,.8),rnd(.2,1),.4),'#fff6dc',.28,.6)};
+SS.hatch=()=>{if(open1)return;SS.opt.egg=3;open1=true;openT=0;for(let i=0;i<26;i++)puff(V3(rnd(-.7,.7),1.4,rnd(0,.9)),V3(rnd(-2,2),rnd(.3,2.4),rnd(0,1.4)),any(['#fff3b0','#ffffff','#ffd23f']),rnd(.4,.9),rnd(.8,1.5))};
 const resize=()=>{const w=SS.host.clientWidth,h=SS.host.clientHeight,k=w+'x'+h;if(k===size||!w||!h)return;size=k;rd.setPixelRatio(Math.min(2,devicePixelRatio||1));rd.setSize(w,h);fit(w,h)};
-const pics={};SS.pic=(s,h)=>{const k=s+h;if(!pics[k]){const o=A;A=null;still=9;blink=2;flick=2;for(const k in K){K[k].x=k==='squash'?1:0;K[k].v=0}const sp=rd.getPixelRatio();rd.setPixelRatio(1);rd.setSize(260,240,false);fit(260,240);dress(s,h);for(const p of puffs)p.m.visible=false;frame(.016);rd.render(scene,cam);pics[k]=el.toDataURL();A=o;rd.setPixelRatio(sp);size='';dress(S.skin,S.hat)}return `<img alt="" src="${pics[k]}">`};
+const pics={};SS.babyPic=i=>SS.pic('b'+i,'shell');SS.pic=(s,h)=>{const k=s+h;if(!pics[k]){const o=A,was=SS.opt,wo=open1;SS.opt=isBaby(s)?{baby:+s.slice(1)}:{};open1=false;A=null;still=9;blink=2;flick=2;for(const k in K){K[k].x=k==='squash'?1:0;K[k].v=0}const sp=rd.getPixelRatio();rd.setPixelRatio(1);rd.setSize(260,240,false);fit(260,240);dress(s,h);for(const p of puffs)p.m.visible=false;frame(.016);rd.render(scene,cam);pics[k]=el.toDataURL();A=o;rd.setPixelRatio(sp);size='';SS.opt=was;open1=wo;wear()}return `<img alt="" src="${pics[k]}">`};
+/* pictures for the snake game: a strip of his back, and his head from above, facing right */
+const strips={},tops={};
+SS.strip=s=>{if(strips[s])return strips[s];const c=NAT[s]||NAT.coral,src=(texes[s]||=skinTex(c)).image,W=src.width;return strips[s]=cvs(96,1024,g=>{const n=Math.max(1,Math.round(1024/(src.height*192/W))),h=1024/n;for(let i=0;i<n;i++){g.drawImage(src,W*.75,0,W*.25,src.height,0,i*h,48,h);g.drawImage(src,0,0,W*.25,src.height,48,i*h,48,h)}const q=g.createLinearGradient(0,0,96,0);for(const [k,v] of[[0,'rgb(0 0 0/.42)'],[.16,'rgb(0 0 0/.08)'],[.36,'rgb(255 255 255/.26)'],[.5,'rgb(255 255 255/.24)'],[.76,'rgb(0 0 0/.02)'],[1,'rgb(0 0 0/.46)']])q.addColorStop(k,v);g.fillStyle=q;g.fillRect(0,0,96,1024)})};
+SS.top=(s,h)=>{const k=s+h;if(tops[k])return tops[k];const o=A,was=SS.opt,wo=open1,sp=rd.getPixelRatio(),shown=[ground,rim].map(x=>x.visible);SS.opt={};open1=false;A=null;blink=2;flick=-.25;for(const k in K){K[k].x=k==='squash'?1:0;K[k].v=0}K.tong.x=1;K.lid.x=-.2;
+ dress(s,h);for(const p of puffs)p.m.visible=false;frame(.001);body.visible=ground.visible=false;rd.setPixelRatio(1);rd.setSize(320,320,false);const c=new T.PerspectiveCamera(26,1,.1,40),p=head.getWorldPosition(V3());p.z+=.25;c.position.set(p.x,p.y+6.4,p.z+4.6);c.up.set(1,0,0);c.lookAt(p.x,p.y+.12,p.z);c.updateMatrixWorld();rd.render(scene,c);
+ const out=cvs(320,320,g=>g.drawImage(el,0,0));body.visible=true;ground.visible=shown[0];A=o;rd.setPixelRatio(sp);size='';SS.opt=was;open1=wo;wear();return tops[k]=out};
 SS.step=dt=>{frame(dt);rd.render(scene,cam)};
 SS.ready=true;dress(S.skin,S.hat);for(let i=0;i<60;i++)frame(.033);
 const loop=t=>{requestAnimationFrame(loop);if(SS.stop||!el.isConnected||document.hidden){pt=t;return}resize();const dt=Math.min(.05,(t-pt)/1000);pt=t;SS.step(dt)};
-requestAnimationFrame(loop);SS.place()}
+requestAnimationFrame(loop);SS.place();SS.after?.()}
