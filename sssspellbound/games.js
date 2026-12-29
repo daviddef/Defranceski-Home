@@ -193,8 +193,8 @@ const checkWords=set=>{const d=today(),b=shuf(WORDS.filter(x=>!set.includes(x.l)
 /* a level duel leaves out words that are already right */
 const duelWords=i=>{const l=shuf(LEVELS[i].w.filter(x=>!solid(x))),n=Math.min(8,l.length+3);return shuf([...l.slice(0,l.length>7?l.length:n),...choose(i,l.length>7?2:n-l.length,x=>x.l!==i)])};
 const needsWork=()=>shuf(WORDS.filter(x=>status(x.w)==='needs'));
-V.duel=(i,chk)=>{const rev=i==='due'||i==='fix',set=chk?checkSet(i):[i],list=(i==='fix'?needsWork().slice(0,8):rev?shuf([...new Set([...teacher(2),...shuf(due())])].slice(0,8)):chk?checkWords(set):duelWords(i)).map((x,at)=>({x,at,first:true}));if(!list.length)return go('home');
- const lv=rev?list[0].x.l:i;world(LEVELS[lv].world);const total=list.length;if(i==='due')S.rev=today();const k0=known(yearWords(LEVELS[lv].g));let q=[...list],cur,v,ok,won=0,ghost=0,busy=false,solo=0,res=Array(total).fill(''),missed=[],golds=[],later2=[];
+V.duel=(i,chk)=>{const day=i==='day'?daily():null,rev=!!day||i==='due'||i==='fix',set=chk?checkSet(i):[i],list=(day?fiveLeft().map(w=>BY[w]):i==='fix'?needsWork().slice(0,8):rev?shuf([...new Set([...teacher(2),...shuf(due())])].slice(0,8)):chk?checkWords(set):duelWords(i)).map((x,at)=>({x,at:day?day.w.indexOf(x.w):at,first:!day||!day.r[x.w]}));if(!list.length)return go('home');
+ const lv=day?nowLevel():rev?list[0].x.l:i;world(LEVELS[lv].world);const total=day?day.w.length:list.length;if(i==='due')S.rev=today();const k0=known(yearWords(LEVELS[lv].g));let q=[...list],cur,v,ok,won=0,ghost=0,busy=false,solo=0,res=day?day.w.map(w=>day.r[w]==='y'?'a':day.f[w]?'b':''):Array(total).fill(''),missed=[],golds=[],later2=[];
  DU={cur:()=>cur.x,busy:()=>busy,left:()=>[...cur.x.w].filter((_,j)=>!ok[j]).join('')};
  show(bar('<span id="cnt"></span>','home',HEAR,1)+`<div class="game spell scn">${place(LEVELS[lv].world)}<div class="in"><div class="host" id="host"></div><div id="sb"></div><div class="slots big" id="slots" role="status"></div>${kb(list.some(o=>o.x.w.includes("'")))}</div></div>`);SS.mount($('host'));
  const cells=(cls='')=>{$('slots').innerHTML=[...cur.x.w].map((c,j)=>`<span class="${ok[j]?'ok':v[j]?'f':''} ${cls&&!ok[j]?cls:''} ${cls&&ok[j]===2?'flash':''}${cur.miss||won?joined(cur.x,j):''}">${v[j]?esc(v[j]):ghost?`<i>${esc(c)}</i>`:''}</span>`).join('')};
@@ -205,15 +205,16 @@ V.duel=(i,chk)=>{const rev=i==='due'||i==='fix',set=chk?checkSet(i):[i],list=(i=
   if(k==='Backspace'){for(let j=v.length-1;j>=0;j--)if(v[j]&&!ok[j]){v[j]='';SFX.tick();break}cells();return}
   if(k.length>1)return;const j=v.indexOf('');if(j<0)return;v[j]=tall(cur.x.w,j,k);SFX.tick();cells();if(!v.includes(''))check()};
  const check=()=>{const ww=cur.x.w,all=v.join('')===ww;let gold=false;busy=true;
-  if(cur.first&&!cur.seen){cur.seen=1;gold=recall(ww,all,v.join(''));if(all)solo++;else missed.push(ww);if(gold)golds.push(ww);save()}
+  if(cur.first&&!cur.seen){cur.seen=1;gold=recall(ww,all,v.join(''));if(all)solo++;else missed.push(ww);if(gold)golds.push(ww);if(day)S.dc.r[ww]=all?'y':'n';save()}
   v.forEach((c,j)=>{if(!ok[j]&&c===ww[j])ok[j]=2});
-  if(all){beat();won=1;cells();if(cur.x.t.length)$('sb').innerHTML=`<p class="sent">${teamSays(cur.x)}</p>`;res[cur.at]=cur.first&&!cur.miss?'a':'b';count();if(cur.first&&cur.miss)q.push({x:cur.x,at:cur.at});
+  if(all){beat();won=1;cells();if(cur.x.t.length)$('sb').innerHTML=`<p class="sent">${teamSays(cur.x)}</p>`;res[cur.at]=cur.first&&!cur.miss?'a':'b';count();if(day){if(!cur.miss){if(S.dc.r[ww]==='n'){S.dc.f[ww]=1;save()}}else if((cur.n||0)<2)q.push({x:cur.x,at:cur.at,n:(cur.n||0)+1})}else if(cur.first&&cur.miss)q.push({x:cur.x,at:cur.at});
    gold?SFX.gold():SFX.yes();const w=SS.do('yes');if(gold){flash('Golden word!',1);confetti();later(()=>cheer('gold'),500)}else if(!SS.loud(w))later(()=>cheer('yes'),380);later(next,SS.time(w));return}
   cells('bad');SFX.no();const w=SS.do('no');cur.miss++;
-  if(cur.miss>2){later(()=>{v=[...ww];ok=v.map(()=>0);cells();res[cur.at]='c';count();later2.push(ww);cheer('skip')},1000);later(next,3600);return}
+  if(cur.miss>2){later(()=>{v=[...ww];ok=v.map(()=>0);cells();res[cur.at]='c';count();later2.push(ww);if(day){S.dc.f[ww]=1;save()}cheer('skip')},1000);later(next,3600);return}
   later(()=>{v=v.map((c,j)=>ok[j]?c:'');ok=ok.map(o=>o?1:0);if(cur.miss>1)ghost=1;busy=false;cells();hear(cur.x,1)},SS.loud(w)?1700:1100)};
  const end=()=>{const own=rev?[]:LEVELS[i].w,left=Math.ceil(own.length*.7)-own.filter(solid).length,pass=rev||left<=0,x={left,k0,solo,total,missed,golds,parked:later2};
   did('duel',lv);
+  if(day){const D=S.dc,y=D.w.filter(w=>D.r[w]==='y').length,back=D.w.filter(w=>D.r[w]!=='y');D.done=1;x.also=settle();const gm=y*3+10;S.gem+=gm;S.tix++;warm();save();SFX.win();confetti(y===D.w.length?80:36);return go('result',{i:lv,g:'day',st:back.length?starFor(back.length):3,gm,...x,solo:y,missed:back,parked:[],all:!back.length})}
   if(rev){x.also=settle();S.gem+=solo*3;S.tix++;warm();save();SFX.win();confetti();return go('result',{i:lv,g:'due',st:starFor(total-solo),gm:solo*3,...x})}
   if(chk){const won=set.filter(j=>!LEVELS[j].w.some(w=>missed.includes(w.w)));set.forEach(j=>{const L=lvl(j);L.chk=1;if(won.includes(j)){L.open=1;L.duel=Math.max(L.duel||0,3);S.tix++;S.gem+=5}});S.gem+=solo;x.also=settle();S.fun=treat(set);warm();save();if(won.length){SFX.win();confetti()}return go('result',{i:won[0]??i,g:'chk',st:3,gm:solo,won,set,...x})}
   const L=lvl(i),first=pass&&!L.open;if(pass)L.open=1;if(first){S.tix+=2;S.gem+=10}x.also=settle();finish(i,'duel',total-solo,solo,3,{...x,pass,caught:first,bonus:first?10:0})};
