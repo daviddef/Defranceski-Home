@@ -11,7 +11,7 @@ const beat=()=>{if(!TM||TM.w)return;TM.w=1;if(S.timer&&TM.left>0){TW++;S.gem++;S
 setInterval(()=>{if(!S.timer||!TM||TM.w||document.hidden||!document.querySelector('.clk'))return ring();if(TM.hold?.())return ring();if(TM.lead>0){TM.lead-=.1;return ring()}
  if(TM.left>0){TM.left-=.1;if(TM.left<=0){TM.left=0;S.pace=Math.min(1.8,(S.pace||1)+.1);SFX.boing();flash("Time's up! Keep going.",1)}}ring()},100);
 function flipClock(){S.timer=S.timer?0:1;if(TM&&!TM.w){TM.left=TM.all;TM.lead=.5}SFX.tick();save();ring();flash(S.timer?'Clock on':'Clock off',1)}
-function finish(i,g,errs,clean,per,extra={}){did(g,i);const st=starFor(errs),L=lvl(i);L[g]=Math.max(L[g]||0,st);if(S.fun?.g===g&&S.fun.i===i)S.fun=null;const gm=clean*per+st;S.gem+=gm;S.tix++;warm();const won=perfect(!errs);save();SFX.win();confetti();go('result',{i,g,st,gm,...won,...extra})}
+function finish(i,g,errs,clean,per,extra={}){did(g,i);const st=starFor(errs),L=lvl(i);L[g]=Math.max(L[g]||0,st);if(S.fun?.g===g&&S.fun.i===i)S.fun=null;const gm=clean*per+st;S.gem+=gm;warm();const won=perfect(!errs);save();SFX.win();confetti();go('result',{i,g,st,gm,...won,...extra})}
 /* a round with no mistakes counts towards the trophies. five: today's five were all right as well */
 const cups=t=>t.five?S.five||0:S.perf||0;
 function perfect(ok,five){if(!ok)return{};S.perf=(S.perf||0)+1;if(five)S.five=(S.five||0)+1;return{ok:1,tro:Object.keys(TROPHY).filter(k=>cups(TROPHY[k])===TROPHY[k].need&&(five||!TROPHY[k].five))}}
@@ -53,7 +53,7 @@ V.jumble=i=>{const L=LEVELS[i],list=choose(i,5,x=>x.w.length>2);ahead(list);worl
   if(hit){draw();SFX.eat(lock.filter(Boolean).length);tip('Yes! Keep going.');return}
   miss++;errs++;SFX.no();
   if(miss>2){busy=true;park(w);res[n]='c';const pool=[...arr];arr=[...w].map(c=>pool.splice(pool.findIndex(t=>t.ch===c),1)[0]);lock=arr.map(()=>1);draw();SS.do('palm');tip(`It is <b>${esc(w)}</b>. We'll come back to that one.`);cheer('skip');later(next,3000);return}
-  draw();SS.do('no');tip(miss>1?'The little letters show you the way.':'Not there. Say the word slowly.')};
+  draw();SS.do('no');const T=x().t.find(t=>[a,b].some(j=>j>=t.i&&j<t.i+t.n));tip(T?`Not there. Listen for ${tile(T)}`:miss>1?'The little letters show you the way.':'Not there. Say the word slowly.');if(T){const X=x();later(()=>X===x()&&!busy&&teamAgain(X,T,()=>document.querySelectorAll('.tell .tm')),900)}};
  act={hear:()=>hear(x()),tap(j){j=+j;if(busy||skip||lock[j])return;if(sel==null){sel=j;SFX.tick();draw();tip('Now tap where it goes.')}else if(sel===j){sel=null;draw()}else swap(sel,j)}};
  /* drag a letter onto another and the two trade places. A tap picks a letter up instead. */
  const centre=b=>{const r=b.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
@@ -164,7 +164,7 @@ V.cross=i=>{world(LEVELS[i].world);const {put,cells}=weave(choose(i,10,x=>x.w.le
  const C={};ks.forEach(([a,b])=>C[a+','+b]={ch:cells[a+','+b],v:'',ok:0,bad:0});put.forEach(p=>{p.k=[...p.x.w].map((_,j)=>(p.d?p.a:p.a+j)+','+(p.d?p.b+j:p.b));p.miss=0;p.done=0;p.res=''});
  let cur=put[0],pos=0,errs=0,busy=false;CW={put,cur:()=>cur};
  const ap=put.some(p=>p.x.w.includes("'"));
- show(bar('<span id="nth"></span>','home',HEAR,1)+`<div class="game"><div class="in"><div id="sb"></div><div class="cw" id="cw" style="grid-template-columns:repeat(${cols},minmax(0,1fr));max-width:min(${cols*50}px,${cols/rows*44}vh)"></div>${kb(ap)}</div></div>`);
+ show(bar('<span id="nth"></span>','home',HEAR,1)+`<div class="game"><div class="in"><div id="sb"></div><div class="cw" id="cw" style="--cr:${(cols/rows).toFixed(3)};grid-template-columns:repeat(${cols},minmax(0,1fr));max-width:min(${cols*50}px,${cols/rows*44}vh)"></div>${kb(ap)}</div></div>`);
  const draw=()=>{$('nth').innerHTML=dots(put.map(p=>p.res),put.indexOf(cur));$('sb').innerHTML=sentBox(cur.x);$('cw').innerHTML=ks.map(([a,b])=>{const k=a+','+b,q=C[k],on=cur.k.includes(k);return `<button data-do="cell ${k}" style="grid-area:${b-y0+1}/${a-x0+1}" class="${q.ok?'ok':q.bad?'bad':on?'on':''} ${cur.k[pos]===k?'cur':''}" aria-label="${q.v||'empty'}">${esc(q.v)}</button>`}).join('')};
  /* going back to a word carries on with the time it had left */
  const tick1=p=>{if(p.tm)TM=p.tm;else{clock(14+3.5*p.x.w.length);p.tm=TM}};
@@ -196,7 +196,7 @@ const checkWords=set=>{const d=today(),b=shuf(WORDS.filter(x=>!set.includes(x.l)
 /* a level duel leaves out words that are already right */
 const duelWords=i=>{const l=shuf(LEVELS[i].w.filter(x=>!solid(x))),n=Math.min(8,l.length+3);return shuf([...l.slice(0,l.length>7?l.length:n),...choose(i,l.length>7?2:n-l.length,x=>x.l!==i)])};
 /* words that still need practice, the ones wrong last time and not yet tried today first */
-const needsWork=()=>{const d=today(),r=x=>(S.w[x.w].t===d?2:0)+(stand(x.w)==='part');return shuf(WORDS.filter(toDo)).sort((a,b)=>r(a)-r(b))};
+const needsWork=()=>{const T=tonight(),d=today(),r=x=>(S.w[x.w].t===d?2:0)+(stand(x.w)==='part');return [...T,...shuf(WORDS.filter(x=>toDo(x)&&!T.includes(x))).sort((a,b)=>r(a)-r(b))]};
 V.duel=(i,chk)=>{const day=i==='day'?daily():null,rev=!!day||i==='due'||i==='fix',set=chk?checkSet(i):[i],list=(day?fiveLeft().map(w=>BY[w]):i==='fix'?needsWork().slice(0,8):rev?shuf([...new Set([...teacher(2),...shuf(due())])].slice(0,8)):chk?checkWords(set):duelWords(i)).map((x,at)=>({x,at:day?day.w.indexOf(x.w):at,first:!day||!day.r[x.w]}));if(!list.length)return go('home');ahead(list.map(o=>o.x));
  const lv=day?nowLevel():rev?list[0].x.l:i;world(LEVELS[lv].world);const total=day?day.w.length:list.length;if(i==='due')S.rev=today();const k0=known(yearWords(LEVELS[lv].g));let q=[...list],cur,v,ok,won=0,ghost=0,busy=false,solo=0,res=day?day.w.map(w=>day.r[w]==='y'?'a':day.f[w]?'b':''):Array(total).fill(''),missed=[],golds=[],later2=[];
  DU={cur:()=>cur.x,busy:()=>busy,left:()=>[...cur.x.w].filter((_,j)=>!ok[j]).join('')};
@@ -215,11 +215,11 @@ V.duel=(i,chk)=>{const day=i==='day'?daily():null,rev=!!day||i==='due'||i==='fix
    gold?SFX.gold():SFX.yes();const w=SS.do('yes');if(gold){flash('Golden word!',1);confetti();later(()=>cheer('gold'),500)}else if(!SS.loud(w))later(()=>cheer('yes'),380);later(next,SS.time(w));return}
   cells('bad');SFX.no();const w=SS.do('no');cur.miss++;
   if(cur.miss>2){later(()=>{v=[...ww];ok=v.map(()=>0);cells();res[cur.at]='c';count();later2.push(ww);if(day){S.dc.f[ww]=1;save()}cheer('skip')},1000);later(next,3600);return}
-  later(()=>{v=v.map((c,j)=>ok[j]?c:'');ok=ok.map(o=>o?1:0);if(cur.miss>1)ghost=1;busy=false;cells();hear(cur.x,1)},SS.loud(w)?1700:1100)};
+  later(()=>{v=v.map((c,j)=>ok[j]?c:'');ok=ok.map(o=>o?1:0);if(cur.miss>1)ghost=1;busy=false;cells();const t=cur.x.t.find(t=>ok.some((o,j)=>!o&&j>=t.i&&j<t.i+t.n));t?teamAgain(cur.x,t,()=>[...$('slots').children].slice(t.i,t.i+t.n)):hear(cur.x,1)},SS.loud(w)?1700:1100)};
  const end=()=>{const own=rev?[]:LEVELS[i].w,left=Math.ceil(own.length*.7)-own.filter(solid).length,pass=rev||left<=0,x={left,k0,solo,total,missed,golds,parked:later2};
   did('duel',lv);
-  if(day){const D=S.dc,y=D.w.filter(w=>D.r[w]==='y').length,back=D.w.filter(w=>D.r[w]!=='y');D.done=1;x.also=settle();const gm=y*3+10;S.gem+=gm;S.tix++;warm();save();SFX.win();const won=perfect(!back.length,1);save();confetti(y===D.w.length?80:36);return go('result',{i:lv,g:'day',st:back.length?starFor(back.length):3,gm,...x,...won,solo:y,missed:back,parked:[],all:!back.length})}
-  if(rev){x.also=settle();S.gem+=solo*3;S.tix++;warm();Object.assign(x,perfect(solo===total&&total>2));save();SFX.win();confetti();return go('result',{i:lv,g:'due',st:starFor(total-solo),gm:solo*3,...x})}
-  if(chk){const won=set.filter(j=>!LEVELS[j].w.some(w=>missed.includes(w.w)));set.forEach(j=>{const L=lvl(j);L.chk=1;if(won.includes(j)){L.open=1;L.duel=Math.max(L.duel||0,3);S.tix++;S.gem+=5}});S.gem+=solo;Object.assign(x,perfect(solo===total&&total>2));x.also=settle();S.fun=treat(set);warm();save();if(won.length){SFX.win();confetti()}return go('result',{i:won[0]??i,g:'chk',st:3,gm:solo,won,set,...x})}
-  const L=lvl(i),first=pass&&!L.open;if(pass)L.open=1;if(first){S.tix+=2;S.gem+=10}x.also=settle();finish(i,'duel',total-solo,solo,3,{...x,pass,caught:first,bonus:first?10:0})};
+  if(day){const D=S.dc,y=D.w.filter(w=>D.r[w]==='y').length,back=D.w.filter(w=>D.r[w]!=='y');D.done=1;x.also=settle();const gm=y*3+10;S.gem+=gm;warm();save();SFX.win();const won=perfect(!back.length,1);save();confetti(y===D.w.length?80:36);return go('result',{i:lv,g:'day',st:back.length?starFor(back.length):3,gm,...x,...won,solo:y,missed:back,parked:[],all:!back.length})}
+  if(rev){x.also=settle();S.gem+=solo*3;warm();Object.assign(x,perfect(solo===total&&total>2));save();SFX.win();confetti();return go('result',{i:lv,g:'due',st:starFor(total-solo),gm:solo*3,...x})}
+  if(chk){const won=set.filter(j=>!LEVELS[j].w.some(w=>missed.includes(w.w)));set.forEach(j=>{const L=lvl(j);L.chk=1;if(won.includes(j)){L.open=1;L.duel=Math.max(L.duel||0,3);S.gem+=5}});S.gem+=solo;Object.assign(x,perfect(solo===total&&total>2));x.also=settle();S.fun=treat(set);warm();save();if(won.length){SFX.win();confetti()}return go('result',{i:won[0]??i,g:'chk',st:3,gm:solo,won,set,...x})}
+  const L=lvl(i),first=pass&&!L.open;if(pass)L.open=1;if(first){S.gem+=10}x.also=settle();finish(i,'duel',total-solo,solo,3,{...x,pass,caught:first,bonus:first?10:0})};
  next()};
