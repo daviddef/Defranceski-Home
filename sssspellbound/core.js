@@ -13,8 +13,12 @@ const KEY='sssspellbound-v1',GAP=[0,1,3,14,30];
    egg: games finished for the egg (3 means ready to hatch), hatch: babies hatched, hday: day of the last one
    spd: how fast the snake goes, 0 to 10. timer: 1 when the clock is on, pace: how much time it gives (1 is normal)
    jk: games since the last joke, joke: the next one to tell
+   fit: what the snake has on beside its hat {face,neck,body,prop,ring}, gift: 1 once the free snake is picked
+   perf: rounds with no mistakes, five: days with all five right, for the trophies
    fun: the game to play next as a treat after a quick check */
-const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',col:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,spd:3,pri:{},dc:null,dh:[],u:0});
+const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',col:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,spd:3,pri:{},dc:null,dh:[],fit:{},gift:0,perf:0,five:0,v:9,u:0});
+/* saves from before snakes could be decorated: lime, ocean and berry became free, so coins spent on them come back, and the last colour worn is remembered */
+const fair=o=>{if(!o||o.v>=9)return o;const own=o.own||{};o.spent=Math.max(0,(o.spent||0)-(own.lime?20:0)-(own.ocean?30:0)-(own.berry?70:0));if(!o.col)o.col=SNAKES[o.skin]?'coral':o.skin||'coral';o.v=9;return o};
 /* Players. who.list holds {id, n:name, u:changed, x:removed} and who.cur is the one playing on this device.
    The first player's progress stays under KEY, where it was before there were players, so old saves carry on. */
 const WHO=KEY+'-players',FIRST='p0',slot=id=>id===FIRST?KEY:KEY+'-'+id,mem={};
@@ -22,8 +26,8 @@ let who={cur:FIRST,list:[{id:FIRST,n:'',u:0}]};
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 {const o=read(WHO);if(o?.list?.some(p=>!p.x)){who=o;if(!who.list.some(p=>p.id===who.cur&&!p.x))who.cur=who.list.find(p=>!p.x).id}}
 const players=()=>who.list.filter(p=>!p.x),many=()=>players().length>1,callName=p=>p.n||'Player '+(players().indexOf(p)+1),me=()=>who.list.find(p=>p.id===who.cur);
-const peek=id=>id===who.cur?S:mem[id]||={...blank(),...read(slot(id))};
-let S={...blank(),...read(slot(who.cur))},DB=null,refOf=null,whoRef=null,dbRef=null,dbT,dirty=false;
+const peek=id=>id===who.cur?S:mem[id]||={...blank(),...fair(read(slot(id)))};
+let S={...blank(),...fair(read(slot(who.cur)))},DB=null,refOf=null,whoRef=null,dbRef=null,dbT,dirty=false;
 const local=()=>write(slot(who.cur),S);
 function save(){S.u=Date.now();dirty=true;local();push()}
 async function send(r,s){dirty=false;try{await r.set({json:JSON.stringify(s)})}catch{if(r===dbRef)dirty=true}}
@@ -32,14 +36,14 @@ function flush(){clearTimeout(dbT);return dirty&&dbRef?send(dbRef,S):null}
 const saveWho=()=>{write(WHO,who);whoRef?.set({json:JSON.stringify(who.list)}).catch(()=>{})};
 function use(id){if(id===who.cur)return;flush();mem[who.cur]=S;S=peek(id);who.cur=id;dirty=false;dbRef=null;write(WHO,who);if(refOf)attach()}
 /* a new player starts in the next colour, so the children can tell their snakes apart */
-function addPlayer(n='',s,y=2){const p={id:'p'+Date.now().toString(36)+(Math.random()*1296|0).toString(36),n,u:Date.now()};who.list.push(p);const k=COLOURS,c=k[(players().length-1)%k.length];mem[p.id]=s||{...blank(),prizes:S.prizes.map(q=>({...q})),pu:Date.now(),skin:c,own:{...blank().own,[c]:1},yr:y,from:START[y-1]};write(slot(p.id),mem[p.id]);saveWho();return p}
+function addPlayer(n='',s,y=2){const p={id:'p'+Date.now().toString(36)+(Math.random()*1296|0).toString(36),n,u:Date.now()};who.list.push(p);const k=COLOURS,c=k[(players().length-1)%k.length];mem[p.id]=s||{...blank(),prizes:S.prizes.map(q=>({...q})),pu:Date.now(),skin:c,col:c,own:{...blank().own,[c]:1},yr:y,from:START[y-1]};write(slot(p.id),mem[p.id]);saveWho();return p}
 async function dropPlayer(id){const p=who.list.find(q=>q.id===id);if(!p||!many())return;const sent=id===who.cur?flush():null;p.x=1;p.n='';p.u=Date.now();if(id===who.cur){dirty=false;use(players()[0].id)}delete mem[id];try{localStorage.removeItem(slot(id))}catch{}saveWho();try{await sent;await refOf?.(id).delete()}catch{}}
 /* the same player list on two devices: the newest word on each player wins */
 function mergeWho(l){const m=new Map(who.list.map(p=>[p.id,p]));for(const p of l)if(!m.has(p.id)||(p.u||0)>(m.get(p.id).u||0))m.set(p.id,p);const was=who.cur;who.list=[...m.values()];
  for(const p of who.list)if(p.x&&p.id!==was)delete mem[p.id];if(!players().length)who.list[0].x=0;if(me().x)use(players()[0].id);write(WHO,who)}
 /* two devices: keep the best of both */
-function merge(o){const n=(o.u||0)>(S.u||0)?o:S,r={...blank(),...n};
- for(const k of['gem','spent','tix','used'])r[k]=Math.max(S[k]||0,o[k]||0);
+function merge(o){fair(o);const n=(o.u||0)>(S.u||0)?o:S,r={...blank(),...n};
+ for(const k of['gem','spent','tix','used','perf','five','gift'])r[k]=Math.max(S[k]||0,o[k]||0);
  r.w={...S.w};for(const k in o.w||{}){const a=S.w[k],b=o.w[k];r.w[k]=a?{...((b.u||0)>(a.u||0)?b:a),g:a.g||b.g||0}:b}
  r.lv={};for(const k of new Set([...Object.keys(S.lv),...Object.keys(o.lv||{})])){r.lv[k]={};for(const x of[S.lv[k]||{},o.lv?.[k]||{}])for(const y in x)r.lv[k][y]=Math.max(r.lv[k][y]||0,+x[y])}
  r.hatch=Math.max(S.hatch||0,o.hatch||0);r.hday=Math.max(S.hday||0,o.hday||0);r.egg=Math.max(0,...[S,o].filter(x=>(x.hatch||0)===r.hatch).map(x=>x.egg||0));
