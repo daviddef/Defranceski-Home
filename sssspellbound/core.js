@@ -8,7 +8,7 @@ const KEY='sssspellbound-v1',GAP=[0,1,3,14,30];
    days: {day:[right first go, wrong first go]}
    lv: per level {story,potion,snake,cross,jumble,duel: stars; open: beaten}
    A word's record also keeps l:day first learnt, gd:day it turned golden, s:day it was last in any game,
-   k:1 if it was right last time and 0 if not.
+   k:1 if it was right last time and 0 if not, and cl, cd and md: see Practice until secure.
    last: the game finished last {k:game, i:level, d:day}, so Play never offers the same thing twice in a row
    egg: games finished for the egg (3 means ready to hatch), hatch: babies hatched, hday: day of the last one
    spd: how fast the snake goes, 0 to 10. timer: 1 when the clock is on, pace: how much time it gives (1 is normal)
@@ -47,6 +47,7 @@ function merge(o){fair(o);const n=(o.u||0)>(S.u||0)?o:S,r={...blank(),...n};
  r.w={...S.w};for(const k in o.w||{}){const a=S.w[k],b=o.w[k];r.w[k]=a?{...((b.u||0)>(a.u||0)?b:a),g:a.g||b.g||0}:b}
  r.lv={};for(const k of new Set([...Object.keys(S.lv),...Object.keys(o.lv||{})])){r.lv[k]={};for(const x of[S.lv[k]||{},o.lv?.[k]||{}])for(const y in x)r.lv[k][y]=Math.max(r.lv[k][y]||0,+x[y])}
  r.hatch=Math.max(S.hatch||0,o.hatch||0);r.hday=Math.max(S.hday||0,o.hday||0);r.egg=Math.max(0,...[S,o].filter(x=>(x.hatch||0)===r.hatch).map(x=>x.egg||0));
+ if(S.pl||o.pl){r.pl={...S.pl};for(const k in o.pl||{}){const a=r.pl[k],b=o.pl[k];r.pl[k]=!a||b.t>a.t||b.t===a.t&&(b.md>a.md||b.md===a.md&&b.h.length>a.h.length)?b:a}}
  for(const k of['own','claim','given'])r[k]={...S[k],...o[k]};
  r.days={...S.days};for(const k in o.days||{}){const a=r.days[k]||[0,0],b=o.days[k];r.days[k]=[Math.max(a[0],b[0]),Math.max(a[1],b[1])]}
  /* today's five words: the same list on both devices, so add the answers together. A miss on either one counts */
@@ -69,14 +70,48 @@ const golden=()=>WORDS.filter(x=>stage(x.w)===3).length,known=l=>l.filter(x=>sta
 function met(w){const r=rec(w);r.n++;r.s=today();r.u=Date.now()}
 /* the last eight tries at a word, oldest first: 1 is right, 0 is wrong */
 const mark=(r,ok)=>{r.h=((r.h||'')+(ok?1:0)).slice(-8)};
-/* spelt from memory. A word turns golden after three right answers on three different days. */
-function recall(w,ok,typed){const r=rec(w),d=today(),day=S.days[d]||=[0,0];r.n++;r.a=(r.a||0)+1;if(ok)r.c=(r.c||0)+1;else r.x=[...r.x||[],[d,typed]].slice(-6);mark(r,ok);r.s=d;day[ok?0:1]++;r.k=ok?1:0;r.u=Date.now();let gold=false;
- if(ok){if(!r.b&&!r.l)r.l=d;if(!r.b||(d>=r.d&&r.t!==d)){r.b=Math.min(4,r.b+1);r.d=d+(r.b===1&&!r.m?3:GAP[r.b]);if(r.b>=3&&!r.g){r.g=1;r.gd=d;gold=true;S.gem+=5}}}
- else{r.m++;r.b=Math.min(r.b,1);r.d=d+1}
+/* ---------- Practice until secure ----------
+   A word that has gone wrong needs clean days before it leaves practice: days it was right with no miss that day.
+   One miss needs 1, two to four need 2, five or more need 3. A new miss starts the count again.
+   In a word's record cl is the clean days since the last miss, cd the last clean day, md the day of the last miss. */
+/* Lines up what the child wrote with the word, so one missing letter does not make every letter after it look wrong.
+   w: which letters of the word were right. t: which letters they wrote were right. */
+const lineUp=(w,t)=>{const n=w.length,m=t.length,D=Array.from({length:n+1},(_,i)=>Array.from({length:m+1},(_,j)=>i&&j?0:i+j));for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i][j]=Math.min(D[i-1][j-1]+(w[i-1]!==t[j-1]?1:-.01),D[i-1][j]+1,D[i][j-1]+1);
+ const o={w:Array(n).fill(false),t:Array(m).fill(false)};for(let i=n,j=m;i&&j;){const hit=w[i-1]===t[j-1];const is=v=>Math.abs(D[i][j]-v)<1e-6;if(is(D[i-1][j-1]+(hit?-.01:1))){if(hit)o.w[i-1]=o.t[j-1]=true;i--;j--}else if(is(D[i-1][j]+1))i--;else j--}return o};
+/* the parts of a word: its tricky part, its letter teams, and single letters */
+const bits=x=>x.bits||=(()=>{const o=[],hot=[];x.c.forEach(c=>{for(const _ of c.t)hot.push(c.hot)});const S0=new Map;let at=0;x.c.forEach(c=>{if(c.hot)S0.set(at,c.t.length);at+=c.t.length});
+ for(let i=0;i<x.w.length;){const t=x.t.find(t=>t.i===i&&!hot.slice(i,i+t.n).some(Boolean)),n=S0.get(i)||(t?t.n:1);o.push(x.w.slice(i,i+n));i+=n}return o})();
+/* the parts of a word that were wrong in a try, such as "ai" in rain */
+const slips=(x,t)=>{const o=lineUp(x.w,t).w;let at=0;return bits(x).filter(c=>{const a=at;at+=c.length;return o.slice(a,at).includes(false)})};
+const CLEAN=m=>m>4?3:m>1?2:m?1:0;
+/* records from before clean days were counted: the right answers since the last miss, going by the word's strength */
+const cleanOf=(w,r=S.w[w])=>r.cl??(status(w)==='needs'?0:Math.max(1,Math.min(r.b||0,r.h?/1*$/.exec(r.h)[0].length||9:9)));
+const owes=w=>{const r=S.w[w];return !r?.m||r.cl==null&&r.g&&r.k!==0?0:Math.max(0,CLEAN(r.m)-cleanOf(w))};
+/* Practice letters: a letter, team or tricky part (k) that went wrong in two of its last eight tries, over all words. It clears with clean days, like a word.
+   S.pl[k]: h last tries, on 1 while it needs practice, m misses, c clean days, cd last clean day, md last miss, t last try */
+const parts=x=>[...new Set(bits(x).map(c=>c.toLowerCase()))],lettersNeed=o=>CLEAN(Math.max(2,o.m));
+/* a try with under a third of its letters right is a guess and says little about any one letter */
+const wrongParts=(x,t)=>{if(!t)return null;const o=lineUp(x.w,t).w;return o.filter(Boolean).length*3<o.length?null:new Set(slips(x,t).map(c=>c.toLowerCase()))};
+/* saves from before this: work it out from the wrong tries that were kept */
+function letters(){if(S.pl)return S.pl;const L={};for(const x of WORDS){const r=S.w[x.w];if(!r||!(r.b||r.m))continue;const P=parts(x),yes=Math.max(r.c||0,r.a==null?r.b||0:0);
+  for(const k of P){const o=L[k]||={h:'',on:0,m:0,c:0,cd:0,md:0,t:0,y:0,R:[]};o.y+=yes;if(r.t&&status(x.w)!=='needs')o.R.push(r.t)}
+  for(const [d,t] of r.x||[]){const b=wrongParts(x,t);b?.forEach(k=>{const o=L[k];if(o){o.m++;o.md=Math.max(o.md,d)}})}}
+ for(const k in L){const o=L[k],D=[...new Set(o.R.filter(d=>d>o.md))].sort((a,b)=>a-b);o.on=+(o.m>1&&o.m*4>=o.m+o.y);if(o.on){o.c=D.length;o.cd=D.at(-1)||0;if(o.c>=lettersNeed(o))o.on=0}
+  o.h=o.on?'0'.repeat(Math.min(8,o.m)):o.m&&!D.length?'0':'';if(!o.on)o.m=o.c=0;o.t=Math.max(o.md,0,...o.R);delete o.y;delete o.R}
+ return S.pl=L}
+function markLetters(w,ok,typed){const x=BY[w],bad=!x?null:ok?new Set:wrongParts(x,typed);if(!bad)return;const L=letters(),d=today();
+ for(const k of parts(x)){const o=L[k]||={h:'',on:0,m:0,c:0,cd:0,md:0,t:0};o.t=d;o.h=(o.h+(bad.has(k)?0:1)).slice(-8);
+  if(bad.has(k)){o.md=d;o.cd=0;o.c=0;if(o.on)o.m++;else{const n=o.h.split('0').length-1;if(n>1){o.on=1;o.m=n}}}
+  else if(o.on&&o.md!==d&&o.cd!==d){o.cd=d;if(++o.c>=lettersNeed(o)){o.on=0;o.m=o.c=0;o.h=''}}}}
+const practice=()=>new Set(Object.entries(letters()).filter(q=>q[1].on).map(q=>q[0])),hasAny=(x,P)=>P.size>0&&parts(x).some(k=>P.has(k));
+/* spelt from memory. A word turns golden after three right answers on three different days, once it needs no more practice. */
+function recall(w,ok,typed){letters();const r=rec(w),d=today();if(r.m&&r.cl==null&&!(r.g&&r.k!==0)){r.cl=cleanOf(w);r.cd=r.t}const day=S.days[d]||=[0,0];r.n++;r.a=(r.a||0)+1;if(ok)r.c=(r.c||0)+1;else r.x=[...r.x||[],[d,typed]].slice(-6);mark(r,ok);r.s=d;day[ok?0:1]++;r.k=ok?1:0;r.u=Date.now();markLetters(w,ok,typed);let gold=false;
+ if(ok){if(r.cl!=null&&r.md!==d&&r.cd!==d){r.cl++;r.cd=d}if(!r.b&&!r.l)r.l=d;if(!r.b||(d>=r.d&&r.t!==d)){r.b=Math.min(4,r.b+1);r.d=d+(r.b===1&&!r.m?3:GAP[r.b]);}if(r.b>=3&&!r.g&&!owes(w)){r.g=1;r.gd=d;gold=true;S.gem+=5}}
+ else{r.m++;r.cl=0;r.cd=0;r.md=d;r.b=Math.min(r.b,1);r.d=d+1}
  r.t=d;return gold}
 /* three misses in a game: leave the word and bring it back another day */
-function park(w){const r=rec(w);r.m++;r.k=0;mark(r,0);r.b=Math.min(r.b,1);r.t=r.s=today();r.d=r.t+1;r.u=Date.now();save()}
-const due=()=>{const d=today();return WORDS.filter(x=>{const r=S.w[x.w];return r&&r.t&&r.d<=d&&r.t!==d&&(r.b||r.m)})};
+function park(w){const r=rec(w);letters();r.m++;r.cl=0;r.cd=0;r.md=today();r.k=0;mark(r,0);r.b=Math.min(r.b,1);r.t=r.s=today();r.d=r.t+1;r.u=Date.now();save()}
+const due=()=>{const d=today();return WORDS.filter(x=>{const r=S.w[x.w];return r&&r.t&&(r.d<=d||owes(x.w)>0)&&r.t!==d&&(r.b||r.m)})};
 const lvl=i=>S.lv[LEVELS[i].id]||={},open=i=>!!S.lv[LEVELS[i].id]?.open;
 /* A level from before the child's own year is checked with a few of its words. If one is wrong the level waits, and Play moves on:
    its missed words come back among other words until they are right, and then its monster is caught. */
@@ -100,19 +135,24 @@ const puzzle=i=>{const g=LEVELS[i].g===1?['potion','cross','jumble'][i%3]:i%2?'j
 /* where a word is up to: gold, ok (right last time), needs (wrong last time) or none (not tested) */
 const status=w=>{const r=S.w[w];if(!r||!(r.b||r.m))return 'none';if(r.g)return 'gold';return !r.b||(r.k==null?r.x?.at(-1)?.[0]===r.t:!r.k)?'needs':'ok'};
 const solid=x=>['ok','gold'].includes(status(x.w));
+/* The same for practice and for grown-ups, where being right once is not the end of it: part is right last time, but not yet on enough days.
+   Levels and monsters go by status, so a child is not held back. */
+const stand=w=>{const s=status(w);return s==='none'?s:S.w[w].k===0&&owes(w)?'needs':s==='needs'?s:owes(w)?'part':s},toDo=x=>['needs','part'].includes(stand(x.w));
 /* The words a grown-up chose, such as the teacher's list. Up to two come up in each game, whatever level they are from,
    until the grown-up clears them. The words from the game before sit one out, unless few are chosen, so games still differ. */
-const chosen=()=>WORDS.filter(x=>S.pri?.[x.w]!=null),doneP=x=>solid(x)&&S.w[x.w].t>=S.pri[x.w];
+const chosen=()=>WORDS.filter(x=>S.pri?.[x.w]!=null),doneP=x=>solid(x)&&!owes(x.w)&&S.w[x.w].t>=S.pri[x.w];
 let lastP=[];
-function teacher(n,fit=()=>true){const R=new Map(chosen().map(x=>{const q=S.w[x.w]||{};return[x,(lastP.includes(x.w)?50:0)+(q.s===today()?3:0)+(doneP(x)?4:0)-(status(x.w)==='needs'?3:0)+Math.min(3,q.n||0)+Math.random()*5]})),r=x=>R.get(x),l=chosen().filter(fit).sort((a,b)=>r(a)-r(b)).filter((x,_,a)=>a.length>4||!lastP.includes(x.w)).slice(0,n);lastP=l.map(x=>x.w);return l}
+function teacher(n,fit=()=>true){const R=new Map(chosen().map(x=>{const q=S.w[x.w]||{};return[x,(lastP.includes(x.w)?50:0)+(q.s===today()?3:0)+(doneP(x)?4:0)-(toDo(x)?3:0)+Math.min(3,q.n||0)+Math.random()*5]})),r=x=>R.get(x),l=chosen().filter(fit).sort((a,b)=>r(a)-r(b)).filter((x,_,a)=>a.length>4||!lastP.includes(x.w)).slice(0,n);lastP=l.map(x=>x.w);return l}
 /* The words for a game: mostly this level's, with old words that need another go mixed in.
-   Words the child has not seen today come first, so the same word does not keep turning up. */
-function choose(i,n,fit=()=>true){const d=today(),L=LEVELS[i],fresh=x=>S.w[x.w]?.s!==d&&S.w[x.w]?.t!==d,
-  rank=x=>(fresh(x)?0:solid(x)?40:20)+({needs:0,none:3,ok:6,gold:9})[status(x.w)]+Math.min(2,S.w[x.w]?.n||0),
+   Words the child has not seen today come first, so the same word does not keep turning up.
+   Words with a practice letter come sooner, and one from another level joins each game. */
+function choose(i,n,fit=()=>true){const d=today(),L=LEVELS[i],P=practice(),fresh=x=>S.w[x.w]?.s!==d&&S.w[x.w]?.t!==d,
+  rank=x=>(fresh(x)?0:solid(x)?40:20)+({needs:0,part:1,none:3,ok:6,gold:9})[stand(x.w)]-(hasAny(x,P)?3:0)+Math.min(2,S.w[x.w]?.n||0),
   sort=l=>shuf(l.filter(fit)).sort((a,b)=>rank(a)-rank(b)),own=sort(L.w),
-  back=shuf(WORDS.filter(x=>x.l!==i&&fit(x)&&fresh(x)&&S.w[x.w]&&(status(x.w)==='needs'||S.w[x.w].t&&S.w[x.w].d<=d))).sort((a,b)=>(status(b.w)==='needs')-(status(a.w)==='needs')),
+  back=shuf(WORDS.filter(x=>x.l!==i&&fit(x)&&fresh(x)&&S.w[x.w]&&(toDo(x)||S.w[x.w].t&&S.w[x.w].d<=d))).sort((a,b)=>toDo(b)-toDo(a)),
   near=sort(LEVELS.filter(l=>l.g===L.g&&l.i!==i&&Math.abs(l.i-i)<4&&unlocked(l.i)).flatMap(l=>l.w)).filter(fresh),
-  first=teacher(Math.min(2,n),fit),out=[...first,...back.filter(x=>!first.includes(x)).slice(0,Math.max(0,Math.round(n*.4)-first.length))],add=l=>{for(const x of l)if(out.length<n&&!out.includes(x))out.push(x)};
+  first=teacher(Math.min(2,n),fit),out=[...first,...back.filter(x=>!first.includes(x)).slice(0,Math.max(0,Math.round(n*.4)-first.length))],add=(l,m=n)=>{for(const x of l)if(m>0&&out.length<n&&!out.includes(x)){out.push(x);m--}};
+ if(n>3&&P.size)add(sort(LEVELS.filter(l=>l.i!==i&&l.g<=L.g&&!skip(l)&&unlocked(l.i)).flatMap(l=>l.w)).filter(x=>fresh(x)&&hasAny(x,P)),1);
  add(own.filter(fresh));add(near);add(back);add(own);return shuf(out)}
 /* The daily challenge: five words a day. A word leaves the list only when it is right first time. One that was missed, or never
    reached, is back the next day with new words to make five. A word that left stays away for three weeks, or until it is wrong in another game.
@@ -122,8 +162,8 @@ const FIVE=5,seeded=(w,d)=>{let h=d*2654435761|0;for(const c of w)h=Math.imul(h^
 function daily(){const d=today(),D=S.dc;if(D&&D.d>=d)return D;if(D)S.dh=[...(S.dh||[]).filter(h=>h[0]!==D.d),[D.d,D.w,D.r]].slice(-60);
  const out=D?D.w.filter(w=>BY[w]&&D.r[w]!=='y'):[],left=n=>new Set((S.dh||[]).filter(h=>h[0]>=d-n).flatMap(h=>h[1].filter(w=>h[2][w]==='y'))),new3=left(3),gone=left(21),i=nowLevel(),L=LEVELS[i],
   mix=l=>[...l].sort((a,b)=>seeded(a.w,d)-seeded(b.w,d)),add=(l,not,n=FIVE)=>{for(const x of l){if(out.length>=FIVE||!n)return;if(!not.has(x.w)&&!out.includes(x.w)&&(x.w.length>2||S.pri[x.w]!=null)){out.push(x.w);n--}}},
-  fit=l=>mix(l).filter(x=>status(x.w)!=='gold'&&!solid(x)).sort((a,b)=>!S.w[a.w]?.n-!S.w[b.w]?.n),near=LEVELS.filter(l=>l.g===L.g&&l.i!==i&&!skip(l));
- add(mix(chosen().filter(x=>!doneP(x))),new3);add(mix(WORDS.filter(x=>status(x.w)==='needs')),new3,2);add(fit(L.w),gone);
+  P=practice(),fit=l=>mix(l).filter(x=>status(x.w)!=='gold'&&!solid(x)).sort((a,b)=>hasAny(b,P)-hasAny(a,P)||!S.w[a.w]?.n-!S.w[b.w]?.n),near=LEVELS.filter(l=>l.g===L.g&&l.i!==i&&!skip(l));
+ add(mix(chosen().filter(x=>!doneP(x))),new3);add(mix(WORDS.filter(x=>stand(x.w)==='needs')),new3,2);add(mix(WORDS.filter(x=>stand(x.w)==='part'&&S.w[x.w].t<d)),new3,1);add(fit(L.w),gone);
  add(fit(near.filter(l=>unlocked(l.i)).flatMap(l=>l.w)),gone);add(mix(due()),gone);add(fit(near.filter(l=>l.i>i&&l.i<i+4).flatMap(l=>l.w)),gone);add(mix(LEVELS.filter(l=>!skip(l)&&unlocked(l.i)).flatMap(l=>l.w)),gone);add(mix(WORDS),new3);
  return S.dc={d,w:out,r:{},f:{},done:0}}
 /* the words still to ask today */
@@ -217,10 +257,13 @@ const tall=(w,j,k)=>w[j]&&w[j]!==w[j].toLowerCase()?k.toUpperCase():k;
 /* one dot for each word: green for right first go, gold for right in the end, grey for another day */
 const dots=(res,now)=>`<span class="dots" role="img" aria-label="${res.filter(Boolean).length} of ${res.length} done">${res.map((r,i)=>`<i class="${r||''} ${i===now?'on':''}"></i>`).join('')}</span>`;
 /* a word with each letter team on its own coloured tile, and its tricky letters marked if hot is set */
-const teamed=(x,hot)=>{const H=[];x.c.forEach((c,k)=>{for(const _ of c.t)H.push(hot&&c.hot?k:-1)});const seen=new Set,h=LEVELS[x.l].heart;
+const teamed=(x,hot,P)=>{const H=[];x.c.forEach((c,k)=>{for(const _ of c.t)H.push(hot&&c.hot?k:-1)});const seen=new Set,h=LEVELS[x.l].heart;
  const run=(a,b)=>{let o='';for(let i=a,j;i<b;i=j){for(j=i+1;j<b&&H[j]===H[i];j++);const t=esc(x.w.slice(i,j));o+=H[i]<0?t:`<mark${h&&!seen.has(H[i])?' class="h"':''}>${t}</mark>`;seen.add(H[i])}return o};
- let o='',i=0;for(const t of x.t){o+=run(i,t.i)+`<span class="tm t-${t.c}">${run(t.i,t.i+t.n)}</span>`;i=t.i+t.n}return o+run(i,x.w.length)};
-const hotWord=x=>teamed(x,1);
+ const span=(a,b)=>{let o='',i=a;for(const t of x.t)if(t.i>=a&&t.i+t.n<=b){o+=run(i,t.i)+`<span class="tm t-${t.c}">${run(t.i,t.i+t.n)}</span>`;i=t.i+t.n}return o+run(i,b)};
+ /* a ring around each practice letter, stretched over the whole team if it is part of one */
+ const G=[];if(P?.size){let at=0;for(const c of bits(x)){let a=at,b=at+=c.length;if(!P.has(c.toLowerCase()))continue;for(const t of x.t)if(t.i<b&&t.i+t.n>a){a=Math.min(a,t.i);b=Math.max(b,t.i+t.n)}if(G.length&&a<G.at(-1)[1])G.at(-1)[1]=Math.max(b,G.at(-1)[1]);else G.push([a,b])}}
+ let o='',i=0;for(const [a,b] of G){o+=span(i,a)+`<span class="pl">${span(a,b)}</span>`;i=b}return o+span(i,x.w.length)};
+const hotWord=x=>teamed(x,1),ringWord=(x,P)=>teamed(x,1,S.w[x.w]?.a||S.w[x.w]?.m?P:null);
 /* for the boxes in a game: which team a letter is in, and whether it is joined to the next box */
 const joined=(x,j)=>{const t=x.t.find(t=>j>=t.i&&j<t.i+t.n);return t?` tl t-${t.c}${j===t.i?' ta':''}${j===t.i+t.n-1?' tz':''}`:''};
 const saysIt=s=>/^b(lows|uzz)/.test(s)?s:`says <b>${s}</b>`;
