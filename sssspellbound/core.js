@@ -15,7 +15,8 @@ const KEY='sssspellbound-v1',GAP=[0,1,3,14,30];
    jk: games since the last joke, joke: the next one to tell
    fit: what the snake has on beside its hat {face,neck,body,prop,ring}, gift: 1 once the free snake is picked
    perf: rounds with no mistakes, five: days with all five right, for the trophies
-   fun: the game to play next as a treat after a quick check */
+   fun: the game to play next as a treat after a quick check
+   fd: the day each set of lookalike patterns was last played */
 const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',col:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,spd:3,pri:{},dc:null,dh:[],fit:{},gift:0,perf:0,five:0,sp:{},v:10,u:0});
 /* what one go of a bonus game costs. Bonus tickets were a separate reward before version 10: each one left over turned into the coins for one go */
 const GO=10;
@@ -133,7 +134,7 @@ const unlocked=i=>S.all||open(i)||i===nowLevel()||!!(lvl(i).chk||lvl(i).story)||
 const beaten=()=>LEVELS.filter(l=>open(l.i)).length;
 /* The one Play button: old words first, then the next step of the next level. */
 /* The puzzle changes from level to level. The scramble comes up most from Year 2 on, where words are longer. */
-const canPlay=(g,i)=>{const w=LEVELS[i].w.map(x=>x.w);return g==='jumble'?w.filter(x=>x.length>2).length>4:g==='cross'?w.filter(x=>x.length>1&&x===x.toLowerCase()).length>4:true};
+const canPlay=(g,i)=>{const w=LEVELS[i].w.map(x=>x.w);return g==='jumble'?w.filter(x=>x.length>2).length>4:g==='feed'?!!feedPick():g==='cross'?w.filter(x=>x.length>1&&x===x.toLowerCase()).length>4:true};
 const puzzle=i=>{const g=LEVELS[i].g===1?['potion','cross','jumble'][i%3]:i%2?'jumble':i%4?'cross':'potion';return canPlay(g,i)?g:'potion'};
 /* where a word is up to: gold, ok (right last time), needs (wrong last time) or none (not tested) */
 const status=w=>{const r=S.w[w];if(!r||!(r.b||r.m))return 'none';if(r.g)return 'gold';return !r.b||(r.k==null?r.x?.at(-1)?.[0]===r.t:!r.k)?'needs':'ok'};
@@ -172,7 +173,7 @@ function daily(){const d=today(),D=S.dc;if(D&&D.d>=d)return D;if(D)S.dh=[...(S.d
 /* the words still to ask today */
 const fiveLeft=()=>{const D=daily();return D.done?[]:D.w.filter(w=>D.r[w]!=='y'&&!D.f[w])};
 /* a treat after each quick check: a different game each time, mostly with words the check did not ask */
-const other=(i,not)=>any(['snake','jumble','potion','cross'].filter(g=>g!==not&&canPlay(g,i)));
+const other=(i,not)=>any(['snake','jumble','potion','cross','feed'].filter(g=>g!==not&&canPlay(g,i)));
 const treat=set=>{const i=any(set);return{g:other(i,S.last?.k),i}};
 function step(i){const s=lvl(i),z=puzzle(i),k=S.last?.k;if(quick(LEVELS[i])&&!s.chk&&!s.story)return['duel',i,1];if(!s.story)return['story',i];
  const todo=[!s.snake&&'snake',!s.potion&&!s.cross&&!s.jumble&&z].filter(Boolean);if(todo.length)return[todo.find(g=>g!==k&&(todo.length<2||g===todo[i%2]))||todo[0],i];

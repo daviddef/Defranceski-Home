@@ -26,7 +26,7 @@ V.potion=i=>{const L=LEVELS[i],list=choose(i,5);ahead(list);let n=0,k,miss,tiles
  const draw=()=>show(bar(dots(Array.from(list,(_,j)=>res[j]),n),'home',HEAR,1)+`<div class="game scn">${place(L.world)}<div class="in">${sentBox(x())}<div class="pot">${potSvg(k/part().length,cols[n%5])}</div><div class="slots" id="slots">${part().map((c,j)=>`<span class="${j<k?'ok':''} ${c.t.length>1?'w':''} ${c.hot?'hot':''}">${j<k?esc(c.t):c.t.length>1?'&nbsp;'.repeat(c.t.length*2):''}</span>`).join('')}</div><p class="tell pillow" role="status">${hintT||'Tap the letters in order. Watch out for fakes!'}</p><div class="tiles ${tiles.length>8?'many':''}">${tiles.map((t,j)=>`<button data-do="tap ${j}" ${t.used?'disabled':''} ${bad>1&&t.t===part()[k]?.t&&!t.used?'style="background:var(--gold)"':''}>${esc(t.t)}</button>`).join('')}</div></div></div>`);
  act={hear:()=>hear(x()),tap(j){if(k>=part().length)return;const t=tiles[j],c=part()[k];
   if(t.t===c.t){t.used=1;k++;bad=0;hintT='';SFX.eat(k);if(k===part().length){beat();met(x().w);if(!miss)clean++;res[n]=miss?'b':'a';SFX.yes();hintT=`<b>${hotWord(x()).replace(/<mark/g,'<mark style="text-decoration:underline"')}</b>`;draw();later(()=>{if(++n<list.length)word();else finish(i,'potion',errs,clean,1)},1300);return}}
-  else{miss++;errs++;bad++;SFX.no();if(miss>2){res[n]='c';park(x().w);k=part().length;hintT=`It is <b>${esc(x().w)}</b>. We'll come back to that one.`;draw();cheer('skip');later(()=>{if(++n<list.length)word();else finish(i,'potion',errs,clean,1)},2600);return}hintT=c.hot?esc(LEVELS[x().l].chant):'Not that one yet. Say the word slowly.'}
+  else{miss++;errs++;bad++;SFX.no();if(miss>2){res[n]='c';park(x().w);k=part().length;hintT=`It is <b>${esc(x().w)}</b>. We'll come back to that one.`;draw();cheer('skip');later(()=>{if(++n<list.length)word();else finish(i,'potion',errs,clean,1)},2600);return}hintT=alike(t.t,c.t)?`${letter1(t.t)} can sound the same, but not here.`:c.hot?esc(LEVELS[x().l].chant):'Not that one yet. Say the word slowly.'}
   draw();if(bad)$('slots').classList.add('no')}};
  keyFn=q=>{const j=tiles.findIndex(t=>!t.used&&t.t.toLowerCase()===q);if(j>=0)act.tap(j)};word()};
 
@@ -167,16 +167,16 @@ V.cross=i=>{world(LEVELS[i].world);const {put,cells}=weave(choose(i,10,x=>x.w.le
  show(bar('<span id="nth"></span>','home',HEAR,1)+`<div class="game"><div class="in"><div id="sb"></div><div class="cw" id="cw" style="--cr:${(cols/rows).toFixed(3)};grid-template-columns:repeat(${cols},minmax(0,1fr));max-width:min(${cols*50}px,${cols/rows*44}vh)"></div>${kb(ap)}</div></div>`);
  const draw=()=>{$('nth').innerHTML=dots(put.map(p=>p.res),put.indexOf(cur));$('sb').innerHTML=sentBox(cur.x);$('cw').innerHTML=ks.map(([a,b])=>{const k=a+','+b,q=C[k],on=cur.k.includes(k);return `<button data-do="cell ${k}" style="grid-area:${b-y0+1}/${a-x0+1}" class="${q.ok?'ok':q.bad?'bad':on?'on':''} ${cur.k[pos]===k?'cur':''}" aria-label="${q.v||'empty'}">${esc(q.v)}</button>`}).join('')};
  /* going back to a word carries on with the time it had left */
- const tick1=p=>{if(p.tm)TM=p.tm;else{clock(14+3.5*p.x.w.length);p.tm=TM}};
+ const tick1=p=>{if(p.tm)TM=p.tm;else{clock(14+3.5*p.x.w.length,()=>!!WY);p.tm=TM}};
  const free=()=>{pos=cur.k.findIndex(k=>!C[k].v);if(pos<0)pos=0};
  const sel=p=>{cur=p;free();draw();hear(p.x);tick1(p)};
  const test=p=>{if(p.done||p.k.some(k=>!C[k].v))return;
   if(p.k.every(k=>C[k].v===C[k].ch)){p.done=1;if(p===cur)beat();p.res=p.res||(p.miss?'b':'a');p.k.forEach(k=>C[k].ok=1);met(p.x.w);SFX.yes()}
-  else{p.miss++;errs++;busy=true;p.k.forEach(k=>{if(C[k].v!==C[k].ch)C[k].bad=1});SFX.no();if(p.miss>1)flash(p.x.w);const out=p.miss>2;if(out){park(p.x.w);cheer('skip')}later(()=>{for(const k in C)if(C[k].bad){C[k].bad=0;C[k].v=''}busy=false;
+  else{p.miss++;errs++;busy=true;p.k.forEach(k=>{if(C[k].v!==C[k].ch)C[k].bad=1});SFX.no();const out=p.miss>2,wrote=p.k.map(k=>C[k].v).join('');if(!out){later(()=>whyShow(p.x,wrote,()=>{p.k.forEach(k=>{if(!C[k].ok)C[k].v='';C[k].bad=0});for(const k in C)if(C[k].bad){C[k].bad=0;C[k].v=''}busy=false;cur=p;free();draw()}),900);return}flash(p.x.w);if(out){park(p.x.w);cheer('skip')}later(()=>{for(const k in C)if(C[k].bad){C[k].bad=0;C[k].v=''}busy=false;
     if(out){p.done=1;p.res='c';p.k.forEach(k=>{C[k].v=C[k].ch;C[k].ok=1});put.forEach(o=>{if(!o.done&&o.k.every(k=>C[k].ok)){o.done=1;o.res='b'}});if(over())return;sel(put.find(o=>!o.done));return}free();draw()},out?2300:900)}};
  const over=()=>{if(!put.every(p=>p.done))return false;draw();later(()=>finish(i,'cross',errs,put.filter(p=>p.res==='a').length,2),900);return true};
  act={hear:()=>hear(cur.x),cell(k){const ps=put.filter(p=>p.k.includes(k)&&!p.done);if(!ps.length)return;const p=ps.includes(cur)&&ps.length>1&&cur.k[pos]===k?ps.find(p=>p!==cur):ps.includes(cur)?cur:ps[0];const nw=p!==cur;cur=p;pos=C[k].ok?p.k.findIndex(k=>!C[k].ok):p.k.indexOf(k);draw();if(nw)hear(p.x)}};
- keyFn=k=>{if(busy)return;if(k==='Enter'){const left=put.filter(p=>!p.done);if(left.length)sel(left[(left.indexOf(cur)+1)%left.length]);return}
+ keyFn=k=>{if(WY&&k==='Enter')return act.why();if(busy)return;if(k==='Enter'){const left=put.filter(p=>!p.done);if(left.length)sel(left[(left.indexOf(cur)+1)%left.length]);return}
   if(k==='Backspace'){if(!C[cur.k[pos]].v||C[cur.k[pos]].ok)for(let j=pos-1;j>=0;j--)if(!C[cur.k[j]].ok){pos=j;break}const q=C[cur.k[pos]];if(!q.ok)q.v='';draw();return}
   if(k.length>1||cur.done)return;const q=C[cur.k[pos]];if(q.ok)return;q.v=k;SFX.tick();const here=cur.k[pos];const nx=cur.k.findIndex((k,j)=>j>pos&&!C[k].ok);if(nx>0)pos=nx;
   put.filter(p=>p.k.includes(here)).sort((a,b)=>(b===cur)-(a===cur)).forEach(p=>{if(!busy)test(p)});
@@ -187,7 +187,7 @@ V.cross=i=>{world(LEVELS[i].world);const {put,cells}=weave(choose(i,10,x=>x.w.le
 /* ---------- Duel: spell from memory. i is a level, "due" for old words or "fix" for the words that need practice.
    chk is a quick check of up to three levels from earlier years at once, three words from each, so a child who knows
    them can skip the lessons. A level whose three words are all right first go is done.
-   Miss 1 clears the wrong letters, miss 2 shows them faintly, miss 3 leaves the word for another day. ---------- */
+   Miss 1 shows what went wrong and clears the word, miss 2 does it again and leaves faint letters, miss 3 leaves the word for another day. ---------- */
 /* the next quick check levels that have not been checked, taught or beaten */
 const checkSet=i=>LEVELS.filter(l=>l.i>=i&&quick(l)&&!skip(l)&&!open(l.i)&&!lvl(l.i).chk&&!lvl(l.i).story).slice(0,3).map(l=>l.i);
 let DU=null;
@@ -203,9 +203,9 @@ V.duel=(i,chk)=>{const day=i==='day'?daily():null,rev=!!day||i==='due'||i==='fix
  show(bar('<span id="cnt"></span>','home',HEAR,1)+`<div class="game spell scn">${place(LEVELS[lv].world)}<div class="in"><div class="host" id="host"></div><div id="sb"></div><div class="slots big" id="slots" role="status"></div>${kb(list.some(o=>o.x.w.includes("'")))}</div></div>`);SS.mount($('host'));
  const cells=(cls='')=>{$('slots').innerHTML=[...cur.x.w].map((c,j)=>`<span class="${ok[j]?'ok':v[j]?'f':''} ${cls&&!ok[j]?cls:''} ${cls&&ok[j]===2?'flash':''}${cur.miss||won?joined(cur.x,j):''}">${v[j]?esc(v[j]):ghost?`<i>${esc(c)}</i>`:''}</span>`).join('')};
  const count=()=>$('cnt').innerHTML=dots(res,cur.at);
- const next=()=>{if(!q.length)return end();cur=q.shift();cur.miss=0;won=0;v=Array(cur.x.w.length).fill('');ok=v.map(()=>0);ghost=0;busy=false;count();$('sb').innerHTML=sentBox(cur.x);cells();hear(cur.x);clock(12+3.5*cur.x.w.length)};
+ const next=()=>{if(!q.length)return end();cur=q.shift();cur.miss=0;won=0;v=Array(cur.x.w.length).fill('');ok=v.map(()=>0);ghost=0;busy=false;count();$('sb').innerHTML=sentBox(cur.x);cells();hear(cur.x);clock(12+3.5*cur.x.w.length,()=>!!WY)};
  act={hear:()=>hear(cur.x)};
- keyFn=k=>{if(busy||k==='Enter')return;
+ keyFn=k=>{if(WY&&k==='Enter')return act.why();if(busy||k==='Enter')return;
   if(k==='Backspace'){for(let j=v.length-1;j>=0;j--)if(v[j]&&!ok[j]){v[j]='';SFX.tick();break}cells();return}
   if(k.length>1)return;const j=v.indexOf('');if(j<0)return;v[j]=tall(cur.x.w,j,k);SFX.tick();cells();if(!v.includes(''))check()};
  const check=()=>{const ww=cur.x.w,all=v.join('')===ww;let gold=false;busy=true;
@@ -215,7 +215,8 @@ V.duel=(i,chk)=>{const day=i==='day'?daily():null,rev=!!day||i==='due'||i==='fix
    gold?SFX.gold():SFX.yes();const w=SS.do('yes');if(gold){flash('Golden word!',1);confetti();later(()=>cheer('gold'),500)}else if(!SS.loud(w))later(()=>cheer('yes'),380);later(next,SS.time(w));return}
   cells('bad');SFX.no();const w=SS.do('no');cur.miss++;
   if(cur.miss>2){later(()=>{v=[...ww];ok=v.map(()=>0);cells();res[cur.at]='c';count();later2.push(ww);if(day){S.dc.f[ww]=1;save()}cheer('skip')},1000);later(next,3600);return}
-  later(()=>{v=v.map((c,j)=>ok[j]?c:'');ok=ok.map(o=>o?1:0);if(cur.miss>1)ghost=1;busy=false;cells();const t=cur.x.t.find(t=>ok.some((o,j)=>!o&&j>=t.i&&j<t.i+t.n));t?teamAgain(cur.x,t,()=>[...$('slots').children].slice(t.i,t.i+t.n)):hear(cur.x,1)},SS.loud(w)?1700:1100)};
+  /* the whole word is cleared, so the next try comes from memory and not from the letters that were right */
+  const typed=v.join('');later(()=>whyShow(cur.x,typed,()=>{v=v.map(()=>'');ok=v.map(()=>0);if(cur.miss>1)ghost=1;busy=false;cells();const t=cur.x.t[0];t&&hasSnd(sndOf(t))?teamAgain(cur.x,t,()=>[...$('slots').children].slice(t.i,t.i+t.n)):hear(cur.x,1)}),SS.loud(w)?1700:1100)};
  const end=()=>{const own=rev?[]:LEVELS[i].w,left=Math.ceil(own.length*.7)-own.filter(solid).length,pass=rev||left<=0,x={left,k0,solo,total,missed,golds,parked:later2};
   did('duel',lv);
   if(day){const D=S.dc,y=D.w.filter(w=>D.r[w]==='y').length,back=D.w.filter(w=>D.r[w]!=='y');D.done=1;x.also=settle();const gm=y*3+10;S.gem+=gm;warm();save();SFX.win();const won=perfect(!back.length,1);save();confetti(y===D.w.length?80:36);return go('result',{i:lv,g:'day',st:back.length?starFor(back.length):3,gm,...x,...won,solo:y,missed:back,parked:[],all:!back.length})}
