@@ -99,7 +99,7 @@ function press(z){let t=0;z.onpointerdown=e=>{const b=e.target.closest('button')
  z.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-t<900){e.stopPropagation();e.preventDefault()}},true)}
 /* how many of the word's letters are out at once: a long word would fill the board */
 const SOON=6;
-V.snake=i=>{const list=choose(i,5),w=LEVELS[i].world,W=WORLDS[w],[ca,cb,cc]=SKINS[S.skin]||SKINS.coral,img=headImg();ahead(list);world(w);
+V.snake=i=>{const list=choose(i,5),w=seen(LEVELS[i].world),W=WORLDS[w],[ca,cb,cc]=SKINS[S.skin]||SKINS.coral,img=headImg();ahead(list);world(w);
  show(bar('<span id="nth"></span>','home',undefined,1)+`<div class="game sng"><div class="in"><div class="hd"><div id="sb"></div><div class="slots" id="slots"></div></div><div class="brd"><canvas id="cv" aria-label="Snake board. Steer with the arrow keys."></canvas></div><div class="ctl"><div class="stk" id="stk" aria-hidden="true"><div><i></i></div></div><div class="tools" id="tools"><button class="spb" data-do="speed" aria-label="Snake speed">${HARE}</button>${HEAR}</div></div></div></div>
  <div class="spo" id="spo" hidden><div class="card" role="dialog" aria-label="Snake speed"><h2>Snake speed</h2><div class="spd" id="spd" role="slider" tabindex="0" aria-label="Snake speed" aria-valuemin="0" aria-valuemax="10">${SNAIL}<div class="tr"><i id="spf"></i><b id="spk"></b></div>${HARE}</div><button class="go" data-do="play">Keep playing</button></div></div>`);$('app').querySelector('.game').style.touchAction='none';
  /* the board takes the whole width, and all the height that the longest sentence leaves */

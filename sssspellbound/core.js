@@ -134,7 +134,7 @@ const unlocked=i=>S.all||open(i)||i===nowLevel()||!!(lvl(i).chk||lvl(i).story)||
 const beaten=()=>LEVELS.filter(l=>open(l.i)).length;
 /* The one Play button: old words first, then the next step of the next level. */
 /* The puzzle changes from level to level. The scramble comes up most from Year 2 on, where words are longer. */
-const canPlay=(g,i)=>{const w=LEVELS[i].w.map(x=>x.w);return g==='jumble'?w.filter(x=>x.length>2).length>4:g==='feed'?!!feedPick():g==='cross'?w.filter(x=>x.length>1&&x===x.toLowerCase()).length>4:true};
+const canPlay=(g,i)=>{const w=LEVELS[i].w.map(x=>x.w);return g==='jumble'?w.filter(x=>x.length>2).length>4:g==='feed'?!!feedPick():g==='case'?year()>3:g==='slip'?year()>2&&LEVELS[i].w.filter(slipFit).length>3:g==='cross'?w.filter(x=>x.length>1&&x===x.toLowerCase()).length>4:true};
 const puzzle=i=>{const g=LEVELS[i].g===1?['potion','cross','jumble'][i%3]:i%2?'jumble':i%4?'cross':'potion';return canPlay(g,i)?g:'potion'};
 /* where a word is up to: gold, ok (right last time), needs (wrong last time) or none (not tested) */
 const status=w=>{const r=S.w[w];if(!r||!(r.b||r.m))return 'none';if(r.g)return 'gold';return !r.b||(r.k==null?r.x?.at(-1)?.[0]===r.t:!r.k)?'needs':'ok'};
@@ -173,7 +173,7 @@ function daily(){const d=today(),D=S.dc;if(D&&D.d>=d)return D;if(D)S.dh=[...(S.d
 /* the words still to ask today */
 const fiveLeft=()=>{const D=daily();return D.done?[]:D.w.filter(w=>D.r[w]!=='y'&&!D.f[w])};
 /* a treat after each quick check: a different game each time, mostly with words the check did not ask */
-const other=(i,not)=>any(['snake','jumble','potion','cross','feed'].filter(g=>g!==not&&canPlay(g,i)));
+const other=(i,not)=>any(['snake','jumble','potion','cross','feed','case','slip'].filter(g=>g!==not&&canPlay(g,i)));
 const treat=set=>{const i=any(set);return{g:other(i,S.last?.k),i}};
 function step(i){const s=lvl(i),z=puzzle(i),k=S.last?.k;if(quick(LEVELS[i])&&!s.chk&&!s.story)return['duel',i,1];if(!s.story)return['story',i];
  const todo=[!s.snake&&'snake',!s.potion&&!s.cross&&!s.jumble&&z].filter(Boolean);if(todo.length)return[todo.find(g=>g!==k&&(todo.length<2||g===todo[i%2]))||todo[0],i];
@@ -251,7 +251,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('.slots .tl,but
  sound(k,()=>{if(b.matches('button'))return [b];const l=[...document.querySelectorAll('.slots>span')];let i=l.indexOf(b);if(i<0)return [];while(i>0&&!l[i].classList.contains('ta'))i--;const o=[l[i]];while(!l[i].classList.contains('tz')&&l[++i])o.push(l[i]);return o})});
 async function tell(i,b){again=()=>tell(i,b);const l=LEVELS[i],n=sayN+1;if(!await speak(l.id,[VOICE[l.id]?.b[b]])&&n===sayN)say(b<3?l.beats[b][1]:l.chant,.95)}
 const CHEER={yes:[0,1,2,3,4,5],no:[6,7,8,9],skip:[10],gold:[11]};
-const cheer=k=>{const c=CHEER[k];return speak('extra',[VOICE.extra?.c[c[Math.random()*c.length|0]]],.32,1)};
+const cheer=k=>{const c=older()?CHEER[k].filter(j=>![3,4,9].includes(j)):CHEER[k];return speak('extra',[VOICE.extra?.c[c[Math.random()*c.length|0]]],.32,1)};
 /* sound effects. The first sound in the file tells how far this browser's decoder shifts it. */
 let fxBuf=null,fxShift=0;const fxLoad=()=>fxBuf||bank('sfx').then(b=>{const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.03)i++;fxShift=Math.min(.08,Math.max(-.08,i/b.sampleRate-VOICE.sfx.on));fxBuf=b},()=>{});
 function fx(k,o={}){const c=VOICE.sfx?.[k];if(!c)return;if(!fxBuf){fxLoad();return}try{clipAt(fxBuf,c,ac.currentTime,{...o,shift:fxShift-.004}).addEventListener('ended',()=>{})}catch{}}
@@ -265,7 +265,9 @@ function confetti(n=36){$('fx').innerHTML=Array.from({length:n},(_,i)=>`<i style
 const V={};let at=['home'],keyFn=null,act={},stops=[];
 const later=(f,ms)=>{const t=setTimeout(f,ms);stops.push(()=>clearTimeout(t));return t};
 function go(v,...a){S.gs??=S.gem;stops.forEach(f=>f());stops=[];keyFn=null;act={};hush();$('flash').innerHTML='';at=[v,...a];TM=null;if(v in NAMES)TW=0;V[v](...a);if(v in NAMES)ring();scrollTo(0,0)}
-const world=w=>{const s=document.documentElement.style,W=WORLDS[w];s.setProperty('--sky',W.sky);s.setProperty('--mid',W.mid);s.setProperty('--deep',W.deep);s.setProperty('--dark',W.ink)};
+/* A child in Year 4 or up gets a look of their own: sharper shapes, cooler colours, places from the later worlds, and the longer jokes. */
+const older=()=>year()>3,seen=w=>older()&&w<5?[5,7,6,4,7][w]:w;
+const world=q=>{const w=seen(q);document.documentElement.classList.toggle('older',older());const s=document.documentElement.style,W=WORLDS[w];s.setProperty('--sky',W.sky);s.setProperty('--mid',W.mid);s.setProperty('--deep',W.deep);s.setProperty('--dark',W.ink)};
 const show=h=>{$('app').innerHTML=h;ring();SC.wake()};
 const bar=(title,back='home',right='<span style="width:64px"></span>',html)=>`<div class="bar"><div class="in"><button data-go="${back}">Back</button><b>${html?title:esc(title)}</b>${right}</div></div>`;
 /* keys act the moment a finger lands, not when it lifts */
