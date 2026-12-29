@@ -14,7 +14,7 @@ const KEY='sssspellbound-v1',GAP=[0,1,3,14,30];
    spd: how fast the snake goes, 0 to 10. timer: 1 when the clock is on, pace: how much time it gives (1 is normal)
    jk: games since the last joke, joke: the next one to tell
    fun: the game to play next as a treat after a quick check */
-const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,spd:3,u:0});
+const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,spd:3,pri:{},u:0});
 /* Players. who.list holds {id, n:name, u:changed, x:removed} and who.cur is the one playing on this device.
    The first player's progress stays under KEY, where it was before there were players, so old saves carry on. */
 const WHO=KEY+'-players',FIRST='p0',slot=id=>id===FIRST?KEY:KEY+'-'+id,mem={};
@@ -32,7 +32,7 @@ function flush(){clearTimeout(dbT);return dirty&&dbRef?send(dbRef,S):null}
 const saveWho=()=>{write(WHO,who);whoRef?.set({json:JSON.stringify(who.list)}).catch(()=>{})};
 function use(id){if(id===who.cur)return;flush();mem[who.cur]=S;S=peek(id);who.cur=id;dirty=false;dbRef=null;write(WHO,who);if(refOf)attach()}
 /* a new player starts in the next colour, so the children can tell their snakes apart */
-function addPlayer(n='',s,g=1){const p={id:'p'+Date.now().toString(36)+(Math.random()*1296|0).toString(36),n,u:Date.now()};who.list.push(p);const k=Object.keys(SKINS),c=k[(players().length-1)%k.length];mem[p.id]=s||{...blank(),prizes:S.prizes.map(q=>({...q})),pu:Date.now(),skin:c,own:{...blank().own,[c]:1},from:g};write(slot(p.id),mem[p.id]);saveWho();return p}
+function addPlayer(n='',s,y=2){const p={id:'p'+Date.now().toString(36)+(Math.random()*1296|0).toString(36),n,u:Date.now()};who.list.push(p);const k=Object.keys(SKINS),c=k[(players().length-1)%k.length];mem[p.id]=s||{...blank(),prizes:S.prizes.map(q=>({...q})),pu:Date.now(),skin:c,own:{...blank().own,[c]:1},yr:y,from:START[y-1]};write(slot(p.id),mem[p.id]);saveWho();return p}
 async function dropPlayer(id){const p=who.list.find(q=>q.id===id);if(!p||!many())return;const sent=id===who.cur?flush():null;p.x=1;p.n='';p.u=Date.now();if(id===who.cur){dirty=false;use(players()[0].id)}delete mem[id];try{localStorage.removeItem(slot(id))}catch{}saveWho();try{await sent;await refOf?.(id).delete()}catch{}}
 /* the same player list on two devices: the newest word on each player wins */
 function mergeWho(l){const m=new Map(who.list.map(p=>[p.id,p]));for(const p of l)if(!m.has(p.id)||(p.u||0)>(m.get(p.id).u||0))m.set(p.id,p);const was=who.cur;who.list=[...m.values()];
@@ -46,7 +46,7 @@ function merge(o){const n=(o.u||0)>(S.u||0)?o:S,r={...blank(),...n};
  for(const k of['own','claim','given'])r[k]={...S[k],...o[k]};
  r.days={...S.days};for(const k in o.days||{}){const a=r.days[k]||[0,0],b=o.days[k];r.days[k]=[Math.max(a[0],b[0]),Math.max(a[1],b[1])]}
  r.best={...S.best};for(const k in o.best||{})r.best[k]=Math.max(r.best[k]||0,o.best[k]);
- const p=(o.pu||0)>(S.pu||0)?o:S;r.prizes=p.prizes;r.pu=p.pu;r.all=p.all;r.skip1=p.skip1;r.from=p.from;return r}
+ const p=(o.pu||0)>(S.pu||0)?o:S;r.prizes=p.prizes;r.pu=p.pu;r.all=p.all;r.pri=p.pri||{};r.skip1=p.skip1;r.from=p.from;r.yr=p.yr;return r}
 async function pull(r){const id=who.cur;try{const s=await r.get();if(s.metadata?.fromCache||id!==who.cur)return;if(s.exists)S=merge(JSON.parse(s.data().json));local();return true}catch{}}
 /* start saving the current player online, but only once what is there has been read and merged */
 async function attach(){const id=who.cur,r=refOf(id);if(await pull(r)&&id===who.cur){dbRef=r;push();if(['home','level','book','map','rewards','who'].includes(at[0]))go(...at);return true}}
@@ -60,22 +60,27 @@ const rec=w=>S.w[w]||={b:0,d:0,t:0,n:0,m:0,u:0};
 const stage=w=>{const r=S.w[w];return !r?0:r.g?3:r.b>0?2:1};
 const golden=()=>WORDS.filter(x=>stage(x.w)===3).length,known=l=>l.filter(x=>stage(x.w)>=2).length;
 function met(w){const r=rec(w);r.n++;r.s=today();r.u=Date.now()}
+/* the last eight tries at a word, oldest first: 1 is right, 0 is wrong */
+const mark=(r,ok)=>{r.h=((r.h||'')+(ok?1:0)).slice(-8)};
 /* spelt from memory. A word turns golden after three right answers on three different days. */
-function recall(w,ok,typed){const r=rec(w),d=today(),day=S.days[d]||=[0,0];r.n++;r.a=(r.a||0)+1;if(ok)r.c=(r.c||0)+1;else r.x=[...r.x||[],[d,typed]].slice(-6);r.s=d;day[ok?0:1]++;r.k=ok?1:0;r.u=Date.now();let gold=false;
+function recall(w,ok,typed){const r=rec(w),d=today(),day=S.days[d]||=[0,0];r.n++;r.a=(r.a||0)+1;if(ok)r.c=(r.c||0)+1;else r.x=[...r.x||[],[d,typed]].slice(-6);mark(r,ok);r.s=d;day[ok?0:1]++;r.k=ok?1:0;r.u=Date.now();let gold=false;
  if(ok){if(!r.b&&!r.l)r.l=d;if(!r.b||(d>=r.d&&r.t!==d)){r.b=Math.min(4,r.b+1);r.d=d+(r.b===1&&!r.m?3:GAP[r.b]);if(r.b>=3&&!r.g){r.g=1;r.gd=d;gold=true;S.gem+=5}}}
  else{r.m++;r.b=Math.min(r.b,1);r.d=d+1}
  r.t=d;return gold}
 /* three misses in a game: leave the word and bring it back another day */
-function park(w){const r=rec(w);r.m++;r.k=0;r.b=Math.min(r.b,1);r.t=r.s=today();r.d=r.t+1;r.u=Date.now();save()}
+function park(w){const r=rec(w);r.m++;r.k=0;mark(r,0);r.b=Math.min(r.b,1);r.t=r.s=today();r.d=r.t+1;r.u=Date.now();save()}
 const due=()=>{const d=today();return WORDS.filter(x=>{const r=S.w[x.w];return r&&r.t&&r.d<=d&&r.t!==d&&(r.b||r.m)})};
 const lvl=i=>S.lv[LEVELS[i].id]||={},open=i=>!!S.lv[LEVELS[i].id]?.open;
-/* A Year 1 level is checked with a few of its words. If one is wrong the level waits, and Play moves on:
+/* A level from before the child's own year is checked with a few of its words. If one is wrong the level waits, and Play moves on:
    its missed words come back among other words until they are right, and then its monster is caught. */
-/* the school year a child starts at. Levels from earlier years are left out of Play */
-const from=(s=S)=>s.from||(s.skip1?2:1),skip=l=>l.g<from();
-function setFrom(id,g){const s=peek(id);s.from=g;s.pu=Date.now();if(id===who.cur)save();else{s.u=Date.now();write(slot(id),s)}}
-const waiting=()=>LEVELS.filter(l=>l.g===1&&!skip(l)&&!open(l.i)&&(lvl(l.i).chk||lvl(l.i).story)).map(l=>l.i);
-const nowLevel=()=>{const l=LEVELS.filter(l=>!open(l.i)&&!skip(l)),n=l.find(l=>l.g===1&&!lvl(l.i).chk&&!lvl(l.i).story)||l[0];return n?n.i:LEVELS.length-1};
+/* The child's school year (yr) sets where Play starts (from): the year before, and two years before for Year 5.
+   Levels from before that are left out. Levels before their own year begin with a quick check, so known words go fast. */
+const START=[1,1,2,3,3],from=(s=S)=>s.from||(s.skip1?2:1),skip=l=>l.g<from(),year=(s=S)=>s.yr||Math.max(2,from(s)),quick=l=>l.g===1||l.g<(S.yr||0);
+function setYear(id,y){const s=peek(id);s.yr=y;s.from=START[y-1];s.pu=Date.now();if(id===who.cur)save();else{s.u=Date.now();write(slot(id),s)}}
+/* the year whose word list the charts count. For an older child on quick checks that is their own year, not the one being checked */
+const aim=()=>{const L=LEVELS[nowLevel()];return quick(L)&&year()>2?year():L.g};
+const waiting=()=>LEVELS.filter(l=>quick(l)&&!skip(l)&&!open(l.i)&&(lvl(l.i).chk||lvl(l.i).story)).map(l=>l.i);
+const nowLevel=()=>{const l=LEVELS.filter(l=>!open(l.i)&&!skip(l)),n=l.find(l=>quick(l)&&!lvl(l.i).chk&&!lvl(l.i).story)||l[0];return n?n.i:LEVELS.length-1};
 const unlocked=i=>S.all||open(i)||i===nowLevel()||!!(lvl(i).chk||lvl(i).story);
 const beaten=()=>LEVELS.filter(l=>open(l.i)).length;
 /* The one Play button: old words first, then the next step of the next level. */
@@ -85,6 +90,11 @@ const puzzle=i=>{const g=LEVELS[i].g===1?['potion','cross','jumble'][i%3]:i%2?'j
 /* where a word is up to: gold, ok (right last time), needs (wrong last time) or none (not tested) */
 const status=w=>{const r=S.w[w];if(!r||!(r.b||r.m))return 'none';if(r.g)return 'gold';return !r.b||(r.k==null?r.x?.at(-1)?.[0]===r.t:!r.k)?'needs':'ok'};
 const solid=x=>['ok','gold'].includes(status(x.w));
+/* The words a grown-up chose, such as the teacher's list. Up to two come up in each game, whatever level they are from,
+   until the grown-up clears them. The words from the game before sit one out, unless few are chosen, so games still differ. */
+const chosen=()=>WORDS.filter(x=>S.pri?.[x.w]!=null),doneP=x=>solid(x)&&S.w[x.w].t>=S.pri[x.w];
+let lastP=[];
+function teacher(n,fit=()=>true){const R=new Map(chosen().map(x=>{const q=S.w[x.w]||{};return[x,(lastP.includes(x.w)?50:0)+(q.s===today()?3:0)+(doneP(x)?4:0)-(status(x.w)==='needs'?3:0)+Math.min(3,q.n||0)+Math.random()*5]})),r=x=>R.get(x),l=chosen().filter(fit).sort((a,b)=>r(a)-r(b)).filter((x,_,a)=>a.length>4||!lastP.includes(x.w)).slice(0,n);lastP=l.map(x=>x.w);return l}
 /* The words for a game: mostly this level's, with old words that need another go mixed in.
    Words the child has not seen today come first, so the same word does not keep turning up. */
 function choose(i,n,fit=()=>true){const d=today(),L=LEVELS[i],fresh=x=>S.w[x.w]?.s!==d&&S.w[x.w]?.t!==d,
@@ -92,12 +102,12 @@ function choose(i,n,fit=()=>true){const d=today(),L=LEVELS[i],fresh=x=>S.w[x.w]?
   sort=l=>shuf(l.filter(fit)).sort((a,b)=>rank(a)-rank(b)),own=sort(L.w),
   back=shuf(WORDS.filter(x=>x.l!==i&&fit(x)&&fresh(x)&&S.w[x.w]&&(status(x.w)==='needs'||S.w[x.w].t&&S.w[x.w].d<=d))).sort((a,b)=>(status(b.w)==='needs')-(status(a.w)==='needs')),
   near=sort(LEVELS.filter(l=>l.g===L.g&&l.i!==i&&Math.abs(l.i-i)<4&&unlocked(l.i)).flatMap(l=>l.w)).filter(fresh),
-  out=back.slice(0,Math.round(n*.4)),add=l=>{for(const x of l)if(out.length<n&&!out.includes(x))out.push(x)};
+  first=teacher(Math.min(2,n),fit),out=[...first,...back.filter(x=>!first.includes(x)).slice(0,Math.max(0,Math.round(n*.4)-first.length))],add=l=>{for(const x of l)if(out.length<n&&!out.includes(x))out.push(x)};
  add(own.filter(fresh));add(near);add(back);add(own);return shuf(out)}
 /* a treat after each quick check: a different game each time, mostly with words the check did not ask */
 const other=(i,not)=>any(['snake','jumble','potion','cross'].filter(g=>g!==not&&canPlay(g,i)));
 const treat=set=>{const i=any(set);return{g:other(i,S.last?.k),i}};
-function step(i){const s=lvl(i),z=puzzle(i),k=S.last?.k;if(LEVELS[i].g===1&&!s.chk&&!s.story)return['duel',i,1];if(!s.story)return['story',i];
+function step(i){const s=lvl(i),z=puzzle(i),k=S.last?.k;if(quick(LEVELS[i])&&!s.chk&&!s.story)return['duel',i,1];if(!s.story)return['story',i];
  const todo=[!s.snake&&'snake',!s.potion&&!s.cross&&!s.jumble&&z].filter(Boolean);if(todo.length)return[todo.find(g=>g!==k&&(todo.length<2||g===todo[i%2]))||todo[0],i];
  return k==='duel'?[other(i),i]:['duel',i]}
 function playNext(){if(S.egg>=3)return go('hatch');if(S.jk>=3)return go('joke');if(S.fun)return go(S.fun.g,S.fun.i);const d=today(),n=nowLevel(),W=waiting(),k=S.last?.k;
@@ -179,7 +189,15 @@ const kb=ap=>`<div class="kb">${['qwertyuiop','asdfghjkl'+(ap?"'":''),'zxcvbnm']
 const tall=(w,j,k)=>w[j]&&w[j]!==w[j].toLowerCase()?k.toUpperCase():k;
 /* one dot for each word: green for right first go, gold for right in the end, grey for another day */
 const dots=(res,now)=>`<span class="dots" role="img" aria-label="${res.filter(Boolean).length} of ${res.length} done">${res.map((r,i)=>`<i class="${r||''} ${i===now?'on':''}"></i>`).join('')}</span>`;
-const hotWord=x=>x.c.map(c=>c.hot?`<mark${LEVELS[x.l].heart?' class="h"':''}>${esc(c.t)}</mark>`:esc(c.t)).join('');
+/* a word with each letter team on its own coloured tile, and its tricky letters marked if hot is set */
+const teamed=(x,hot)=>{const H=[];x.c.forEach((c,k)=>{for(const _ of c.t)H.push(hot&&c.hot?k:-1)});const seen=new Set,h=LEVELS[x.l].heart;
+ const run=(a,b)=>{let o='';for(let i=a,j;i<b;i=j){for(j=i+1;j<b&&H[j]===H[i];j++);const t=esc(x.w.slice(i,j));o+=H[i]<0?t:`<mark${h&&!seen.has(H[i])?' class="h"':''}>${t}</mark>`;seen.add(H[i])}return o};
+ let o='',i=0;for(const t of x.t){o+=run(i,t.i)+`<span class="tm t-${t.c}">${run(t.i,t.i+t.n)}</span>`;i=t.i+t.n}return o+run(i,x.w.length)};
+const hotWord=x=>teamed(x,1);
+/* for the boxes in a game: which team a letter is in, and whether it is joined to the next box */
+const joined=(x,j)=>{const t=x.t.find(t=>j>=t.i&&j<t.i+t.n);return t?` tl t-${t.c}${j===t.i?' ta':''}${j===t.i+t.n-1?' tz':''}`:''};
+const saysIt=s=>/^b(lows|uzz)/.test(s)?s:`says <b>${s}</b>`;
+const teamSays=x=>x.t.length?`<span class="ts">${x.t.slice(0,2).map(t=>`<span class="tm t-${t.c}">${t.k}</span> ${saysIt(t.say)}`).join(' &nbsp; ')}</span>`:'';
 const gapText=x=>esc(x.s).replace('___','<b aria-label="gap">_____</b>');
 const sentBox=x=>`<p class="sent" id="sent">${gapText(x)}</p>`;
 /* the speaker lives in the top corner of every spelling game */

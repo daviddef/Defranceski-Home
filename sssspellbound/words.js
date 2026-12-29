@@ -1,7 +1,7 @@
-/* The game's name, the six worlds, and every word. Edit freely.
+/* The game's name, the eight worlds, and every word. Edit freely.
    Words: "do(ph)in | sentence with ___". Brackets mark the tricky part.
    Beats: letter characters, then what happens. Moods after ":" are hat, zz, shh, crown, ghost, mad, heart.
-   ORDER, near the end, says which levels belong to Year 1, Year 2 and Year 3, and in which order. */
+   ORDER, near the end, says which levels belong to each school year, Year 1 to Year 5, and in which order. */
 const NAME='Sssspellbound';
 const WORLDS=[
 {n:'Hatchling Beach',term:'Year 1 refresh',sky:'#ffe9b0',mid:'#26b7c4',deep:'#0b6673',ink:'#073b44'},
@@ -9,7 +9,9 @@ const WORLDS=[
 {n:'Sizzle Desert',term:'Year 2, term 2',sky:'#ffd65c',mid:'#f58a2c',deep:'#a53a10',ink:'#4a1604'},
 {n:'Frostbite Bay',term:'Year 2, term 3',sky:'#c4f1ff',mid:'#3fa7e4',deep:'#0d4c8c',ink:'#07294d'},
 {n:'Midnight Castle',term:'Year 2, term 4',sky:'#ffb3c8',mid:'#5a4fb8',deep:'#262063',ink:'#1b1648'},
-{n:'Comet Galaxy',term:'Year 3 ready',sky:'#c9c2ff',mid:'#3b3f9e',deep:'#191b52',ink:'#15164a'}];
+{n:'Comet Galaxy',term:'Year 3',sky:'#c9c2ff',mid:'#3b3f9e',deep:'#191b52',ink:'#15164a'},
+{n:'Mount Magma',term:'Year 4',sky:'#ffc49a',mid:'#c8402a',deep:'#5a1220',ink:'#3d0a14'},
+{n:'Neon City',term:'Year 5',sky:'#b8f0ff',mid:'#1f6f9e',deep:'#0c2747',ink:'#0a1f3b'}];
 const GRADE2=[
 {k:'a_e',t:'The magic e',boss:'Grumblecake',chant:'Magic e, quiet as can be, makes the vowel shout its name for me!',
 beats:[['c a p','The vowel in cap makes a short little sound. It is a bit shy.'],['c a p e:hat','Along comes magic e. It says nothing at all. It just waves its wand.'],['c a:crown p e:zz','ZAP! The vowel shouts its own name: A! Now cap is cape. Then e goes quiet.']],
@@ -594,16 +596,620 @@ w(eigh)t | The box was a heavy ___ to lift.
 h(eigh)t | We measured my ___ against the wall.
 fav(our)ite | Pizza is my ___ dinner.
 col(our) | Blue is my best ___.`}];
+/* Year 3: the rest of the year. Longer words, first beginnings and endings, and words that sound the same. */
+const YEAR3=[
+{k:'un dis',t:'Beginnings that flip a word',boss:'Opposite Oswald',chant:'Un and dis, a flick of the switch, and happy flips over without a glitch!',
+beats:[['u n:mad','Stick un on the front and the word flips over. Kind becomes unkind. Fair becomes unfair.'],['d i s:mad','Dis does the same trick. Agree becomes disagree. Appear becomes disappear. Poof!'],['d i s a p p','The old word never changes. Dis plus appear. One S, two P, just count the parts.']],
+q:['What does un do to happy?','Flips it to the opposite','Makes it happier'],fakes:['in','re','mis'],words:`(un)happy | The baby was ___ without her teddy.
+(un)lock | Use the key to ___ the door.
+(un)tidy | My bedroom is so ___ that I lost my bed.
+(un)kind | It is ___ to laugh at someone who fell.
+(un)fair | It is ___ if he gets two turns.
+(dis)like | I ___ the smell of old socks.
+(dis)agree | We ___ about which team is best.
+(dis)appear | The magician made the rabbit ___.
+(dis)honest | Telling a lie is ___.`},
+{k:'re mis',t:'Do it again, do it wrong',boss:'Rewind Rex',chant:'Re means again and mis means wrong. Pre comes before, so sing it along!',
+beats:[['r e:crown','Re means again, or back. Refill the cup. Replay the song. Return the book.'],['m i s:mad','Mis means badly. A mistake is a bad take! Mislead means lead the wrong way.'],['m i s s p e l','Misspell is a funny one to misspell. It is mis plus spell, so keep both S twins.']],
+q:['What does re mean in replay?','Again','Wrong'],fakes:['un','de','ri'],words:`(re)turn | Please ___ your book to the library.
+(re)fill | Can you ___ my empty glass?
+(re)play | Let's ___ that funny video.
+(re)build | They will ___ the fallen tower.
+(re)mind | Please ___ me to feed the cat.
+(mis)take | Everybody makes a ___ sometimes.
+(mis)spell | It is easy to ___ a tricky word.
+(mis)lead | A wrong sign can ___ people.
+(pre)view | We watched a ___ of the new movie.
+(pre)pare | Help me ___ dinner for tonight.`},
+{k:'ful ness',t:'Endings that fill and empty',boss:'Fearless Phil',chant:'Full of care, but one L there! Less means none and the cupboard is bare!',
+beats:[['f u l:crown','Careful means full of care. But at the end of a word, full drops an L. Ful!'],['l e s s:shh','Less means without. Fearless has no fear. Careless takes no care. It keeps both S twins.'],['n e s s','Ness turns a describing word into a thing. Kind becomes kindness. Dark becomes darkness.']],
+q:['How does helpful end?','One L','Two Ls'],fakes:['full','les','nes'],words:`care(ful) | Be ___ with that sharp knife.
+help(ful) | It was ___ of you to set the table.
+play(ful) | The ___ puppy chased its own tail.
+hope(ful) | We are ___ that our team will win.
+care(less) | The ___ painter dripped paint on the cat.
+fear(less) | The ___ diver swam with sharks.
+home(less) | The shelter helps ___ dogs find a family.
+kind(ness) | Thank you for your ___ and help.
+dark(ness) | The torch lit up the ___.
+sad(ness) | A tear of ___ rolled down his cheek.`},
+{k:'ly',t:'How did it happen?',boss:'Slowly Moley',chant:'How did it happen? Ly will tell! Quickly, slowly, loudly, as well!',
+beats:[['l y:crown','Ly tells you how. How did the snail move? Slowly! Just stick ly on the end.'],['i:hat l y','If the word ends in Y, the Y turns into I. Easy, easily. Angry, angrily.'],['g e n t l y','Gentle ends in L E. The E steps out and Y steps in. Gentle, gently.']],
+q:['How do you spell happy plus ly?','happily','happyly'],fakes:['ley','ie','ee'],words:`quick(ly) | Come ___, the bus is leaving!
+slow(ly) | The old tortoise walked ___.
+loud(ly) | The band played ___ all night.
+safe(ly) | The plane landed ___ in the storm.
+final(ly) | After ten tries, I ___ did it!
+usual(ly) | I ___ walk to school, but today I rode.
+eas(ily) | The giant ___ lifted the car.
+angr(ily) | He ___ slammed the door.
+happ(ily) | The dog ___ wagged its tail.
+gent(ly) | Pat the baby chick very ___.`},
+{k:'aw au',t:'The big yawn',boss:'Yawning Paul',chant:'Aw at the end when you yawn on the lawn. Au in the middle from dusk until dawn!',
+beats:[['a w:zz','Open wide and yawn! In yawn, crawl and straw, a-w makes the yawning sound.'],['a u:crown','A-u makes it too, but never at the end of an English word. Sauce, author, haunted.'],['a s t r o:hat','Astronaut is Greek. Astro means star and naut means sailor. A star sailor!']],
+q:['Which one can end a word?','aw','au'],fakes:['or','o','ow'],words:`y(aw)n | I always ___ when I am tired.
+cr(aw)l | Babies ___ before they walk.
+str(aw) | I drank my milkshake through a ___.
+(aw)ful | The rotten egg had an ___ smell.
+s(au)ce | I like tomato ___ on my pie.
+p(au)se | Press ___ while I get some popcorn.
+(au)thor | The ___ signed her new book.
+h(au)nted | Nobody sleeps in the ___ house.
+(au)tumn | Leaves fall from the trees in ___.
+astron(au)t | The ___ floated inside the rocket.`},
+{k:'oi oy',t:'Oi, that noise!',boss:'Noisy Royboy',chant:'Oi in the middle makes all the noise. Oy at the end like toys and boys!',
+beats:[['o i:mad','Oi! That is the noise these two make. You find o-i in the middle: noise, voice, point.'],['o y:crown','At the end, Y takes over from I. Enjoy, annoy, destroy.'],['r o y a l','O-y can also sit before a vowel, like in royal. Bow to the royal Y!']],
+q:['Which one goes at the end of a word?','oy','oi'],fakes:['ow','ou','ay'],words:`n(oi)se | What is that strange ___ under the bed?
+v(oi)ce | She sang in a loud, clear ___.
+ch(oi)ce | You have a ___ of three flavours.
+p(oi)nt | It is rude to ___ at people.
+j(oi)n | Would you like to ___ our club?
+sp(oi)l | Too much salt will ___ the soup.
+p(oi)son | Some frogs have ___ on their skin.
+enj(oy) | I hope you ___ the party.
+ann(oy) | Stop poking me just to ___ me!
+destr(oy) | The dragon will ___ the village.
+r(oy)al | The ___ family lives in a palace.`},
+{k:'ew ue',t:'Gooey spellings',boss:'Chewy Louie',chant:'Chew with ew and glue with ue. Fruit wears a suit and sails off to sea!',
+beats:[['e w:crown','E-w is for things that happened. The wind blew. She threw the ball.'],['u e:zz','U-e sticks at the end like glue. Clue, rescue, argue.'],['f r u i t:hat','In fruit, suit and bruise, the I is a stowaway. You see it, but you never hear it.']],
+q:['Which letter hides in fruit?','I','R'],fakes:['oo','u','ou'],words:`ch(ew) | Close your mouth when you ___.
+bl(ew) | She ___ out the candles.
+thr(ew) | He ___ the ball over the fence.
+scr(ew) | Turn the ___ until it is tight.
+cl(ue) | The detective found a ___.
+gl(ue) | Stick the paper down with ___.
+resc(ue) | The firefighters came to ___ the cat.
+arg(ue) | My brothers ___ about whose turn it is.
+fr(ui)t | A mango is my favourite ___.
+s(ui)t | Dad wore a ___ and tie to the wedding.
+br(ui)se | I have a purple ___ on my knee.`},
+{k:'ur ir er',t:'One sound, three costumes',boss:'Burpy Kirby',chant:'The nurse in the shirt saw a person first. Ur, ir, er, and a very loud burp!',
+beats:[['u r:crown i r:crown','These two sound exactly the same. Surf has u-r and shirt has i-r. There is no rule, so make a picture.'],['n u r s e','The nurse has a purse and she loves to surf. Put all the u-r words in one silly picture!'],['p e r:hat','In person, perfect and perfume, it is e-r. All three start with per.']],
+q:['How does perfect start?','per','pur'],fakes:['or','ar','re'],words:`n(ur)se | The ___ put a bandage on my arm.
+p(ur)se | Mum keeps her coins in a ___.
+s(ur)f | We ___ on the big waves.
+b(ur)st | The balloon ___ with a loud bang.
+sh(ir)t | Do up the buttons on your ___.
+th(ir)d | I came ___ in the race.
+th(ir)sty | I was so ___ that I drank it all.
+squ(ir)t | Don't ___ me with the hose!
+p(er)son | One ___ can carry this box.
+p(er)fect | You got them all right, a ___ score!
+p(er)fume | Grandma's ___ smells like roses.`},
+{k:'air are',t:'A bear on the stairs',boss:'Scary Beary',chant:'A bear on the stairs would give you a scare. Air, are and ear, they all say air!',
+beats:[['a i r','A-i-r is the plain one. Chair, stairs, repair.'],['s c a r e:shh','In scare and share, E sits at the end and says nothing. It just enjoys the scare.'],['b e a r:crown','And only a few have e-a-r: bear, pear, wear, tear. A bear can wear a pear!']],
+q:['How do you spell the animal?','bear','bare'],fakes:['er','ir','ae'],words:`ch(air) | Please sit on your ___.
+st(air)s | I ran up the ___ to my room.
+f(air)y | The tooth ___ left me a coin.
+rep(air) | Can you ___ my broken bike?
+sc(are) | Did that spider ___ you?
+sh(are) | We can ___ the last biscuit.
+squ(are) | A ___ has four equal sides.
+bew(are) | The sign says ___ of the dog.
+b(ear) | The brown ___ caught a fish.
+p(ear) | I ate a ripe green ___.
+w(ear) | You must ___ a hat in the sun.`},
+{k:'ves',t:'F turns to V',boss:'Wolfgang Halves',chant:'One wolf, two wolves, the F has fled. V took the job and brought E S instead!',
+beats:[['w o l f:mad','One wolf is trouble. But what do you call more than one?'],['w o l v:hat e s','F cannot howl in a group. It turns into V and brings e-s along. Wolves!'],['k n i v:hat e s','It works for knife, shelf, loaf and thief too. Knives, shelves, loaves, thieves.']],
+q:['What is more than one shelf?','shelves','shelfs'],fakes:['fs','ff','fes'],words:`wol(ves) | The ___ howled at the moon.
+kni(ves) | Put the forks and ___ on the table.
+wi(ves) | The six kings and their ___ sat down to eat.
+shel(ves) | The library has ___ full of books.
+hal(ves) | Cut the apples into ___.
+loa(ves) | The baker made ten ___ of bread.
+thie(ves) | The ___ stole the crown jewels.
+scar(ves) | We wear ___ and gloves in winter.
+cal(ves) | The cows stood with their baby ___.
+el(ves) | Santa's ___ make the toys.`},
+{k:'twins 2',t:'Sound-alike words',boss:'Mirror Mixer',chant:'They sound the same, but look and see. The meaning tells you which it will be!',
+beats:[['p i e:crown c e','A piece of pie! The word piece has pie at the front. Peace means no fighting.'],['b r a k e:mad','You brake with a car, so it ends like bike and joke. You break a plate, and it is broken.'],['t a l e','A tale is a story, like a fairy tale. A tail is what your dog wags.']],
+q:['Which one do you eat?','A piece of cake','A peace of cake'],fakes:['ae','ei','wr'],words:`p(ie)ce | May I have a ___ of cake?
+p(ea)ce | After the war there was ___.
+br(ea)k | If you drop the plate, it will ___.
+br(a)k(e) | Use the ___ to stop your bike.
+t(ai)l | The dog wags its ___.
+t(a)l(e) | Grandpa told us a ___ about a dragon.
+r(igh)t | That is the ___ answer, well done!
+n(ew) | I got a ___ bike for my birthday.
+h(o)l(e) | The rabbit dug a deep ___.
+w(ai)t | Please ___ here until I come back.`},
+{k:'ey',t:'The monkey tail',boss:'Monkey Donkey',chant:'Monkey, donkey, valley and key, swing on the tail and it says E!',
+beats:[['k e y:crown','Some words end with a longer tail: e-y. It says E, like in key.'],['m o n k e y','Picture a donkey and a monkey in a valley, eating honey and turkey. All of them end in e-y.'],['g r e y:ghost','Two are rebels. In grey and obey, e-y says A.']],
+q:['Which one is spelt right?','monkey','monky'],fakes:['ee','ie','y'],words:`k(ey) | I lost the ___ to my diary.
+mon(ey) | I am saving my ___ for a new game.
+hon(ey) | Bees make sweet ___.
+monk(ey) | The ___ stole my banana.
+donk(ey) | The stubborn ___ would not move.
+turk(ey) | We had roast ___ for Christmas lunch.
+vall(ey) | A river runs through the ___.
+chimn(ey) | Smoke rose from the ___.
+hock(ey) | You play ___ with a stick.
+gr(ey) | The elephant has thick ___ skin.
+ob(ey) | Good dogs ___ their owners.`},
+{k:'tt nn',t:'Double in the middle',boss:'Butter Batter',chant:'Short vowel first, so double it quick! Summer and dinner, that is the trick!',
+beats:[['d i n n:crown e r','Listen to the I in dinner. It is short. Two Ns stand behind it to keep it short.'],['d i n e r:mad','With only one N, it says diner. That is a place to eat, not your dinner!'],['b a l l o o n','Balloon is full of doubles. Two Ls and two Os, all puffed up and ready to pop.']],
+q:['Why does dinner have two Ns?','To keep the I short','Because it is a long word'],fakes:['t','n','l'],words:`di(nn)er | We had pasta for ___.
+su(mm)er | It is hot in ___.
+le(ss)on | I have a piano ___ after school.
+ki(tt)en | The cat had one tiny ___.
+ha(pp)en | What will ___ if I press this button?
+pa(tt)ern | The snake has a zigzag ___.
+fo(ll)ow | The ducklings ___ their mother.
+su(dd)en | There was a ___ flash of lightning.
+mu(ff)in | I ate a blueberry ___.
+ba(ll)oon | My red ___ floated away.`},
+{k:'sugar',heart:1,t:'Heart words: sweet and strange',boss:'Sugar Sherbet',chant:'Quiet has diet, and quite has bite. Say what you see and you will spell it right!',
+beats:[['s:heart u g a r','Sugar and sure are the only two everyday words where a plain S says sh at the start.'],['q u i e t:shh','Quiet has two beats: qui, et. Quite has one, and it ends like bite.'],['b i:crown c y c','Bi means two and cycle means wheel. A bicycle has two wheels.']],
+q:['Which one means no noise?','quiet','quite'],fakes:['sh','k','ai'],words:`(s)ugar | Do you take ___ in your tea?
+qu(ie)t | Please be ___ in the library.
+qu(ite) | I am ___ sure that I locked the door.
+h(ear)d | I ___ a strange noise last night.
+gr(ou)p | A ___ of children played in the park.
+spe(ci)al | Today is a ___ day, it is my birthday!
+ima(gine) | Close your eyes and ___ a purple cow.
+prom(ise) | I ___ to keep your secret.
+bi(cy)cle | My ___ has a flat tyre.
+exer(cise) | Running is good ___.
+a(rr)ive | What time does the train ___?`}];
+/* Year 4: big endings, new beginnings, silent letters and rules for adding endings. */
+const YEAR4=[
+{k:'tion',t:'The shun ending',boss:'Captain Lotion',chant:'T-i-o-n, say it with me: shun! Station, action, motion, done!',
+beats:[['t i o n:crown','These four letters say shun. There is no S H in sight. Station, action, motion.'],['a c t:mad i o n','If the base word ends in T, just add ion. Act, action. Invent, invention. Direct, direction.'],['q u e s t:hat','Question is a rebel. After an S, the ending says chun.']],
+q:['How does the shun in action look?','tion','shun'],fakes:['shun','sion','ton'],words:`ac(tion) | I love ___ movies with car chases.
+sta(tion) | The train pulled into the ___.
+mo(tion) | The rocking ___ of the boat made me sick.
+lo(tion) | Rub some ___ on your dry hands.
+sec(tion) | The library has a ___ for comics.
+fic(tion) | A made-up story is called ___.
+ques(tion) | Put up your hand to ask a ___.
+direc(tion) | Which ___ is north?
+atten(tion) | Pay ___ or you will miss it.
+inven(tion) | The telephone was a clever ___.`},
+{k:'sion cian',t:'More ways to say shun',boss:'Professor Explosion',chant:'Explode, explosion. Discuss, discussion. Magic, magician, all in a rush, shun!',
+beats:[['s i o n:mad','If the verb ends in d-e or s-e, use s-i-o-n. Explode, explosion. Confuse, confusion. Boom!'],['s s i o n','If it ends in s-s or m-i-t, use double S. Discuss, discussion. Permit, permission.'],['c i a n:hat','If it is a person with a skill, use c-i-a-n. A magician does magic. A musician plays music.']],
+q:['Who plays the trumpet?','A musician','A musision'],fakes:['tion','shon','tian'],words:`explo(sion) | The volcano made a huge ___.
+deci(sion) | You must make a ___ now, red or blue?
+confu(sion) | There was ___ when both twins said hello.
+televi(sion) | We watched the cricket on ___.
+ver(sion) | The new ___ of the game is faster.
+mi(ssion) | The spy was on a secret ___.
+permi(ssion) | Ask for ___ before you borrow it.
+discu(ssion) | We had a long ___ about pets.
+magi(cian) | The ___ pulled a rabbit from a hat.
+musi(cian) | The ___ played three instruments.
+electri(cian) | The ___ fixed our lights.`},
+{k:'ous',t:'Full of it',boss:'Furious Fabius',chant:'O-u-s means full of the stuff. Danger, dangerous, that is enough!',
+beats:[['o u s:crown','O-u-s means full of. Dangerous is full of danger. Poisonous is full of poison.'],['f a m o u s','Fame has a silent E. It leaves before the O arrives. Fame, famous.'],['f u r i:hat o u s','If the word ends in Y, change it to I first. Fury, furious. Vary, various.']],
+q:['How do you spell full of fame?','famous','fameous'],fakes:['us','ise','uss'],words:`fam(ous) | The ___ singer waved to her fans.
+nerv(ous) | I felt ___ before the big test.
+enorm(ous) | A blue whale is ___.
+danger(ous) | It is ___ to play on the road.
+poison(ous) | Do not eat that ___ mushroom.
+jeal(ous) | He was ___ of his sister's new phone.
+gener(ous) | It was ___ of you to share your lunch.
+seri(ous) | Stop laughing, this is ___!
+curi(ous) | The ___ cat looked inside the box.
+furi(ous) | Mum was ___ when I broke the window.
+vari(ous) | The shop sells hats in ___ colours.`},
+{k:'ture sure',t:'Creatures and treasure',boss:'Creature Feature',chant:'Creature in the picture, t-u-r-e. Treasure to measure, with an s-u-r-e!',
+beats:[['t u r e:crown','Say picture. The end sounds like cher, but it is spelt t-u-r-e. Picture, nature, future.'],['s u r e:hat','Now say treasure. That softer buzz is s-u-r-e. Treasure, measure, pleasure.'],['p i c t:mad','Say pic-ture, not pitcher. A pitcher holds lemonade. A picture holds a C!']],
+q:['Which one hangs on the wall?','picture','pitcher'],fakes:['cher','chure','zure'],words:`pic(ture) | I drew a ___ of my family.
+na(ture) | We saw a wombat on our ___ walk.
+fu(ture) | In the ___, cars might fly.
+crea(ture) | A strange ___ crawled out of the swamp.
+adven(ture) | The pirates set off on an ___.
+mix(ture) | Stir the cake ___ with a spoon.
+cap(ture) | The ranger tried to ___ the crocodile.
+furni(ture) | Chairs and tables are ___.
+trea(sure) | The pirate buried his ___.
+mea(sure) | Use a ruler to ___ the line.
+plea(sure) | It was a ___ to meet you.`},
+{k:'silent',t:'The silent gang',boss:'Ghostly Gus',chant:'Rhythm Helps Your Two Hips Move! Say the first letters and find the groove!',
+beats:[['g h:ghost o s t','Ghost once had no H. The first printers in England put it in, and it has haunted the word ever since.'],['m u s c:shh l e','Muscle comes from a Latin word for little mouse. A flexed arm looked like a mouse under the skin!'],['r h y t h m','No normal vowel at all! Use the first letters: Rhythm Helps Your Two Hips Move.']],
+q:['Which letter is silent in castle?','T','S'],fakes:['ss','k','im'],words:`g(h)ost | A ___ floated through the wall.
+cas(t)le | The king lives in a stone ___.
+wres(t)le | The two bears began to ___.
+mus(c)le | Lift weights to build ___.
+s(c)issors | Cut the paper with ___.
+s(c)ene | The last ___ of the play made me cry.
+(rh)yme | Cat and hat are words that ___.
+(rh)ythm | Clap your hands to the ___ of the drum.
+sa(l)mon | The bear caught a pink ___.
+colum(n) | Add up the numbers in this ___.`},
+{k:'in im il ir',t:'Not, not, not!',boss:'Impossibill',chant:'In says not, but it likes to blend. It copies the letter it meets, my friend!',
+beats:[['i n:mad','In can mean not. Not correct is incorrect. Not visible is invisible.'],['i m:hat p','N is hard to say before P or M, so it changes into M. Impossible, impatient, immature.'],['i l:hat l e g a l','Before L it turns into L, and before R into R. Illegal, irregular. That is why they have doubles!']],
+q:['What is not legal?','illegal','inlegal'],fakes:['un','em','ill'],words:`(in)correct | The answer was ___, so I tried again.
+(in)visible | The ___ man left only footprints.
+(in)credible | What an ___ goal from halfway!
+(in)active | The volcano has been ___ for years.
+(im)possible | It is ___ to lick your own elbow.
+(im)patient | He was too ___ to wait in line.
+(im)mature | Pulling faces at the teacher is ___.
+(il)legal | It is ___ to steal a car.
+(il)logical | A square wheel is an ___ idea.
+(ir)regular | The coast has an ___ shape.`},
+{k:'sub super',t:'Under, over and between',boss:'Super Subby',chant:'Sub goes under and super goes high. Inter goes between as the messages fly!',
+beats:[['s u b:zz','Sub means under. A submarine goes under the sea. Marine means sea!'],['s u p e r:crown','Super means above or beyond. A superhero is way beyond an ordinary hero.'],['i n t e r','Inter means between. The internet joins the nets between computers.']],
+q:['What does sub mean?','Under','Over'],fakes:['sup','soup','enter'],words:`(sub)marine | The ___ dived deep under the sea.
+(sub)way | In New York you can ride the ___.
+(super)hero | My favourite ___ can fly.
+(super)market | We buy our milk at the ___.
+(inter)net | You can look it up on the ___.
+(inter)view | The reporter did an ___ with the player.
+(mid)night | The clock strikes twelve at ___.
+(fore)head | She wiped the sweat from her ___.
+(fore)cast | The weather ___ says rain.
+(under)water | Goggles help you see ___.`},
+{k:'uni tri',t:'Numbers hiding in words',boss:'Triple Trouble',chant:'Uni is one and tri is three. Octo is eight, as you can see!',
+beats:[['u n i:crown','Uni means one. A unicorn has one horn. A uniform is one form for everyone.'],['t r i:crown','Tri means three. A triangle has three angles and a tricycle has three wheels.'],['o c t o:hat','Octo means eight. An octopus has eight arms. October was once the eighth month!']],
+q:['How many years in a decade?','Ten','A hundred'],fakes:['you','try','sent'],words:`(uni)corn | The ___ had one shiny horn.
+(uni)form | I wear a ___ to school.
+(tri)angle | A ___ has three sides.
+(tri)cycle | My little brother rides a ___.
+(tri)ple | She won a gold medal and set a ___ jump record.
+(quar)ter | Cut the pizza so we each get a ___.
+(octo)pus | An ___ has eight arms.
+(Octo)ber | The month after September is ___.
+(dec)ade | Ten years is a ___.
+(cent)ury | One hundred years is a ___.
+(centi)metre | My fingernail is about one ___ wide.`},
+{k:'ie ei',t:'I before E, except after C',boss:'Chief Mischief',chant:'I before E, except after C, when the two of them together say E!',
+beats:[['i:crown e','When the sound is E, I usually goes first. Field, thief, chief, shield.'],['c e:crown i','But right after C, they swap. Receive, ceiling, receipt.'],['w e:mad i r d','Weird breaks the rule, because weird is weird! So does protein.']],
+q:['Which one is right?','ceiling','cieling'],fakes:['ee','ea','e'],words:`f(ie)ld | The cows are eating grass in the ___.
+sh(ie)ld | The knight held up his ___.
+th(ie)f | The ___ ran off with the jewels.
+ch(ie)f | The fire ___ gave the order.
+n(ie)ce | My brother's daughter is my ___.
+shr(ie)k | I heard a loud ___ from the haunted house.
+br(ie)f | Keep it ___, we only have a minute.
+rec(ei)ve | Did you ___ my letter?
+c(ei)ling | A spider is hanging from the ___.
+rec(ei)pt | The shop gave me a ___ for my shoes.
+w(ei)rd | That green sandwich smells ___.`},
+{k:'ch',t:'Greek chaos, French chic',boss:'Chaos Chorus',chant:'Greek says k in chaos and choir. French says sh, like a chef by the fire!',
+beats:[['c h:crown a o s','Words from Greek use c-h for the K sound. Chaos, echo, anchor, stomach.'],['a c h e:zz','Ache has the same c-h. Now join it up: headache, toothache, stomach ache. Ouch!'],['c h:hat e f','Words from French use c-h for sh. Chef, parachute, moustache.']],
+q:['What sound does c-h make in echo?','k','sh'],fakes:['k','sh','ck'],words:`e(ch)o | Shout in the cave and hear the ___.
+(ch)aos | It was ___ when the goats got into the shop.
+an(ch)or | The sailors dropped the ___.
+stoma(ch) | My ___ rumbles when I am hungry.
+(ch)orus | Everyone sang the ___ together.
+heada(ch)e | Loud music gives me a ___.
+or(ch)estra | She plays violin in the ___.
+(ch)emist | We bought medicine at the ___.
+(ch)ef | The ___ cooked a five-star dinner.
+para(ch)ute | He jumped from the plane with a ___.
+mousta(ch)e | Grandpa curls the ends of his ___.`},
+{k:'twins 3',t:'More sound-alikes',boss:'The Echo Twins',chant:'Read the whole sentence before you begin. The meaning will tell you which word to put in!',
+beats:[['a l o u d','Aloud has loud inside it, so you can hear it. Allowed means you may.'],['w e a:crown t h','Weather has eat in it. Eat outside in good weather! Whether is for choosing, like which.'],['s t e e l:mad','Steel is a metal. Steal is what thieves do. Steal has tea in it, so someone will steal your tea!']],
+q:['Are we ___ to go in?','allowed','aloud'],fakes:['ow','oo','ur'],words:`w(ea)ther | The ___ is hot and sunny today.
+(wh)ether | I don't know ___ to laugh or cry.
+all(ow)ed | You are not ___ to run by the pool.
+al(ou)d | The teacher read the story ___.
+st(ea)l | It is wrong to ___.
+st(ee)l | The bridge is made of strong ___.
+gr(oa)n | The bad joke made us all ___.
+gr(ow)n | My feet have ___ two sizes.
+b(e)rry | I picked a ripe red ___ from the bush.
+b(u)ry | Dogs like to ___ their bones.`},
+{k:'double 2',t:'To double or not to double',boss:'Regretta',chant:'If the end is strong, then double it long! If the start has the beat, leave it neat!',
+beats:[['b e g i n:crown','Say begin. The loud part is at the end: be-GIN. So double the N. Beginning!'],['o:crown p e n','Say open. The loud part is at the start: O-pen. So leave it alone. Opening!'],['t r a v e l l','L is greedy. In Australia, we double it anyway. Travelled, cancelled.']],
+q:['Which one is right?','beginning','begining'],fakes:['n','t','l'],words:`begi(nn)ing | Start at the ___ of the book.
+forgo(tt)en | I have ___ my lunch again.
+regre(tt)ed | He ___ eating the whole cake.
+permi(tt)ed | Dogs are not ___ on this beach.
+prefe(rr)ed | She ___ the blue one.
+trave(ll)ed | We ___ to Perth by train.
+cance(ll)ed | The match was ___ because of rain.
+visi(t)ed | We ___ Grandma on Sunday.
+ope(n)ing | I heard the door ___.
+garde(n)ing | Mum put on her ___ gloves.`},
+{k:'ough 2',t:'The trickiest four letters',boss:'Naughty Dotty',chant:'Cough and dough and plough and thorough. Learn them today and you will know them tomorrow!',
+beats:[['o u g h:mad','Four letters, lots of sounds! Cough says off. Dough says oh. Plough says ow.'],['a u g h:crown t','Daughter, naughty and taught all share a-u-g-h-t. It says ort.'],['l a u g h t e r','Put S in front of laughter and it is slaughter. The sound changes completely. What a wild word!']],
+q:['What does the end of cough sound like?','off','oh'],fakes:['off','ort','ow'],words:`c(ough) | Cover your mouth when you ___.
+d(ough) | Roll out the pizza ___.
+pl(ough) | The farmer used a ___ to dig the field.
+dr(ough)t | No rain fell during the long ___.
+thor(ough) | Give your teeth a ___ clean.
+f(ough)t | The knights ___ with swords.
+d(augh)ter | The queen has one son and one ___.
+n(augh)ty | The ___ puppy ate my homework.
+t(augh)t | My uncle ___ me how to fish.
+l(augh)ter | We heard ___ from the next room.`},
+{k:'long 2',t:'Words people always get wrong',boss:'Baron Botch',chant:'There is a rat in separate! Find the small word and it all falls straight!',
+beats:[['a r a t:mad','There is a rat in separate! Sep, a rat, e. Once you see it, you cannot forget it.'],['p r o b a b','Probably is probable with a Y. Say all three beats: prob-ab-ly.'],['m e d i c:crown','A medic gives you medicine. Hear the C change from hard to soft.']],
+q:['What animal hides in separate?','A rat','A cat'],fakes:['er','e','i'],words:`sep(arat)e | Put the eggs in a ___ bag.
+calend(ar) | I marked my birthday on the ___.
+lib(rar)y | I borrowed a book from the ___.
+ordin(ary) | It was just an ___ day until the aliens came.
+prob(ab)ly | It will ___ rain, so take a coat.
+partic(ular) | I like one ___ kind of cheese.
+pop(ular) | Soccer is a very ___ sport.
+exper(i)ment | Our science ___ went bang!
+medi(c)ine | Take this ___ twice a day.
+op(po)site | Hot is the ___ of cold.`},
+{k:'strength',heart:1,t:'Heart words: strong stuff',boss:'Major Strength',chant:'Hear the G in strength and in length. Breath is short, but breathe has the strength!',
+beats:[['s t r e n g:crown','Strength comes from strong, and length comes from long. That is why they both keep the G.'],['b r e a t h e','Breath is the thing. Breathe is the doing, and it has an extra E to stretch out the sound.'],['k:shh n o w l e d g','Knowledge has know inside it. Know, ledge. Picture all you know, sitting on a ledge.']],
+q:['Which one do you do?','breathe','breath'],fakes:['nth','eeth','nol'],words:`stre(ng)th | It took all my ___ to lift it.
+le(ng)th | Measure the ___ of the rope.
+br(ea)th | Take a deep ___ and jump.
+br(ea)the | Fish ___ through their gills.
+(kn)ow(ledge) | Her ___ of dinosaurs is amazing.
+gramm(ar) | Good ___ helps people understand you.
+a(dd)re(ss) | Write your name and ___ on the envelope.
+ac(tually) | I thought it was a stick, but it was ___ a snake.
+occa(s)ion | A wedding is a special ___.
+po(ss)e(ss) | Do you ___ a magic wand?
+n(eigh)bour | Our next-door ___ has a parrot.`}];
+/* Year 5: word parts from Latin, Greek and beyond, tricky endings and words that keep adults guessing. */
+const YEAR5=[
+{k:'able ible',t:'Can you do it?',boss:'Horribelle',chant:'If the whole word stands on its own, it is able. If only a piece is left, it is probably ible!',
+beats:[['a b l e:crown','Comfort is a whole word, so it takes able. Comfortable. Enjoy, enjoyable. Wash, washable.'],['i b l e:mad','Take ible off horrible and you get horr. That is not a word! So it takes ible.'],['v a l u:shh a b l e','A silent E usually leaves. Value, valuable. Adore, adorable. But sensible breaks the rule, which is not very sensible.']],
+q:['Which one is right?','horrible','horrable'],fakes:['uble','abel','ibel'],words:`comfort(able) | This old couch is so ___ that I fell asleep.
+enjoy(able) | We had an ___ day at the beach.
+reli(able) | My ___ old bike has never broken down.
+valu(able) | The museum guards a ___ diamond.
+avail(able) | Sorry, there are no tickets ___.
+ador(able) | Look at that ___ sleeping puppy.
+terr(ible) | The burnt toast tasted ___.
+horr(ible) | A ___ smell came from my lunch box.
+sens(ible) | Wear ___ shoes for the long hike.
+flex(ible) | Gymnasts have very ___ bodies.
+respons(ible) | Who is ___ for this mess?`},
+{k:'ance ence',t:'Ants and tents',boss:'Elegant Elephant',chant:'Distant has an ant, so distance has one too. Silent has a tent pole, so silence follows through!',
+beats:[['a n t:crown','You cannot hear the difference between ant and ent at the end of a word. So use its family.'],['d i s t:mad a n t','Distant has an ant, so distance keeps the A. Elegant, elegance. Important, importance.'],['s i l e n t:shh','Silent has e-n-t, so silence keeps the E. Confident, confidence. Patient, patience.']],
+q:['Distant goes with which word?','distance','distence'],fakes:['ince','unt','anse'],words:`dist(ance) | We could see the mountains in the ___.
+entr(ance) | The ___ to the cave was hidden.
+import(ant) | It is ___ to drink water on hot days.
+eleg(ant) | She wore a long, ___ gown to the ball.
+assist(ant) | The magician sawed his ___ in half.
+sil(ence) | There was total ___ in the exam room.
+differ(ence) | Can you spot the ___ between the two pictures?
+evid(ence) | The detective searched for ___.
+audi(ence) | The ___ clapped and cheered.
+confid(ent) | I feel ___ that we will win.
+pati(ent) | Be ___, it is almost your turn.
+excell(ent) | That was an ___ goal!`},
+{k:'cial tial',t:'Suspicious endings',boss:'Sir Suspicious',chant:'Space gives spacious, grace gives gracious. Caution, cautious. How audacious!',
+beats:[['c i a l:crown','These say shul. After a vowel it is usually c-i-a-l. Social, official.'],['t i a l:crown','After a consonant it is usually t-i-a-l. Partial, essential.'],['c i o u s:hat','And these say shus. If the family word has c-e, use c. Space, spacious. If it has t-i-o-n, use t. Caution, cautious.']],
+q:['Space turns into which word?','spacious','spatious'],fakes:['shul','sial','shus'],words:`so(cial) | Ants are ___ insects that live in groups.
+offi(cial) | The ___ score was two all.
+artifi(cial) | Those flowers are plastic, so they are ___.
+par(tial) | We saw a ___ eclipse of the moon.
+essen(tial) | Water is ___ for life.
+poten(tial) | You have the ___ to be a great artist.
+deli(cious) | Your chocolate cake is ___.
+pre(cious) | Gold is a ___ metal.
+suspi(cious) | The dog was ___ of the man in the mask.
+spa(cious) | The new house has a ___ kitchen.
+cau(tious) | Be ___ when you cross the road.
+ambi(tious) | It was an ___ plan to climb the mountain.`},
+{k:'Greek parts',t:'Greek building blocks',boss:'Professor Telescope',chant:'Tele is far and phone is a sound. Graph is for writing. Swap them around!',
+beats:[['t e l e:crown','Tele is Greek for far. Telescope: far look. Telephone: far sound. Television: far sight.'],['g r a p h:crown','Graph means write or draw. Photograph is drawing with light. Autograph is writing your own name.'],['b i o:crown l o g y','Bio is life and ology is the study of. Biology! Geo is Earth, so what is geology?']],
+q:['What does tele mean?','Far','Loud'],fakes:['fone','graf','tella'],words:`(tele)scope | Look at Saturn through the ___.
+(tele)phone | The ___ rang in the middle of the night.
+photo(graph) | Smile while I take your ___.
+auto(graph) | The cricketer signed an ___ on my hat.
+para(graph) | Start a new ___ on the next line.
+(geo)graphy | We learn about countries in ___.
+bio(logy) | In ___ you study living things.
+techno(logy) | Phones and robots are kinds of ___.
+micro(scope) | You can see tiny germs with a ___.
+(thermo)meter | The ___ says it is forty degrees.`},
+{k:'Latin parts',t:'Roman building blocks',boss:'The Eruptor',chant:'Rupt means break and struct means build. Port means carry till the ship is filled!',
+beats:[['r u p t:mad','Rupt is Latin for break. A volcano breaks out: erupt. You break in while I talk: interrupt!'],['s t r u c t','Struct means build. Construct a tower. A structure is a thing that has been built.'],['p o r t:crown','Port means carry. Export is carry out. Import is carry in. Transport is carry across.']],
+q:['What does rupt mean?','Break','Run'],fakes:['ruped','struk','scribe'],words:`e(rupt) | The volcano could ___ at any moment.
+inter(rupt) | Please don't ___ me when I am talking.
+con(struct) | They plan to ___ a bridge over the river.
+(struct)ure | The Eiffel Tower is a tall steel ___.
+trans(port) | Buses and trains are public ___.
+ex(port) | Farmers ___ wool to other countries.
+in(spect) | The officer will ___ your bag.
+(spect)ator | One ___ caught the ball in the stands.
+de(scribe) | Can you ___ the person you saw?
+pre(dict) | Nobody can ___ the future.
+manu(script) | The monk wrote the ___ by hand.`},
+{k:'silent 2',t:'Letters with a secret',boss:'Silent Nightmare',chant:'Solemn and column, condemn and hymn. The N at the end is as quiet as him!',
+beats:[['d e b:ghost t','Debt was once spelt without a B. Then scholars added one, just to show it came from the Latin debitum.'],['s o l e m n:shh','The N in solemn is silent. But listen to solemnity. There it is! It wakes up when the word gets longer.'],['s i:heart g:shh n','Foreign and campaign hide a G, just like sign and design.']],
+q:['Which letter is silent in debt?','B','D'],fakes:['m','tt','ain'],words:`de(b)t | He paid back his ___ of ten dollars.
+su(b)tle | There is a ___ hint of lemon in this cake.
+plum(b)er | The ___ fixed our leaking tap.
+tom(b) | They found gold in the pharaoh's ___.
+hym(n) | The choir sang a ___ in church.
+solem(n) | His face was ___ at the funeral.
+condem(n) | We all ___ cruelty to animals.
+forei(g)n | She collects coins from ___ countries.
+campai(g)n | They ran a ___ to save the forest.
+desi(g)n | I will ___ my own T-shirt.
+ai(s)le | The bride walked down the ___.`},
+{k:'French',t:'Words from France',boss:'Monsieur Baguette',chant:'Ballet and buffet, the T will not speak. Antique and unique both finish with eek!',
+beats:[['b a l l e t:shh','English borrowed thousands of words from French. In ballet, buffet and bouquet, the final T stays silent.'],['q u e:crown','At the end of a French word, q-u-e just says K. Antique, unique, mosque.'],['g u e:crown','And g-u-e just says G. League, vague, fatigue.']],
+q:['How does ballet end when you say it?','With an A sound','With a T sound'],fakes:['ay','eek','gg'],words:`ball(et) | She wore pink shoes to her ___ class.
+buff(et) | We ate as much as we liked at the ___.
+bou(quet) | He gave her a ___ of roses.
+ba(guette) | We bought a long, crusty ___ for lunch.
+anti(que) | That ___ clock is two hundred years old.
+uni(que) | Every snowflake is ___.
+mos(que) | They went to the ___ to pray.
+lea(gue) | Our team is on top of the ___.
+va(gue) | I have only a ___ idea of the way.
+rest(au)rant | We had dinner at an Italian ___.
+s(ou)venir | I bought a tiny Eiffel Tower as a ___.`},
+{k:'world',t:'Words from around the world',boss:'Kooky Kookaburra',chant:'Kangaroo, wombat and billabong too. The first Australians gave these words to you!',
+beats:[['k a n g a:crown','Kangaroo comes from Guugu Yimidhirr, a language of north Queensland. Sailors on the Endeavour wrote it down in 1770.'],['w o m b a t:heart','Koala, wombat and boomerang come from Dharug, the language of the Sydney area.'],['t:shh s u n a m i','Tsunami is Japanese for harbour wave. Safari is Swahili for a journey. Pyjamas came from India!']],
+q:['Which language gave us wombat?','Dharug','French'],fakes:['oo','rr','ll'],words:`kangar(oo) | The ___ had a joey in its pouch.
+k(oa)la | The ___ slept in a gum tree.
+w(o)mbat | A ___ digs a burrow with its claws.
+b(oo)merang | Throw the ___ and it comes back.
+bi(ll)abong | The swagman camped by the ___.
+kookabu(rr)a | The ___ laughed at us from the fence.
+(ts)unami | The earthquake caused a huge ___.
+safar(i) | We saw lions on our African ___.
+p(y)jamas | Put on your ___ and go to bed.
+shamp(oo) | Wash your hair with ___.
+volcan(o) | Hot lava poured out of the ___.
+(yogh)urt | I had banana and ___ for breakfast.`},
+{k:'plurals',t:'Peculiar plurals',boss:'Potato Mosquito',chant:'Potatoes have toes and heroes do too! Pianos have none, just black keys and blue!',
+beats:[['t o e:crown s','Potatoes, tomatoes and heroes all have toes, or at least an O and an E and an S.'],['p i a n o s:hat','But short names and music words just take S. Pianos, videos, photos.'],['c a c t i:crown','Latin and Greek words keep their old plurals. One cactus, two cacti. One crisis, two crises.']],
+q:['More than one potato?','potatoes','potatos'],fakes:['os','ese','uses'],words:`potat(oes) | We dug up a bag of ___.
+tomat(oes) | Red ___ grow on our vine.
+her(oes) | Firefighters are real ___.
+ech(oes) | Our shouts made ___ in the canyon.
+mosquit(oes) | I was bitten by three ___.
+volcan(oes) | Hawaii has many active ___.
+pian(os) | The music shop sells drums and ___.
+cact(i) | Those prickly ___ grow in the desert.
+fung(i) | Mushrooms are a kind of ___.
+g(ee)se | Two ___ chased me across the farm.
+oas(es) | Camels drink at the ___ in the desert.
+cris(es) | The leader handled two ___ in one week.`},
+{k:'twins 4',t:'Words adults mix up',boss:'Principal Pickle',chant:'Ice is a noun, so advice is a thing. The principal is your pal when the school bells ring!',
+beats:[['a d v:crown i c e','Ice is a thing, and advice is a thing. Advise, with an S, is what you do.'],['p r a c t:mad i c e','Practice works the same way. Go to practice, the thing. Then practise your kicks, the action.'],['d e s s:heart e r t','Dessert has two S twins because you always want seconds! The dry, sandy desert has only one.']],
+q:['Which one is sweet?','dessert','desert'],fakes:['ize','st','el'],words:`adv(ice) | Grandpa always gives me good ___.
+adv(ise) | The doctor will ___ you to rest.
+pract(ice) | We have football ___ on Mondays.
+pract(ise) | You must ___ your violin every day.
+pa(ss)ed | The bus ___ my house at eight o'clock.
+pa(s)t | We walked ___ the old haunted house.
+de(s)ert | Camels can cross the dry ___.
+de(ss)ert | We had ice cream for ___.
+princi(pal) | The school ___ spoke at assembly.
+princi(ple) | Being fair is an important ___.`},
+{k:'doubles 3',t:'Double trouble',boss:'Commodore Double',chant:'Necessary: one collar, two sleeves! One C, two S, and everyone believes!',
+beats:[['n e c e s s','A shirt is necessary. It has one collar and two sleeves. One C, two S!'],['a c c o m m:crown','Accommodate has room for two Cs and two Ms. It accommodates them all.'],['r r:mad s s:heart','Go really red and smile shyly when you embarrass yourself. Two Rs and two Ss!']],
+q:['How many Cs are in necessary?','One','Two'],fakes:['c','m','s'],words:`ne(c)e(ss)ary | Is it ___ to shout so loudly?
+a(cc)o(mm)odate | The hotel can ___ fifty guests.
+emba(rr)a(ss) | Dad's dancing will ___ me at the party.
+reco(mm)end | Which book do you ___?
+co(mm)i(tt)ee | The ___ voted for a new playground.
+di(s)a(pp)oint | I am sorry to ___ you, but the pool is closed.
+a(gg)re(ss)ive | The ___ magpie swooped at us.
+su(cc)e(ss) | The school play was a big ___.
+o(cc)u(rr)ed | The accident ___ last night.
+exa(gg)erate | Don't ___, the fish was not that big!
+para(ll)el | Train tracks are ___ lines.
+i(mm)ediately | Come here ___!`},
+{k:'trans anti',t:'Clever beginnings',boss:'Transformo',chant:'Trans goes across and anti is against. Semi is half, and the rest is just sense!',
+beats:[['t r a n s:crown','Trans means across. Translate carries words across to a new language. Transform crosses to a new shape.'],['a n t i:mad','Anti means against. An antidote is given against poison.'],['s e m i:hat','Semi means half. A semicircle is half a circle. Multi means many. Auto means self.']],
+q:['What does semi mean?','Half','Many'],fakes:['tranz','ante','simi'],words:`(trans)form | Caterpillars ___ into butterflies.
+(trans)late | Can you ___ this into Italian?
+(trans)parent | Glass is ___, so you can see through it.
+(anti)dote | The nurse gave him the ___ for the snake bite.
+(anti)social | Playing loud music at midnight is ___.
+(semi)circle | We sat in a ___ around the fire.
+(semi)final | If we win the ___, we play for the cup.
+(multi)ply | If you ___ six by seven, you get forty-two.
+(multi)media | The ___ show had music, film and lights.
+(auto)matic | The ___ doors opened by themselves.
+(non)sense | Pigs that fly? What ___!`},
+{k:'ise ify',t:'Turn it into a doing word',boss:'Terrifying Terry',chant:'Add ise, add ify, add ate, and then a naming word does things again!',
+beats:[['i s e:crown','An ending can change the job of a word. Apology is a thing. Apologise is something you do.'],['i f y:crown','Ify means to make. Terrify: make terror. Magnify: make big. Classify: put into a class.'],['r e c o g n','Recognise hides a G that lazy talkers skip. Say it properly: re-cog-nise.']],
+q:['Which one is a doing word?','apologise','apology'],fakes:['ize','efy','ait'],words:`organ(ise) | I need to ___ my messy desk.
+real(ise) | I didn't ___ that it was so late.
+apolog(ise) | You should ___ for breaking the window.
+recogn(ise) | I didn't ___ you in that wig!
+memor(ise) | Actors must ___ their lines.
+magn(ify) | Use the lens to ___ the ant.
+ident(ify) | Can you ___ this bird by its call?
+terr(ify) | Giant spiders ___ my brother.
+class(ify) | Scientists ___ whales as mammals.
+celebr(ate) | Let's ___ your birthday with a party.
+decor(ate) | We ___ the tree every Christmas.`},
+{k:'ary ery ory',t:'The mystery endings',boss:'Mystery Factory',chant:'A baker in a bakery, a victor with a victory. Look for the word inside to solve the mystery!',
+beats:[['b a k e r y:crown','A baker works in a bakery. If you can hear a person that ends in e-r, use e-r-y.'],['v i c t o r y','A victor has a victory and a director has a directory. If the person ends in o-r, use o-r-y.'],['s e c r e t:shh','A secretary once kept secrets. Secret plus ary! That is how you remember it.']],
+q:['Which word hides in secretary?','secret','secure'],fakes:['airy','ury','iry'],words:`diction(ary) | Look up the word in the ___.
+secret(ary) | The school ___ answered the phone.
+imagin(ary) | My little sister has an ___ friend.
+milit(ary) | The soldiers marched past the ___ base.
+bak(ery) | The ___ smells of fresh bread.
+discov(ery) | The dinosaur bone was an amazing ___.
+myst(ery) | Who ate the last biscuit? It is a ___.
+machin(ery) | The factory is full of noisy ___.
+fact(ory) | They make chocolate at the ___.
+vict(ory) | The team celebrated their ___.
+mem(ory) | An elephant has a very good ___.
+categ(ory) | Which ___ does this word belong in?`},
+{k:'hidden',t:'Words inside words',boss:'Hidden Harry',chant:'Look for the iron in environment. Find who will govern in government!',
+beats:[['g o v e r n:crown','To govern is to rule. So the government needs its N, even if nobody says it.'],['i r o n:mad','There is iron in the environment. E-n-v, iron, m-e-n-t.'],['l i a:hat m','Who sits in parliament? Liam does! Par, Liam, ment.']],
+q:['What is hiding in environment?','iron','ironing'],fakes:['er','ir','le'],words:`gover(n)ment | The ___ makes the laws.
+env(iron)ment | Pick up rubbish to protect the ___.
+par(lia)ment | The leaders argued in ___.
+temp(era)ture | The ___ dropped below zero.
+veg(eta)ble | A carrot is a ___.
+light(n)ing | We saw ___ before we heard the thunder.
+twel(fth) | December is the ___ month.
+desp(era)te | The lost hikers were ___ for water.
+av(era)ge | She is taller than the ___ player.
+marve(ll)ous | What a ___ idea!`},
+{k:'queue',heart:1,t:'Heart words: the final bosses',boss:'The Grand Finale',chant:'Q stands in front with four in a line. Queue up for the last ones and you will be fine!',
+beats:[['q:crown u:shh e:shh u:shh e:shh','Queue is Q with four silent letters waiting in line behind it.'],['y a:heart c:shh h:shh t','Yacht comes from a Dutch word for a fast ship that hunts pirates. The c-h is silent now.'],['s c i e n c e:crown','Conscience has science inside it. Con, science. Conscious keeps the s-c-i too.']],
+q:['How many silent letters queue behind the Q?','Four','Two'],fakes:['kew','ot','sh'],words:`q(ueue) | We stood in a long ___ for ice cream.
+y(ach)t | They sailed the ___ around the island.
+sol(di)er | The ___ polished his boots.
+con(sci)ence | My guilty ___ kept me awake.
+con(sci)ous | The boxer was still ___ after the fall.
+g(ua)rantee | We ___ you will love this game.
+a(wkw)ard | There was an ___ silence after my joke.
+famil(iar) | That song sounds ___.
+an(ci)ent | The pyramids are in ___ Egypt.
+l(ei)sure | I like to draw in my ___ time.`}];
+/* The last heart words from the UFLI cards, for Year 1 and Year 2. */
+const MORE3=[
+{k:'give',heart:1,t:'Heart words: the sleepy E',boss:'Snoozy Susie',chant:'Give and live have a sleepy E. Push and pull and full make three!',
+beats:[['g i v e:zz','Give and live look like magic E words. But this E is fast asleep, so the I stays short.'],['p u:heart l l','In push, pull and full, the letter U says a short sound, like in book.'],['h a l:shh f','In half, the L is there, but nobody hears it. It tiptoes, just like in walk.']],
+q:['What does the E do in give?','It sleeps','It does magic'],fakes:['oo','iv','er'],words:`giv(e) | Please ___ me a hug.
+liv(e) | Fish ___ in water.
+(u)se | You can ___ my red pencil.
+f(u)ll | My cup is ___ to the top.
+p(u)sh | I will ___ you on the swing.
+p(u)ll | Two horses ___ the cart.
+ha(l)f | You can have ___ of my apple.
+sh(oe) | I lost one ___ at the beach.
+fr(o)nt | We sat in the ___ row.`},
+{k:'aunt',heart:1,t:'Heart words: odd ones out',boss:'Oddball Audrey',chant:'Four has a U, but it ran away. Forty has none and it likes it that way!',
+beats:[['f o r t y:crown','Four has a U, but forty does not! The U got lost on the way to forty.'],['a n y o n e','Anyone is two small words holding hands: any and one. Look for the small words inside.'],['t e a r:mad','Here, tear rhymes with bear, pear and wear. Please do not tear the bear!']],
+q:['Which one is right?','forty','fourty'],fakes:['ou','air','ar'],words:`any(one) | Is ___ home?
+(au)nt | My ___ is my mum's sister.
+f(or)ty | Four tens make ___.
+for(ward) | Take one step ___ and touch the wall.
+back(ward) | He fell ___ into the pool.
+t(ear) | Don't ___ the page out of the book.
+pr(o)ve | Can you ___ that you are right?
+f(a)lse | The answer is either true or ___.
+j(our)nal | I write in my ___ every night.`}];
 /* The order the child meets them, one row for each world. An id never changes, because saved progress uses it. */
 GRADE2.forEach((l,i)=>Object.assign(l,{id:String(i),m:i}));
 GRADE1.forEach((l,i)=>Object.assign(l,{id:'g'+i,m:20+i}));
 HEARTS.forEach((l,i)=>Object.assign(l,{id:'h'+i,m:25+i}));
 MORE1.forEach((l,i)=>Object.assign(l,{id:'n'+i,m:28+i}));
 MORE2.forEach((l,i)=>Object.assign(l,{id:'e'+i,m:41+i}));
-const ORDER=['n0 n1 g0 g1 g2 n2 g4 n4 g3 n5 n3 n6 n7 n8 n9 9 n11 17 h0 n10 18 n12 19','0 1 2 3 4 e0','5 6 7 8 h1 e2','10 11 12 13 14 e1','15 16 e3 e4 e5','h2 e6 e7 e8'];
-const LEVELS=ORDER.flatMap((row,w)=>row.split(' ').map(id=>Object.assign([...GRADE1,...GRADE2,...HEARTS,...MORE1,...MORE2].find(l=>l.id===id),{world:w,g:w===0?1:w===5?3:2})));
-/* d: how hard the games are, from 0 to 28 */
-{const y1=LEVELS.filter(l=>l.g===1).length;LEVELS.forEach((l,i)=>l.d=l.g===1?i*5/y1:5+(i-y1)*23/(LEVELS.length-y1))}
+MORE3.forEach((l,i)=>Object.assign(l,{id:'x'+i,m:95+i}));
+YEAR3.forEach((l,i)=>Object.assign(l,{id:'t'+i,m:50+i}));
+YEAR4.forEach((l,i)=>Object.assign(l,{id:'f'+i,m:64+i}));
+YEAR5.forEach((l,i)=>Object.assign(l,{id:'v'+i,m:79+i}));
+const ORDER=['n0 n1 g0 g1 g2 n2 g4 n4 g3 n5 n3 n6 n7 n8 n9 9 n11 17 h0 n10 18 n12 19 x0','0 1 2 3 4 e0','5 6 7 8 h1 e2','10 11 12 13 14 e1','15 16 e3 e4 e5 x1','h2 e6 e7 e8 t0 t1 t2 t3 t4 t5 t6 t7 t8 t9 t10 t11 t12 t13','f0 f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 f13 f14','v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v13 v14 v15'];
+const LEVELS=ORDER.flatMap((row,w)=>row.split(' ').map(id=>Object.assign([...GRADE1,...GRADE2,...HEARTS,...MORE1,...MORE2,...MORE3,...YEAR3,...YEAR4,...YEAR5].find(l=>l.id===id),{world:w,g:[1,2,2,2,2,3,4,5][w]})));
+/* d: how hard the games are, from 0 to 28. The first four Year 3 levels are part of the climb, and it stays at the top after them */
+{const y1=LEVELS.filter(l=>l.g===1).length;LEVELS.forEach((l,i)=>l.d=l.g===1?i*5/y1:Math.min(28,5+(i-y1)*23/(52-y1)))}
 LEVELS.forEach((l,i)=>{l.i=i;l.w=l.words.split('\n').map(x=>{const [m,s]=x.split(' | ');
  return {w:m.replace(/[()]/g,''),c:[...m.matchAll(/\((.+?)\)|(.)/g)].map(a=>a[1]?{t:a[1],hot:1}:{t:a[2]}),s,l:i}})});
 const WORDS=LEVELS.flatMap(l=>l.w),yearWords=g=>WORDS.filter(x=>LEVELS[x.l].g===g),BY=Object.fromEntries(WORDS.map(x=>[x.w,x]));
@@ -614,4 +1220,29 @@ const JOKES=[["What is a snake's favourite subject at school?","Hissss-tory!"],[
 ["How do you measure a snake?","In inches. It has no feet!"],["What do snakes do after a fight?","They hiss and make up!"],["What do you call a crab who will not share?","Shellfish!"],["What do you call a bee who can't make up its mind?","A maybe!"],
 ["How does a penguin build a house?","Igloos it together!"],["What do you call a dinosaur who is fast asleep?","A dino-snore!"],["What is worse than finding a worm in your apple?","Finding half a worm!"],["Which word is always spelt wrong?","The word wrong!"],
 ["What word gets shorter when you add two letters?","Short!"],["What do you call a fish with no eyes?","A fsh!"],["What did one toilet say to the other toilet?","You look a bit flushed!"],["Why did the banana go to the doctor?","It was not peeling well!"],
-["Why did the teddy bear say no to cake?","She was already stuffed!"],["What is brown and sticky?","A stick!"],["What starts with T, ends with T and is full of T?","A teapot!"],["Why did my burp sit an exam?","It wanted to pass!"]];
+["Why did the teddy bear say no to cake?","She was already stuffed!"],["What is brown and sticky?","A stick!"],["What starts with T, ends with T and is full of T?","A teapot!"],["Why did my burp sit an exam?","It wanted to pass!"],
+["Why was the maths book so sad?","It had too many problems!"],["Why can't your nose be twelve inches long?","Because then it would be a foot!"],["What do you call a fake noodle?","An impasta!"],["Why did the scarecrow win a prize?","He was outstanding in his field!"],
+["What has four letters, sometimes nine, but never five?","Exactly. Count them!"],["Which word has five letters but sounds like one?","Queue. The rest are just waiting in line!"],["Why don't scientists trust atoms?","They make up everything!"],["What is the longest word in the dictionary?","Smiles. There is a mile between the first and last letters!"],
+["Why did the full stop break up with the comma?","It wanted the sentence to end!"],["What do you call a dinosaur who knows a lot of words?","A thesaurus!"],["I tried to catch some fog.","I mist!"],["Why are ghosts such bad liars?","You can see right through them!"]];
+/* Letter teams: letters that stand together and make one sound. The colour belongs to the sound, so ph, gh and f words match.
+   TEAMS: the letters, then each sound they can make: a colour key, what to tell the child, and the words (none listed means all the rest). */
+const TEAMS={
+sh:{say:'S and H stop saying their own sounds. Together they say shh, like asking for quiet.',by:[['sh','shh']]},
+ch:{say:'C and H team up three ways. Mostly they say ch, like a train. Sometimes they say k or shh.',by:[['ch','ch'],['k','k','school character echo chaos anchor stomach chorus headache orchestra chemist technology echoes'],['sh','shh','machine machinery chef parachute moustache']]},
+th:{say:'Poke out your tongue a little. In thin, th blows air. In this, th buzzes and tickles your tongue.',by:[['th','blows air'],['dh','buzzes',"that them then this with the they these father another their there they're together other mother brother though although weather whether breathe rhythm"]]},
+ph:{say:'P and H never say puh or huh here. Together they say f, just like the F in fish.',by:[['f','f']]},
+gh:{say:'At the end of a few words, G and H say f, just like ph does.',by:[['f','f','laugh laughter rough tough enough cough']],only:1},
+wh:{say:'W and H mostly say w. In who and whole, they say h.',by:[['w','w'],['h','h','who whom whose whole']]},
+ck:{say:'C and K both say k, so together they say it just once, after a short vowel.',by:[['k','k']]},
+ng:{say:'N and G say ng, like a ringing bell. Feel it hum in your nose.',by:[['ng','ng']]},
+tch:{say:'Three letters, one sound. The T is quiet and they all say ch.',by:[['ch','ch']]},
+dge:{say:'Three letters, one sound. Together they say j, as in jump.',by:[['j','j']]},
+qu:{say:'Q never goes out without U. Together they say kw. In words from French they say k.',by:[['w','kw'],['k','k','bouquet antique unique mosque mosquitoes']]},
+kn:{say:'The K is asleep. You only hear n.',by:[['n','n']]},
+wr:{say:'The W is asleep. You only hear r.',by:[['r','r']]},
+gn:{say:'The G is asleep. You only hear n.',by:[['n','n']]},
+mb:{say:'The B is asleep. You only hear m.',by:[['m','m']]}};
+/* words where the letters are only neighbours and each keeps its own sound */
+const APART='dishonest yacht change dangerous jungle angrily triangle kangaroo fungi darkness recognise magnify remember ambitious wombat embarrass queue'.split(' ');
+WORDS.forEach(x=>{const w=x.w.toLowerCase();x.t=[];if(APART.includes(w))return;for(let i=0;i<w.length;i++){const k=['tch','dge',...Object.keys(TEAMS)].find(k=>w.startsWith(k,i));if(!k)continue;const T=TEAMS[k],b=T.by.find(b=>b[2]?.split(' ').includes(w))||(T.only?null:T.by[0]);if(b){x.t.push({k,i,n:k.length,c:b[0],say:b[1]});i+=k.length-1}}});
+
