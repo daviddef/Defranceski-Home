@@ -1206,10 +1206,239 @@ MORE3.forEach((l,i)=>Object.assign(l,{id:'x'+i,m:95+i}));
 YEAR3.forEach((l,i)=>Object.assign(l,{id:'t'+i,m:50+i}));
 YEAR4.forEach((l,i)=>Object.assign(l,{id:'f'+i,m:64+i}));
 YEAR5.forEach((l,i)=>Object.assign(l,{id:'v'+i,m:79+i}));
-const ORDER=['n0 n1 g0 g1 g2 n2 g4 n4 g3 n5 n3 n6 n7 n8 n9 9 n11 17 h0 n10 18 n12 19 x0','0 1 2 3 4 e0','5 6 7 8 h1 e2','10 11 12 13 14 e1','15 16 e3 e4 e5 x1','h2 e6 e7 e8 t0 t1 t2 t3 t4 t5 t6 t7 t8 t9 t10 t11 t12 t13','f0 f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 f13 f14','v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v13 v14 v15'];
-const LEVELS=ORDER.flatMap((row,w)=>row.split(' ').map(id=>Object.assign([...GRADE1,...GRADE2,...HEARTS,...MORE1,...MORE2,...MORE3,...YEAR3,...YEAR4,...YEAR5].find(l=>l.id===id),{world:w,g:[1,2,2,2,2,3,4,5][w]})));
+/* Everyday words: the plain words children write most, sorted by pattern. */
+const EVERY1=[
+{k:'a',t:'Snap goes the short a',boss:'Apple Snapper',chant:'Apple, apple! Open wide and snap! Cat and man and sad and bad!',
+beats:[['c a:mad t','The first sound in apple opens your mouth wide, like a big bite.'],['a n d','And is the busiest word you own. Listen for all three sounds.'],['s a:heart d','Change one letter and sad turns into bad, had or sat. Try it!']],
+q:['Which word has a short a?','man','made'],fakes:['e','u','ai'],words:`(a)t | Meet me ___ the gate.
+(a)m | I ___ six years old.
+(a)n | She ate ___ orange.
+(a)nd | I like peas ___ corn.
+h(a)d | We ___ pizza for tea.
+b(a)d | That was a ___ dream.
+s(a)d | The ___ boy lost his kite.
+m(a)n | The ___ has a long beard.
+r(a)n | The dog ___ after the stick.
+c(a)t | My ___ likes to nap in the sun.
+s(a)t | Grandpa ___ in his chair.
+d(a)d | My ___ makes the best pancakes.`},
+{k:'e',t:'The short e egg',boss:'Eggy Meg',chant:'Egg, egg, egg! Crack it on the bed! Ten red pets went off to get fed!',
+beats:[['r e:mad d','Listen to the first sound in egg. You hear it in red and bed too. Crack!'],['w e n t','Went has four sounds. Do not lose the N, it hides behind the E.'],['w e l:heart l:heart','Well ends in twins, just like bell and tell.']],
+q:['Which one is right?','went','wet to the shop'],fakes:['i','a','ea'],words:`g(e)t | Please ___ your hat.
+l(e)t | Mum ___ me stay up late.
+r(e)d | A fire truck is ___.
+b(e)d | It is time to go to ___.
+p(e)t | My ___ is a fluffy rabbit.
+t(e)n | I can count up to ___.
+w(ell) | You did very ___ today.
+w(e)nt | We ___ to the zoo.
+(e)nd | This is the ___ of the book.
+h(e)lp | Can you ___ me carry this?
+n(e)xt | Who is ___ in line?
+f(ell) | The cup ___ on the floor.`},
+{k:'i',t:'The itchy short i',boss:'Itchy Iggy',chant:'Itchy, itchy, itchy! Scratch it with a stick! Big and hit and six and quick!',
+beats:[['b i:mad g','The first sound in insect is quick and itchy. You hear it in big and six.'],['h i m','It, in, if and him are tiny. Say them fast and spell every sound.'],['w i l:heart l:heart','Will and still end in twins, so write the L two times.']],
+q:['How does still end?','ll','l'],fakes:['e','y','ee'],words:`(i)t | Look at the puppy, ___ is so small.
+(i)n | The milk is ___ the fridge.
+(i)f | We can swim ___ it is hot.
+h(i)m | I gave ___ a high five.
+d(i)d | We ___ a puzzle together.
+b(i)g | An elephant is very ___.
+b(i)t | Can I have a ___ of cake?
+h(i)t | She ___ the ball with a bat.
+s(i)x | A beetle has ___ legs.
+w(ill) | I ___ see you tomorrow.
+st(ill) | Sit ___ while I cut your hair.
+th(i)ng | What is that slimy ___?`},
+{k:'o',t:'The short o octopus',boss:'Octopus Todd',chant:'Octopus, octopus! Hop, stop, pop! Got a hot dog on the top!',
+beats:[['h o:mad t','Say octopus. Your mouth goes round at the start. It does that in hot and dog too.'],['b o x:crown','X does the job of K and S all by itself. So box needs only three letters.'],['s t o p','Stop starts with two sounds, S and T. Say it slowly and catch them both.']],
+q:['Which one is right?','box','boks'],fakes:['a','u','aw'],words:`(o)n | Put the lid ___ the pot.
+g(o)t | I ___ a letter from Nan.
+n(o)t | It is ___ time for bed yet.
+h(o)t | The soup is too ___ to eat.
+l(o)t | We picked a ___ of apples.
+d(o)g | The ___ wags its tail.
+b(o)x | The toys are in a big ___.
+t(o)p | He climbed to the ___ of the hill.
+st(o)p | Cars must ___ at a red light.
+l(o)ng | A snake has a ___ body.
+(o)ld | The ___ tree is very tall.
+sh(o)t | She took a ___ at the goal.`},
+{k:'u',t:'Up jumps the short u',boss:'Grubby Gus',chant:'U, u, up! Mud on my mum! Run for the bus, it is so much fun!',
+beats:[['u:mad p','Short u sounds like you got a surprise. Uh!'],['b u t','But, bus and run have three sounds and three letters. Easy!'],['j u s t','Just has two sounds at the end, s and t. Say them both.']],
+q:['Which one is right?','just','jus'],fakes:['o','a','oo'],words:`(u)p | The balloon went ___ into the sky.
+(u)s | Come and play with ___.
+b(u)t | I like jam ___ not honey.
+b(u)s | The school ___ is yellow.
+r(u)n | How fast can you ___?
+f(u)n | The party was so much ___.
+m(u)m | My ___ reads to me at night.
+j(u)st | I ___ missed the train.
+st(uff) | My bag is full of ___.
+(u)nder | The cat hid ___ the bed.
+(u)pon | Once ___ a time there was a queen.
+p(u)ppy | The ___ chewed my shoe.`},
+{k:'a_e',t:'Magic e makes A say its name',boss:'Gamey Jamey',chant:'E at the end, do not make a sound! Make A shout its name all around!',
+beats:[['g a:mad m e:shh','The E on the end is silent, but it makes A shout its own name.'],['m a d e:crown','Take the E off made and you get mad. That E does a big job!'],['p l a c e','In place and face, the C sits next to E, so it goes soft like S.']],
+q:['Which word is right?','name','naim'],fakes:['ai','ay','a'],words:`m(a)d(e) | Dad ___ a cake.
+m(a)k(e) | Let's ___ a cubby house.
+g(a)v(e) | Nan ___ me a book.
+g(a)m(e) | This ___ is fun to play.
+n(a)m(e) | My dog's ___ is Rex.
+s(a)m(e) | We have the ___ hat.
+(a)t(e) | The bird ___ the crumbs.
+f(a)c(e) | Wash your ___ with soap.
+pl(a)c(e) | The park is my best ___.
+l(a)t(e) | Hurry up or we will be ___.`},
+{k:'i_e',t:'Magic e gets I, O and U',boss:'Spike the Magic Bike',chant:'Ride a bike and woke a mole! E is silent on the whole!',
+beats:[['r i:mad d e:shh','Magic e works on I too. Rid turns into ride!'],['w o:mad k e:shh','And on O. Woke and drove both say oh.'],['f i v e','Listen to five. The I says its name and the E stays quiet.']],
+q:['Which word is right?','five','fiv'],fakes:['ie','oa','y'],words:`f(i)v(e) | I have ___ fingers on one hand.
+r(i)d(e) | Can I ___ your horse?
+l(i)f(e) | A butterfly has a short ___.
+n(i)c(e) | It was ___ of you to share.
+f(i)r(e) | We sat around the camp ___.
+b(i)t(e) | Take a ___ of this apple.
+w(o)k(e) | I ___ up before the sun.
+dr(o)v(e) | Mum ___ us to the beach.
+(u)s(e)d | I ___ all the blue paint.`},
+{k:'old',t:'Old gold',boss:'Goldie Coldtoes',chant:'Old, cold, gold, told! O says its name and it is bold!',
+beats:[['g o:crown l d','Before L D, the letter O says its own name. No magic e needed!'],['m o:crown s t','Most does it too, and so does ghost.'],['t o l d','Told means someone said it. Told, not telled!']],
+q:['Which one is right?','told','tolled a story'],fakes:['oa','ow','oe'],words:`c(ol)d | Ice cream is ___.
+g(ol)d | The pirate found ___ coins.
+t(ol)d | Dad ___ us a funny story.
+m(o)st | Who has the ___ points?
+al(so) | I play drums and ___ sing.
+k(i)ng | The ___ wore a crown.
+k(e)pt | She ___ the shell in a jar.
+f(e)lt | I ___ happy when we won.
+f(ew) | Only a ___ grapes are left.`},
+{k:'ee',t:'More ee and ea',boss:'Peabody Green',chant:'Green team, eat your greens! Need a week to eat those beans!',
+beats:[['n e:crown e:crown d','Two E letters side by side say ee, as in need and week.'],['e:crown a:shh t','E and A can say ee too. The A stays quiet in eat and team.'],['e v e n','Even is odd! One E says its name all by itself.']],
+q:['Which one can you do to a plum?','eat','eet'],fakes:['ey','e','ie'],words:`n(ee)d | Plants ___ water to grow.
+w(ee)k | There are seven days in a ___.
+gr(ee)n | Frogs are often ___.
+(ea)t | Monkeys love to ___ bananas.
+t(ea)m | Our ___ won the match.
+(e)ven | Two, four and six are ___ numbers.
+y(ear) | My birthday comes once a ___.
+scr(ea)m | Did you hear that loud ___?
+m(ea)n | It is ___ to call people names.
+r(ea)d | We ___ a book every night.`},
+{k:'oo',t:'Cool pool',boss:'Loopy Moonpool',chant:'Cool, cool, jump in the pool! Took a good look, that is the rule!',
+beats:[['p o:crown o:crown l','In pool, room and cool, the two O letters say a long oo, like a ghost.'],['t o:shh o:shh k','In took, they say a short sound, just like in book and look.'],['r o o m','Say it both ways and see which one makes a real word.']],
+q:['Which word sounds like book?','took','pool'],fakes:['u','ou','ew'],words:`r(oo)m | Tidy up your ___, please.
+p(oo)l | We swim in the ___.
+c(oo)l | It is ___ in the shade.
+t(oo)k | He ___ the last biscuit.
+f(oo)tball | We kick the ___ at lunch.
+sch(oo)lbag | My lunch is in my ___.
+sp(oo)n | Eat your soup with a ___.
+r(oo)f | Rain fell on the ___.`},
+{k:'ow',t:'Lost and found',boss:'Hound of the Ground',chant:'Ow, ow, a brown cow in town! Found it, found it, on the ground!',
+beats:[['f o:mad u:mad n d','O and U say ow in the middle, like you stubbed your toe.'],['t o:mad w:mad n','O and W say ow too, often before an N.'],['g r o u n d','Ground, found and round all rhyme. Learn one and get them all.']],
+q:['Which one is right?','found','fownd'],fakes:['oa','ow','au'],words:`f(ou)nd | I ___ a coin in the grass.
+gr(ou)nd | The leaf fell to the ___.
+t(ow)n | We live in a small ___.
+br(ow)n | The bear is big and ___.
+r(ou)nd | A ball is ___.
+sh(ou)t | You don't need to ___.
+l(ou)d | Thunder is very ___.
+cl(ou)d | A dark ___ covers the sun.
+cr(ow)d | A big ___ came to watch.
+(ou)ch | I said ___ when I hit my toe.`},
+{k:'in + side',t:'Two words in one',boss:'Everybody Eddie',chant:'Some and one make someone! Every, any, stick them, done!',
+beats:[['s o m e:heart o n e:heart','Someone is some and one holding hands. You can spell both already!'],['i n s i d e','In and side make inside. Out and side make outside.'],['e v e r y','Every has a sneaky E in the middle that you hardly hear. Ev-er-y!']],
+q:['Which two words make weekend?','week and end','we and kend'],fakes:['sum','evry','wun'],words:`in(side) | Come ___, it is raining.
+out(side) | Let's play ___ in the sun.
+(some)one | Can ___ open the door?
+(every)one | Did ___ get a slice of cake?
+(every)thing | We packed ___ for the trip.
+(any)thing | Is there ___ in the box?
+week(end) | We go camping on the ___.
+(no)body | There was ___ at home.
+my(self) | I made this all by ___.
+grand(ma) | My ___ knits warm socks.`}];
+const EVERY2=[
+{k:'ed',t:'E D has three voices',boss:'Shouty Eddie',chant:'Walked says t and played says d! Wanted, wanted, count to three!',
+beats:[['w a l k e:zz d:mad','In walked and jumped, E D sounds like t. But you still write E D!'],['p l a y e:zz d','In played and turned, E D sounds like d.'],['w a n t e:mad d:mad','In wanted and started, you hear all of it. Want-ed!']],
+q:['Which one is right?','jumped','jumpt'],fakes:['t','d','id'],words:`play(ed) | We ___ chess all afternoon.
+want(ed) | The baby ___ her teddy.
+start(ed) | The race ___ with a bang.
+look(ed) | He ___ under the rug.
+walk(ed) | We ___ to the shops.
+jump(ed) | The frog ___ into the pond.
+call(ed) | Mum ___ us in for dinner.
+open(ed) | She ___ the gift slowly.
+turn(ed) | The car ___ left at the corner.
+watch(ed) | We ___ the stars come out.
+shout(ed) | The coach ___ across the field.
+finish(ed) | I ___ my homework early.`},
+{k:'ing',t:'Just add ing',boss:'Bling Ding',chant:'Go and going, play and playing! Just add ing, that is what I am saying!',
+beats:[['p l a y i n g','Most words just add I N G. Nothing else changes.'],['c o m i n g','Come drops its E first. The E packs its bag when I N G arrives.'],['g e t t i n g','Get doubles its T first, to keep the E short.']],
+q:['Which one is right?','coming','comeing'],fakes:['in','eing','ng'],words:`go(ing) | Where are you ___?
+play(ing) | The kittens are ___ with string.
+do(ing) | What are you ___ after school?
+walk(ing) | We are ___ up the hill.
+look(ing) | I am ___ for my other sock.
+eat(ing) | The panda is ___ bamboo.
+com(ing) | My cousins are ___ to stay.
+hav(ing) | We are ___ a great time.
+ge(tt)ing | It is ___ dark outside.
+fly(ing) | The kite is ___ high.`},
+{k:'er ir',t:'Bossy R strikes again',boss:'Growly Pearl',chant:'Er and ir and ar and or! Hear that bossy letter roar!',
+beats:[['g i r:mad l','When R stands behind a vowel, it takes over and changes the sound.'],['n e v e r:mad','Never, ever and later end in E R, said very softly.'],['h o:shh r:mad s e:shh','In horse, the E on the end is silent.']],
+q:['Which one is right?','girl','gerl'],fakes:['ur','ir','a'],words:`g(ir)l | The ___ rode her scooter.
+ev(er) | Have you ___ seen a whale?
+nev(er) | I have ___ been to the moon.
+lat(er) | See you ___, alligator!
+d(ar)k | It gets ___ at night.
+h(ar)d | The rock is very ___.
+p(ar)ty | Will you come to my ___?
+h(or)se | The ___ ate a carrot.
+m(or)ning | I eat toast every ___.
+st(or)y | Tell me a ___ about pirates.`},
+{k:'head',heart:1,t:'Heart words: e, a and friends',boss:'Headless Fred',chant:'Head and ready, E A says e! Eyes on both sides, look and see!',
+beats:[['h e:heart a:shh d','In head and ready, E and A say e, like egg.'],['b l u:heart e:heart','Blue ends in U E, and the two of them say oo.'],['e:heart y e:heart s','Eyes has an E on each side of the Y, like two eyes and a nose!']],
+q:['Which one is right?','ready','reddy'],fakes:['e','er','ie'],words:`h(ea)d | Put a hat on your ___.
+r(ea)dy | Are you ___ to go?
+(eye)s | Close your ___ and count to ten.
+bl(ue) | The sky is bright ___.
+h(air) | Brush your ___ before school.
+g(i)ant | The ___ was as tall as a tree.
+par(e)nts | My ___ like to dance.
+m(o)v(ie) | We saw a funny ___.
+h(our)s | The trip took three ___.`},
+{k:'story',t:'Story time',boss:'The Dragon Writer',chant:'Dragon, monster, forest, king! Clap each part to spell the thing!',
+beats:[['d r a g o n','Clap it: drag-on. Spell one clap at a time.'],['s u d:crown d:crown e n l y','Suddenly has twin D letters. Sud-den-ly!'],['s c a r y','Scary has one R. Take off the Y, add E D, and you get scared.']],
+q:['How many claps in suddenly?','3','2'],fakes:['ley','on','ist'],words:`drag(on) | The ___ breathed fire.
+monst(er) | A hairy ___ lives in my cupboard.
+f(or)est | We got lost in the ___.
+sud(den)ly | The lights ___ went out.
+scar(y) | The cave was dark and ___.
+s(c)ared | I was ___ of the thunder.
+ex(c)ited | We were so ___ about the trip.
+pol(ice) | The ___ car had flashing lights.
+choc(o)late | I love ___ cake.
+clo(the)s | Hang up your ___.`},
+{k:'days',t:'Weekend words',boss:'Saturday Satyr',chant:'Sat-ur-day, U in the middle! Sun-day, sun, that is the riddle!',
+beats:[['S:crown a t u:mad r','Saturday starts with sat and has U R in the middle. Sat-ur-day!'],['S:crown u n d a y','Sunday is the day of the sun. Both days need a capital.'],['s e c o n d','Second ends in o-n-d, even though it sounds like und.']],
+q:['Which one is right?','Saturday','Saterday'],fakes:['er','un','sat'],words:`Sat(ur)day | We play sport on ___.
+Sund(ay) | On ___ we visit Nan.
+sec(o)nd | I came ___ in the race.
+f(ir)st | Who was ___ to finish?
+hap(pen)ed | Tell me what ___ next.
+arr(i)ved | The train ___ on time.
+repl(ied) | I'm fine, she ___.
+g(oa)l | He kicked a ___.
+m(igh)t | It ___ rain today.
+sm(all) | A mouse is ___.
+aw(ay) | The bird flew ___.
+I'(ll) | Wait here and ___ get it.`}];
+EVERY1.forEach((l,i)=>Object.assign(l,{id:'y'+i,m:97+i}));EVERY2.forEach((l,i)=>Object.assign(l,{id:'z'+i,m:109+i}));
+const ORDER=['n0 y0 n1 g0 y1 g1 y3 g2 y2 n2 y4 g4 n4 y8 g3 y9 n5 n3 y7 n6 y5 y6 n7 y10 n8 n9 9 n11 17 y11 h0 n10 18 n12 19 x0','0 1 2 3 4 e0 z1','5 6 7 z2 8 h1 e2','10 z0 11 12 13 14 e1','15 z3 16 e3 z5 e4 z4 e5 x1','h2 e6 e7 e8 t0 t1 t2 t3 t4 t5 t6 t7 t8 t9 t10 t11 t12 t13','f0 f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 f13 f14','v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v13 v14 v15'];
+const LEVELS=ORDER.flatMap((row,w)=>row.split(' ').map(id=>Object.assign([...GRADE1,...GRADE2,...HEARTS,...MORE1,...MORE2,...MORE3,...EVERY1,...EVERY2,...YEAR3,...YEAR4,...YEAR5].find(l=>l.id===id),{world:w,g:[1,2,2,2,2,3,4,5][w]})));
 /* d: how hard the games are, from 0 to 28. The first four Year 3 levels are part of the climb, and it stays at the top after them */
-{const y1=LEVELS.filter(l=>l.g===1).length;LEVELS.forEach((l,i)=>l.d=l.g===1?i*5/y1:Math.min(28,5+(i-y1)*23/(52-y1)))}
+{const y1=LEVELS.filter(l=>l.g===1).length,top=LEVELS.findIndex(l=>l.id==='e8')+1;LEVELS.forEach((l,i)=>l.d=l.g===1?i*5/y1:Math.min(28,5+(i-y1)*23/(top-y1)))}
 LEVELS.forEach((l,i)=>{l.i=i;l.w=l.words.split('\n').map(x=>{const [m,s]=x.split(' | ');
  return {w:m.replace(/[()]/g,''),c:[...m.matchAll(/\((.+?)\)|(.)/g)].map(a=>a[1]?{t:a[1],hot:1}:{t:a[2]}),s,l:i}})});
 const WORDS=LEVELS.flatMap(l=>l.w),yearWords=g=>WORDS.filter(x=>LEVELS[x.l].g===g),BY=Object.fromEntries(WORDS.map(x=>[x.w,x]));
@@ -1228,8 +1457,8 @@ const JOKES=[["What is a snake's favourite subject at school?","Hissss-tory!"],[
    TEAMS: the letters, then each sound they can make: a colour key, what to tell the child, and the words (none listed means all the rest). */
 const TEAMS={
 sh:{say:'S and H stop saying their own sounds. Together they say shh, like asking for quiet.',by:[['sh','shh']]},
-ch:{say:'C and H team up three ways. Mostly they say ch, like a train. Sometimes they say k or shh.',by:[['ch','ch'],['k','k','school character echo chaos anchor stomach chorus headache orchestra chemist technology echoes'],['sh','shh','machine machinery chef parachute moustache']]},
-th:{say:'Poke out your tongue a little. In thin, th blows air. In this, th buzzes and tickles your tongue.',by:[['th','blows air'],['dh','buzzes',"that them then this with the they these father another their there they're together other mother brother though although weather whether breathe rhythm"]]},
+ch:{say:'C and H team up three ways. Mostly they say ch, like a train. Sometimes they say k or shh.',by:[['ch','ch'],['k','k','school schoolbag character echo chaos anchor stomach chorus headache orchestra chemist technology echoes'],['sh','shh','machine machinery chef parachute moustache']]},
+th:{say:'Poke out your tongue a little. In thin, th blows air. In this, th buzzes and tickles your tongue.',by:[['th','blows air'],['dh','buzzes',"that them then this with the they these father another their there they're together other mother brother though although weather whether breathe rhythm clothes"]]},
 ph:{say:'P and H never say puh or huh here. Together they say f, just like the F in fish.',by:[['f','f']]},
 gh:{say:'At the end of a few words, G and H say f, just like ph does.',by:[['f','f','laugh laughter rough tough enough cough']],only:1},
 wh:{say:'W and H mostly say w. In who and whole, they say h.',by:[['w','w'],['h','h','who whom whose whole']]},
