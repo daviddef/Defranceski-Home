@@ -17,11 +17,11 @@ const KEY='sssspellbound-v1',GAP=[0,1,3,14,30];
    perf: rounds with no mistakes, five: days with all five right, for the trophies
    fun: the game to play next as a treat after a quick check
    fd: the day each set of lookalike patterns was last played */
-const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',col:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,spd:3,pri:{},dc:null,dh:[],fit:{},gift:0,perf:0,five:0,sp:{},v:10,u:0});
+const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',col:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({id:String(n),n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,spd:3,pri:{},dc:null,dh:[],fit:{},gift:0,perf:0,five:0,sp:{},v:10,u:0});
 /* what one go of a bonus game costs. Bonus tickets were a separate reward before version 10: each one left over turned into the coins for one go */
 const GO=10;
 /* saves from before snakes could be decorated: lime, ocean and berry became free, so coins spent on them come back, and the last colour worn is remembered */
-const fair=o=>{if(!o)return o;if(COLOURS.includes(o.skin))o.col=o.skin;if(!(o.v>=9)){const own=o.own||{};o.spent=Math.max(0,(o.spent||0)-(own.lime?20:0)-(own.ocean?30:0)-(own.berry?70:0));if(!o.col)o.col='coral'}
+const fair=o=>{if(!o)return o;o.prizes?.forEach?.(p=>p.id??=String(p.n));if(COLOURS.includes(o.skin))o.col=o.skin;if(!(o.v>=9)){const own=o.own||{};o.spent=Math.max(0,(o.spent||0)-(own.lime?20:0)-(own.ocean?30:0)-(own.berry?70:0));if(!o.col)o.col='coral'}
  if(!(o.v>=10)){const c=Math.max(0,(o.tix||0)-(o.used||0))*GO;o.gem=(o.gem||0)+c;if(o.gs!=null)o.gs+=c;o.used=o.tix||0;o.v=10}return o};
 /* Players. who.list holds {id, n:name, u:changed, x:removed} and who.cur is the one playing on this device.
    The first player's progress stays under KEY, where it was before there were players, so old saves carry on. */
@@ -58,7 +58,7 @@ function merge(o){fair(o);const n=(o.u||0)>(S.u||0)?o:S,r={...blank(),...n};
  {const a=S.dc,b=o.dc;r.dc=!a||!b?a||b||null:a.d!==b.d?(a.d>b.d?a:b):a.w.join()===b.w.join()?{...a,r:Object.fromEntries(a.w.map(w=>[w,a.r[w]==='n'||b.r[w]==='n'?'n':a.r[w]||b.r[w]]).filter(q=>q[1])),f:{...a.f,...b.f},done:a.done||b.done||0}:Object.keys(b.r).length>Object.keys(a.r).length?b:a;
   const m=new Map([...(o.dh||[]),...(S.dh||[])].map(h=>[h[0],h]));r.dh=[...m.values()].filter(h=>h[0]!==r.dc?.d).sort((x,y)=>x[0]-y[0]).slice(-60)}
  r.best={...S.best};for(const k in o.best||{})r.best[k]=Math.max(r.best[k]||0,o.best[k]);
- const p=(o.pu||0)>(S.pu||0)?o:S;r.prizes=p.prizes;r.pu=p.pu;r.all=p.all;r.pri=p.pri||{};r.skip1=p.skip1;r.from=p.from;r.yr=p.yr;return r}
+ const p=(o.pu||0)>(S.pu||0)?o:S;r.prizes=p.prizes;r.goal=n.goal;r.pu=p.pu;r.all=p.all;r.pri=p.pri||{};r.skip1=p.skip1;r.from=p.from;r.yr=p.yr;return r}
 async function pull(r){const id=who.cur;try{const s=await r.get();if(s.metadata?.fromCache||id!==who.cur)return;if(s.exists)S=merge(JSON.parse(s.data().json));local();return true}catch{}}
 /* start saving the current player online, but only once what is there has been read and merged */
 async function attach(){const id=who.cur,r=refOf(id);if(await pull(r)&&id===who.cur){dbRef=r;push();if(['home','level','book','map','rewards','who','hello'].includes(at[0]))go(...at);return true}}
@@ -259,11 +259,16 @@ const any=a=>a[Math.random()*a.length|0],vary=()=>.94+Math.random()*.14;
 const SFX={tick:()=>fx('tick',{rate:vary()}),pop:()=>fx('pop'),eat:n=>fx('pluck',{rate:2**([0,2,4,7,9,12,14,16,19,21][Math.min(9,n)]/12)}),yes:()=>fx('yes'),no:()=>fx('no'),win:()=>fx('win'),gold:()=>fx('gold'),
  toot:big=>fx(big?any(['big1','big2']):any(['toot1','toot2','toot3','toot4']),{rate:vary()}),sneeze:()=>fx('sneeze'),thud:()=>fx('thud'),boing:()=>fx('boing'),wobble:()=>fx('wobble'),slide:()=>fx('slide'),burp:small=>fx(small?'burp2':any(['burp1','burp2','burp3']),{rate:vary()}),gulp:()=>fx('gulp'),buzz:()=>fx('buzz'),hiss:()=>fx('hiss',{rate:vary()}),line:k=>fx('s_'+k,{rate:SNAKES[k]?1:SS.pitch||1}),rattle:()=>fx('rattle',{rate:vary()}),splash:()=>fx('splash'),boo:()=>fx('boo'),beep:n=>fx('beep',{rate:2**([0,4,7,12,5,9][n%6]/12)}),twinkle:()=>fx('twinkle'),roar:()=>fx('roar')};
 let flT;function flash(t,small){$('flash').innerHTML=`<b class="${small?'sm':''}">${esc(t)}</b>`;clearTimeout(flT);flT=setTimeout(()=>$('flash').innerHTML='',small?1500:2200)}
+/* in a game without Sssid on the screen, he pops up to act the word out. Gives back how long that takes. */
+function popWord(w){if(!SS.ready||!ALIVE[w]||matchMedia('(prefers-reduced-motion:reduce)').matches){flash(w);return 0}clearTimeout(flT);$('flash').innerHTML=`<div class="popw"><div class="host" id="pop"></div><b>${esc(w)}</b></div>`;SS.mount($('pop'));const ms=SS.time(SS.yes(w));flT=setTimeout(()=>{if($('pop'))$('flash').innerHTML=''},ms+150);return ms}
 function confetti(n=36){$('fx').innerHTML=Array.from({length:n},(_,i)=>`<i style="left:${Math.random()*100}vw;top:${-5-Math.random()*20}vh;--dx:${(Math.random()*200-100)|0}px;animation-delay:${Math.random()*.4}s;background:${['#ff4f7b','#ffd23f','#2fb6e8','#8fd62e','#fff'][i%5]}"></i>`).join('');setTimeout(()=>$('fx').innerHTML='',2400)}
 
 /* screens */
 const V={};let at=['home'],keyFn=null,act={},stops=[];
 const later=(f,ms)=>{const t=setTimeout(f,ms);stops.push(()=>clearTimeout(t));return t};
+/* a win: wait for the fun to finish, or for a tap to skip the rest of it */
+const moment=(f,ms)=>{let off=()=>{},t,done=0;const run=()=>{if(done)return;done=1;clearTimeout(t);off();f()},tap=e=>{if(e.target.closest?.('.bar,.tools'))return;e.stopPropagation();e.preventDefault();run()};t=later(run,ms);
+ later(()=>{if(done)return;document.addEventListener('click',tap,true);off=()=>document.removeEventListener('click',tap,true);stops.push(()=>off())},350)};
 function go(v,...a){S.gs??=S.gem;stops.forEach(f=>f());stops=[];keyFn=null;act={};hush();$('flash').innerHTML='';at=[v,...a];TM=null;if(v in NAMES)TW=0;V[v](...a);if(v in NAMES)ring();scrollTo(0,0)}
 /* A child in Year 4 or up gets a look of their own: sharper shapes, cooler colours, places from the later worlds, and the longer jokes. */
 const older=()=>year()>3,seen=w=>older()&&w<5?[5,7,6,4,7][w]:w;

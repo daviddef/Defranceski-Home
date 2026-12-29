@@ -194,7 +194,7 @@ V.slip=i=>{const old=shuf(WORDS.filter(x=>S.w[x.w]?.x?.length&&slipFit(x)&&LEVEL
   $('cnt').innerHTML=dots(res,n);$('kbx').innerHTML='';document.querySelector('.slip').classList.remove('typing');cells();read();tip('One word is spelt wrong. Tap it.');clock(14+toks.length)};
  const sent=full=>{$('sb').innerHTML=toks.map((t,j)=>esc(t.a)+(j===at1?full?`<b class="fx">${esc(x().w)}</b>`:`<s>${esc(bad)}</s>`:esc(t.w))+esc(t.z)).join(' ')};
  const type=()=>{v=[...x().w].map(()=>'');document.querySelector('.slip').classList.add('typing');sent();tip('');cells();$('kbx').innerHTML=kb();hear(x(),1);clock(12+3.5*x().w.length,()=>!!WY)};
- const win=()=>{busy=true;beat();met(x().w);save();cells('ok');sent(1);res[n]=miss||off?'b':'a';if(!miss&&!off)clean++;$('cnt').innerHTML=dots(res,n);SFX.yes();const w=SS.do('yes');n++;later(next,Math.max(1500,SS.time(w)))};
+ const win=()=>{busy=true;beat();met(x().w);save();cells('ok');sent(1);res[n]=miss||off?'b':'a';if(!miss&&!off)clean++;$('cnt').innerHTML=dots(res,n);SFX.yes();const w=SS.yes(x().w);n++;moment(next,Math.max(1500,SS.time(w)))};
  SL={x,bad:()=>bad,at:()=>at1,busy:()=>busy,typing:()=>!!v};stops.push(()=>SL=null);
  act={hear:()=>v?hear(x()):tip('Read it yourself first. That is the job!'),spot(j){j=+j;if(busy||v)return;if(j===at1){SFX.eat(2);return type()}if(toks[j].no)return;toks[j].no=1;off++;errs++;SFX.no();read();tip(off>1?'Look at the gold one. What is wrong with it?':`<b>${esc(toks[j].w)}</b> is right. Keep looking.`)}};
  keyFn=k=>{if(WY&&k==='Enter')return act.why();if(busy||!v||k==='Enter')return;if(k==='Backspace'){for(let j=v.length-1;j>=0;j--)if(v[j]){v[j]='';SFX.tick();break}return cells()}

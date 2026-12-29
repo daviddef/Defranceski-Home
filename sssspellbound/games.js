@@ -25,7 +25,7 @@ V.potion=i=>{const L=LEVELS[i],list=choose(i,5);ahead(list);let n=0,k,miss,tiles
  const word=()=>{k=0;miss=0;bad=0;hintT='';const have=part().map(c=>c.t);clock(12+3*part().length);tiles=shuf([...have,...shuf(LEVELS[x().l].fakes.filter(f=>!have.includes(f))).slice(0,L.d<9?1:L.d<17?2:3)]).map(t=>({t}));draw();hear(x())};
  const draw=()=>show(bar(dots(Array.from(list,(_,j)=>res[j]),n),'home',HEAR,1)+`<div class="game scn">${place(L.world)}<div class="in">${sentBox(x())}<div class="pot">${potSvg(k/part().length,cols[n%5])}</div><div class="slots" id="slots">${part().map((c,j)=>`<span class="${j<k?'ok':''} ${c.t.length>1?'w':''} ${c.hot?'hot':''}">${j<k?esc(c.t):c.t.length>1?'&nbsp;'.repeat(c.t.length*2):''}</span>`).join('')}</div><p class="tell pillow" role="status">${hintT||'Tap the letters in order. Watch out for fakes!'}</p><div class="tiles ${tiles.length>8?'many':''}">${tiles.map((t,j)=>`<button data-do="tap ${j}" ${t.used?'disabled':''} ${bad>1&&t.t===part()[k]?.t&&!t.used?'style="background:var(--gold)"':''}>${esc(t.t)}</button>`).join('')}</div></div></div>`);
  act={hear:()=>hear(x()),tap(j){if(k>=part().length)return;const t=tiles[j],c=part()[k];
-  if(t.t===c.t){t.used=1;k++;bad=0;hintT='';SFX.eat(k);if(k===part().length){beat();met(x().w);if(!miss)clean++;res[n]=miss?'b':'a';SFX.yes();hintT=`<b>${hotWord(x()).replace(/<mark/g,'<mark style="text-decoration:underline"')}</b>`;draw();later(()=>{if(++n<list.length)word();else finish(i,'potion',errs,clean,1)},1300);return}}
+  if(t.t===c.t){t.used=1;k++;bad=0;hintT='';SFX.eat(k);if(k===part().length){beat();met(x().w);if(!miss)clean++;res[n]=miss?'b':'a';SFX.yes();hintT=`<b>${hotWord(x()).replace(/<mark/g,'<mark style="text-decoration:underline"')}</b>`;draw();const ms=ALIVE[x().w]?popWord(x().w):0;moment(()=>{$('flash').innerHTML='';if(++n<list.length)word();else finish(i,'potion',errs,clean,1)},ms||1300);return}}
   else{miss++;errs++;bad++;SFX.no();if(miss>2){res[n]='c';park(x().w);k=part().length;hintT=`It is <b>${esc(x().w)}</b>. We'll come back to that one.`;draw();cheer('skip');later(()=>{if(++n<list.length)word();else finish(i,'potion',errs,clean,1)},2600);return}hintT=alike(t.t,c.t)?`${letter1(t.t)} can sound the same, but not here.`:c.hot?esc(LEVELS[x().l].chant):'Not that one yet. Say the word slowly.'}
   draw();if(bad)$('slots').classList.add('no')}};
  keyFn=q=>{const j=tiles.findIndex(t=>!t.used&&t.t.toLowerCase()===q);if(j>=0)act.tap(j)};word()};
@@ -49,7 +49,7 @@ V.jumble=i=>{const L=LEVELS[i],list=choose(i,5,x=>x.w.length>2);ahead(list);worl
   later(()=>{clock(12+4*w.length);arr=mix(w);lock=arr.map((t,j)=>t.ch===w[j]?1:0);const h=$('host').getBoundingClientRect(),from=new Map(arr.map(t=>[String(t.id),{left:h.left+h.width/2,top:h.top+h.height/2}]));busy=false;draw(from);tip('Drag the letters into the right order.');hear(x())},650)};
  const next=()=>{if(++n<list.length)word();else finish(i,'jumble',errs,clean,1)};
  const swap=(a,b)=>{const w=x().w;[arr[a],arr[b]]=[arr[b],arr[a]];sel=null;lock=lock.map(l=>l?1:0);let hit=0;for(const j of[a,b])if(arr[j].ch===w[j]){lock[j]=2;hit++}
-  if(lock.every(Boolean)){busy=true;beat();draw();met(w);if(!miss)clean++;res[n]=miss?'b':'a';save();SFX.yes();tip(`<b>${hotWord(x())}</b>`);const m=SS.do('yes');if(!SS.loud(m))later(()=>cheer('yes'),380);later(next,SS.time(m));return}
+  if(lock.every(Boolean)){busy=true;beat();draw();met(w);if(!miss)clean++;res[n]=miss?'b':'a';save();SFX.yes();tip(`<b>${hotWord(x())}</b>`);const m=SS.yes(w);if(!SS.loud(m))later(()=>cheer('yes'),380);moment(next,SS.time(m));return}
   if(hit){draw();SFX.eat(lock.filter(Boolean).length);tip('Yes! Keep going.');return}
   miss++;errs++;SFX.no();
   if(miss>2){busy=true;park(w);res[n]='c';const pool=[...arr];arr=[...w].map(c=>pool.splice(pool.findIndex(t=>t.ch===c),1)[0]);lock=arr.map(()=>1);draw();SS.do('palm');tip(`It is <b>${esc(w)}</b>. We'll come back to that one.`);cheer('skip');later(next,3000);return}
@@ -125,7 +125,7 @@ V.snake=i=>{const list=choose(i,5),w=seen(LEVELS[i].world),W=WORLDS[w],[ca,cb,cc
   for(let j=G.segs.length-1;j>0;j--){const s=G.segs[j],p=G.segs[j-1];s.px=s.x;s.py=s.y;s.x=p.x;s.y=p.y}h.px=h.x;h.py=h.y;h.x=nx;h.y=ny;
   const t=G.tiles.find(t=>t.x===nx&&t.y===ny);if(!t)return;
   if(t.ch===x().w[G.need]){G.tiles.splice(G.tiles.indexOf(t),1);G.need++;G.miss=0;G.lets.unshift(t.ch);const nl=x().w[G.need+SOON-1];if(nl)G.tiles.push({...spot(),ch:nl,r:Math.random()*6});const l=G.segs.at(-1);G.segs.push({...l,x:l.px,y:l.py});SFX.eat(G.need);slots();
-   if(G.need===x().w.length){G.over=true;beat();met(x().w);if(!G.bad)G.clean++;G.res[G.n]=G.bad?'b':'a';G.bad=0;SFX.yes();flash(x().w);later(()=>{if(++G.n<list.length)word();else finish(i,'snake',G.errs,G.clean,2)},1700)}}
+   if(G.need===x().w.length){G.over=true;beat();met(x().w);if(!G.bad)G.clean++;G.res[G.n]=G.bad?'b':'a';G.bad=0;SFX.yes();const ms=popWord(x().w);moment(()=>{$('flash').innerHTML='';if(++G.n<list.length)word();else finish(i,'snake',G.errs,G.clean,2)},ms||1700)}}
   /* A letter that is not next just hops out of the way: the snake may only have been passing. The right one glows after two. */
   else{SFX.boing();G.tiles.splice(G.tiles.indexOf(t),1);G.tiles.push({...spot(),ch:t.ch,r:t.r});if(++G.miss===2){G.errs++;G.bad=1}}};
  /* A turn happens almost at once: the snake finishes its step early instead of waiting for the next beat. */
@@ -219,12 +219,12 @@ V.duel=(i,chk)=>{const day=i==='day'?daily():null,rev=!!day||i==='due'||i==='fix
  act={hear:()=>hear(cur.x)};
  keyFn=k=>{if(WY&&k==='Enter')return act.why();if(busy||k==='Enter')return;
   if(k==='Backspace'){for(let j=v.length-1;j>=0;j--)if(v[j]&&!ok[j]){v[j]='';SFX.tick();break}cells();return}
-  if(k.length>1)return;const j=v.indexOf('');if(j<0)return;v[j]=tall(cur.x.w,j,k);SFX.tick();cells();if(!v.includes(''))check()};
+  if(k.length>1)return;const j=v.indexOf('');if(j<0)return;v[j]=tall(cur.x.w,j,k);SFX.tick();cells();if(!v.includes(''))check();else SS.watch(v.indexOf(''),v.length)};
  const check=()=>{const ww=cur.x.w,all=v.join('')===ww;let gold=false;busy=true;
   if(cur.first&&!cur.seen){cur.seen=1;gold=recall(ww,all,v.join(''));if(all)solo++;else missed.push(ww);if(gold)golds.push(ww);if(day)S.dc.r[ww]=all?'y':'n';save()}
   v.forEach((c,j)=>{if(!ok[j]&&c===ww[j])ok[j]=2});
   if(all){beat();won=1;cells();if(cur.x.t.length)$('sb').innerHTML=`<p class="sent">${teamSays(cur.x)}</p>`;res[cur.at]=cur.first&&!cur.miss?'a':'b';count();if(day){if(!cur.miss){if(S.dc.r[ww]==='n'){S.dc.f[ww]=1;save()}}else if((cur.n||0)<2)q.push({x:cur.x,at:cur.at,n:(cur.n||0)+1})}else if(cur.first&&cur.miss)q.push({x:cur.x,at:cur.at});
-   gold?SFX.gold():SFX.yes();const w=SS.do('yes');if(gold){flash('Golden word!',1);confetti();later(()=>cheer('gold'),500)}else if(!SS.loud(w))later(()=>cheer('yes'),380);later(next,SS.time(w));return}
+   gold?SFX.gold():SFX.yes();const w=SS.yes(ww);if(gold){flash('Golden word!',1);confetti();later(()=>cheer('gold'),500)}else if(!SS.loud(w))later(()=>cheer('yes'),380);moment(next,SS.time(w));return}
   cells('bad');SFX.no();const w=SS.do('no');cur.miss++;
   if(cur.miss>2){later(()=>{v=[...ww];ok=v.map(()=>0);cells();res[cur.at]='c';count();later2.push(ww);if(day){S.dc.f[ww]=1;save()}cheer('skip')},1000);later(next,3600);return}
   /* the whole word is cleared, so the next try comes from memory and not from the letters that were right */
