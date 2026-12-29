@@ -179,7 +179,7 @@ function slipOf(x){const w=x.w,lo=w.toLowerCase(),good=t=>t&&t.toLowerCase()!==l
  const mine=(S.w[w]?.x||[]).map(q=>q[1]).filter(t=>good(t)&&t[0].toLowerCase()===lo[0]&&Math.abs(t.length-w.length)<2&&!/(.)\1$/.test(t)&&[...t].filter((c,j)=>c.toLowerCase()!==lo[j]).length<=2&&why(x,t).k!=='guess').pop();
  if(mine)return mine;if(good(OOPS[w]))return OOPS[w];
  const l=TURNS.filter(([a])=>a.test(w)).map(([a,b])=>w.replace(a,b)),h=HUSH[w];if(h&&w.includes(h))l.unshift(w.slice(0,w.lastIndexOf(h))+w.slice(w.lastIndexOf(h)+h.length));return l.find(good)}
-const slipFit=x=>x.w.length>3&&!/[ '-]/.test(x.w)&&!!slipOf(x);
+const slipFit=x=>!x.own&&x.w.length>3&&!/[ '-]/.test(x.w)&&!!slipOf(x);
 
 let SL=null;
 V.slip=i=>{const old=shuf(WORDS.filter(x=>S.w[x.w]?.x?.length&&slipFit(x)&&LEVELS[x.l].g>2)).slice(0,2),own=choose(i,8,slipFit),list=[...new Set([...old,...own,...choose(i,8,slipFit),...shuf(LEVELS.filter(l=>l.g===LEVELS[i].g).flatMap(l=>l.w).filter(slipFit))])].slice(0,6),W=LEVELS[i].world;if(list.length<4)return go('snake',i);ahead(list);world(W);

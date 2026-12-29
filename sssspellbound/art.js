@@ -24,6 +24,12 @@ face:{none:['Nothing',0],round:['Round glasses',0],nose:['Clown nose',20],patch:
 neck:{none:['Nothing',0],bow:['Bow tie',0],scarf:['Scarf',25],pearls:['Pearls',50],shells:['Shell necklace',65],chain:['Gold chain',95]},
 body:{none:['Nothing',0],stripes:['Stripy jumper',0],spots:['Spotty jumper',35],sport:['Sports top',55],rainbow:['Rainbow jumper',75],tux:['Fancy suit',110],cape:['Hero cape',130]},
 prop:{none:['Nothing',0],balloon:['Balloon',0],lolly:['Lollipop',30],wand:['Magic wand',50],brolly:['Umbrella',70],guitar:['Guitar',140]}};
+/* whole outfits, see outfits.js. The last three are won by learning words: fam is a kind of word in FAMILY, need is how many must be secure. */
+FITS.out={none:['Nothing',0],footy:['Footballer',120],gown:['Ball gown',150],astro:['Astronaut',170],super:['Superhero',180],skate:['Skater',160],spy:['Secret spy',150],rocker:['Rock star',190],
+knight:['Knight',0,{fam:'quiet',need:10}],dino:['Dinosaur',0,{fam:'twins',need:20}],mermaid:['Mermaid',0,{fam:'pairs',need:30}]};
+const OUTACT={astro:'drift',footy:'kick',gown:'waltz',super:'zoom',skate:'ollie',spy:'sneak',rocker:'solo',knight:'clank',dino:'stomp',mermaid:'swim'};
+const FAMILY={quiet:{n:'with a silent letter, like knee',re:/^(kn|wr|gn|hones|honou|hour|answer|listen|island|sword|castle|whistle|wrestle|muscle|scissors|scene|column|salmon|aisle|plumber|debt|doubt|subtle|soften|often|autumn|hymn|half|calves|halves|walk|talk|could|would|should|ghost|rhyme|rhythm|guess|guard|guide|build|guest|tomb|lamb|limb|climb|thumb|comb|crumb|sign|design|foreign|campaign|science|chemist|two|who|whose|whom|whole)/},
+twins:{n:'with double letters, like puppy',re:/([a-z])\1/},pairs:{n:'with two vowels together, like rain',re:/ai|ay|ea|ee|ie|oa|oi|oo|ou|ue|ui|au/}};
 /* trophies cannot be bought. need: rounds with no mistakes, or days with all five right */
 const TROPHY={gold:{n:'Gold ring',at:'ring',need:1,c:'#ffc928'},ruby:{n:'Ruby ring',at:'ring',need:5,c:'#e8263f'},sapphire:{n:'Sapphire ring',at:'ring',need:15,c:'#2f6bff'},emerald:{n:'Emerald ring',at:'ring',need:30,c:'#12b265'},diamond:{n:'Diamond ring',at:'ring',need:50,c:'#dff6ff'},rainbow:{n:'Rainbow ring',at:'ring',need:100,c:'#ff7ad9'},medal:{n:'Champion medal',at:'neck',need:3,five:1,c:'#ffc928'}};
 /* everything a snake has on, as one string: hat|face|neck|body|prop|ring */

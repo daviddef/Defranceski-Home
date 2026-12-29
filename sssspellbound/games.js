@@ -13,7 +13,9 @@ setInterval(()=>{if(!S.timer||!TM||TM.w||document.hidden||!document.querySelecto
 function flipClock(){S.timer=S.timer?0:1;if(TM&&!TM.w){TM.left=TM.all;TM.lead=.5}SFX.tick();save();ring();flash(S.timer?'Clock on':'Clock off',1)}
 function finish(i,g,errs,clean,per,extra={}){did(g,i);const st=starFor(errs),L=lvl(i);L[g]=Math.max(L[g]||0,st);if(S.fun?.g===g&&S.fun.i===i)S.fun=null;const gm=clean*per+st;S.gem+=gm;warm();const won=perfect(!errs);save();SFX.win();confetti();go('result',{i,g,st,gm,...won,...extra})}
 /* a round with no mistakes counts towards the trophies. five: today's five were all right as well */
-const cups=t=>t.five?S.five||0:S.perf||0;
+const cups=t=>t.fam?WORDS.filter(x=>FAMILY[t.fam].re.test(x.w)&&solid(x)).length:t.five?S.five||0:S.perf||0;
+/* outfits won by learning words. Once won they are owned, so forgetting a word never takes one away */
+const wonFits=()=>{const l=Object.entries(FITS.out).filter(([k,v])=>v[2]&&!S.own[k]&&cups(v[2])>=v[2].need).map(([k])=>k);if(l.length){for(const k of l)S.own[k]=1;save()}return l};
 function perfect(ok,five){if(!ok)return{};S.perf=(S.perf||0)+1;if(five)S.five=(S.five||0)+1;return{ok:1,tro:Object.keys(TROPHY).filter(k=>cups(TROPHY[k])===TROPHY[k].need&&(five||!TROPHY[k].five))}}
 
 /* ---------- Potion: build the word from sound chunks ---------- */
@@ -163,21 +165,24 @@ V.snake=i=>{const list=choose(i,5),w=seen(LEVELS[i].world),W=WORLDS[w],[ca,cb,cc
  raf=requestAnimationFrame(frame);stops.push(()=>{cancelAnimationFrame(raf);SN=null});word()};
 
 /* ---------- Crossword ---------- */
-function weave(ws){let best=null;for(let z=0;z<260;z++){const cells={},put=[];const at=(a,b)=>cells[a+','+b];
+/* tries many layouts and keeps the one with the most words in the smallest square, so the boxes are big */
+function weave(ws){let best=null;for(let z=0;z<220;z++){const cells={},put=[];const at=(a,b)=>cells[a+','+b];
   for(const x of shuf(ws.filter(x=>x.w.length>1&&x.w===x.w.toLowerCase()))){if(put.length>=6)break;const w=x.w;let opts=[];if(!put.length)opts=[[0,0,z%2]];else for(const k in cells){const [a,b]=k.split(',').map(Number);for(let j=0;j<w.length;j++)if(w[j]===cells[k])for(const d of[0,1])opts.push(d?[a,b-j,1]:[a-j,b,0])}
    opts=shuf(opts).filter(([a,b,d])=>{const dx=d?0:1,dy=d?1:0;if(at(a-dx,b-dy)||at(a+dx*w.length,b+dy*w.length))return false;let cross=0;
     for(let j=0;j<w.length;j++){const p=a+dx*j,q=b+dy*j,v=at(p,q);if(v){if(v!==w[j])return false;cross++}else if(at(p+dy,q+dx)||at(p-dy,q-dx))return false}
     const xs=[...put.map(o=>o.a),a,...put.map(o=>o.d?o.a:o.a+o.x.w.length-1),d?a:a+w.length-1],ys=[...put.map(o=>o.b),b,...put.map(o=>o.d?o.b+o.x.w.length-1:o.b),d?b+w.length-1:b];
     return cross<w.length&&Math.max(...xs)-Math.min(...xs)<11&&Math.max(...ys)-Math.min(...ys)<10});
    if(opts.length){const [a,b,d]=opts[0];put.push({x,a,b,d});for(let j=0;j<w.length;j++)cells[(d?a:a+j)+','+(d?b+j:b)]=w[j]}}
-  const sc=put.length;if(!best||sc>best.sc)best={sc,put,cells};if(sc>=6)break}return best}
+  const K=Object.keys(cells).map(k=>k.split(',').map(Number)),wd=q=>Math.max(...K.map(k=>k[q]))-Math.min(...K.map(k=>k[q]))+1,sc=put.length*4-Math.max(wd(0),wd(1)*1.1);if(!best||sc>best.sc)best={sc,put,cells}}return best}
 let CW=null;
 V.cross=i=>{world(LEVELS[i].world);const {put,cells}=weave(choose(i,10,x=>x.w.length>1&&x.w===x.w.toLowerCase())),_=ahead(put.map(p=>p.x)),ks=Object.keys(cells).map(k=>k.split(',').map(Number)),x0=Math.min(...ks.map(k=>k[0])),y0=Math.min(...ks.map(k=>k[1])),cols=Math.max(...ks.map(k=>k[0]))-x0+1,rows=Math.max(...ks.map(k=>k[1]))-y0+1;
  const C={};ks.forEach(([a,b])=>C[a+','+b]={ch:cells[a+','+b],v:'',ok:0,bad:0});put.forEach(p=>{p.k=[...p.x.w].map((_,j)=>(p.d?p.a:p.a+j)+','+(p.d?p.b+j:p.b));p.miss=0;p.done=0;p.res=''});
  let cur=put[0],pos=0,errs=0,busy=false;CW={put,cur:()=>cur};
  const ap=put.some(p=>p.x.w.includes("'"));
- show(bar('<span id="nth"></span>','home',HEAR,1)+`<div class="game"><div class="in"><div id="sb"></div><div class="cw" id="cw" style="--cr:${(cols/rows).toFixed(3)};grid-template-columns:repeat(${cols},minmax(0,1fr));max-width:min(${cols*50}px,${cols/rows*44}vh)"></div>${kb(ap)}</div></div>`);
- const draw=()=>{$('nth').innerHTML=dots(put.map(p=>p.res),put.indexOf(cur));$('sb').innerHTML=sentBox(cur.x);$('cw').innerHTML=ks.map(([a,b])=>{const k=a+','+b,q=C[k],on=cur.k.includes(k);return `<button data-do="cell ${k}" style="grid-area:${b-y0+1}/${a-x0+1}" class="${q.ok?'ok':q.bad?'bad':on?'on':''} ${cur.k[pos]===k?'cur':''}" aria-label="${q.v||'empty'}">${esc(q.v)}</button>`}).join('')};
+ /* numbers run from the top left, as in a printed crossword */
+ const nums={};{let n=0;const st=new Set(put.map(p=>p.k[0]));for(const k of ks.map(q=>q.join()).filter(k=>st.has(k)).sort((a,b)=>{const [p,q]=a.split(','),[r,s]=b.split(',');return q-s||p-r}))nums[k]=++n}
+ show(bar('<span id="nth"></span>','home',HEAR,1)+`<div class="game scn">${place(LEVELS[i].world)}<div class="in"><div id="sb"></div><div class="cw" id="cw" style="--cr:${(cols/rows).toFixed(3)};grid-template-columns:repeat(${cols},minmax(0,1fr));max-width:min(${cols*50}px,${cols/rows*44}vh)"></div>${kb(ap)}</div></div>`);
+ const draw=()=>{$('nth').innerHTML=dots(put.map(p=>p.res),put.indexOf(cur));$('sb').innerHTML=sentBox(cur.x).replace('id="sent">',`id="sent"><b class="cn" aria-label="${nums[cur.k[0]]} ${cur.d?'down':'across'}">${nums[cur.k[0]]}<i>${cur.d?'↓':'→'}</i></b>`);$('cw').innerHTML=ks.map(([a,b])=>{const k=a+','+b,q=C[k],on=cur.k.includes(k);return `<button data-do="cell ${k}" style="grid-area:${b-y0+1}/${a-x0+1}" class="${q.ok?'ok':q.bad?'bad':on?'on':''} ${cur.k[pos]===k?'cur':''}" aria-label="${q.v||'empty'}">${nums[k]?`<small>${nums[k]}</small>`:''}${esc(q.v)}</button>`}).join('')};
  /* going back to a word carries on with the time it had left */
  const tick1=p=>{if(p.tm)TM=p.tm;else{clock(14+3.5*p.x.w.length,()=>!!WY);p.tm=TM}};
  const free=()=>{pos=cur.k.findIndex(k=>!C[k].v);if(pos<0)pos=0};
@@ -204,11 +209,11 @@ V.cross=i=>{world(LEVELS[i].world);const {put,cells}=weave(choose(i,10,x=>x.w.le
 const checkSet=i=>LEVELS.filter(l=>l.i>=i&&quick(l)&&!skip(l)&&!open(l.i)&&!lvl(l.i).chk&&!lvl(l.i).story).slice(0,3).map(l=>l.i);
 let DU=null;
 /* a check asks three words from each of three levels, and up to two old words that need another go */
-const checkWords=set=>{const d=today(),b=shuf(WORDS.filter(x=>!set.includes(x.l)&&toDo(x)&&S.w[x.w].t!==d)).slice(0,2);return shuf([...new Set([...set.flatMap(j=>shuf(LEVELS[j].w).slice(0,3)),...teacher(2),...b])])};
+const checkWords=set=>{const d=today(),b=shuf(pool().filter(x=>!set.includes(x.l)&&toDo(x)&&S.w[x.w].t!==d)).slice(0,2);return shuf([...new Set([...set.flatMap(j=>shuf(LEVELS[j].w).slice(0,3)),...teacher(2),...b])])};
 /* a level duel leaves out words that are already right */
 const duelWords=i=>{const l=shuf(LEVELS[i].w.filter(x=>!solid(x))),n=Math.min(8,l.length+3);return shuf([...l.slice(0,l.length>7?l.length:n),...choose(i,l.length>7?2:n-l.length,x=>x.l!==i)])};
 /* words that still need practice, the ones wrong last time and not yet tried today first */
-const needsWork=()=>{const T=tonight(),d=today(),r=x=>(S.w[x.w].t===d?2:0)+(stand(x.w)==='part');return [...T,...shuf(WORDS.filter(x=>toDo(x)&&!T.includes(x))).sort((a,b)=>r(a)-r(b))]};
+const needsWork=()=>{const T=tonight(),d=today(),r=x=>(S.w[x.w].t===d?2:0)+(stand(x.w)==='part');return [...T,...shuf(pool().filter(x=>toDo(x)&&!T.includes(x))).sort((a,b)=>r(a)-r(b))]};
 V.duel=(i,chk)=>{const day=i==='day'?daily():null,rev=!!day||i==='due'||i==='fix',set=chk?checkSet(i):[i],list=(day?fiveLeft().map(w=>BY[w]):i==='fix'?needsWork().slice(0,8):rev?shuf([...new Set([...teacher(2),...shuf(due())])].slice(0,8)):chk?checkWords(set):duelWords(i)).map((x,at)=>({x,at:day?day.w.indexOf(x.w):at,first:!day||!day.r[x.w]}));if(!list.length)return go('home');ahead(list.map(o=>o.x));
  const lv=day?nowLevel():rev?list[0].x.l:i;world(LEVELS[lv].world);const total=day?day.w.length:list.length;if(i==='due')S.rev=today();const k0=known(yearWords(LEVELS[lv].g));let q=[...list],cur,v,ok,won=0,ghost=0,busy=false,solo=0,res=day?day.w.map(w=>day.r[w]==='y'?'a':day.f[w]?'b':''):Array(total).fill(''),missed=[],golds=[],later2=[];
  DU={cur:()=>cur.x,busy:()=>busy,left:()=>[...cur.x.w].filter((_,j)=>!ok[j]).join('')};
