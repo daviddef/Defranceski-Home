@@ -155,9 +155,10 @@ h1{text-wrap:balance}.home h1,.stage h1,.hat h1{paint-order:stroke;-webkit-text-
 @media(max-height:620px){.spell .host{min-height:116px;flex-basis:116px}.spell .in{gap:8px}}
 
 /* players */
-.home .me{position:absolute;top:0;left:0;z-index:2;min-height:44px;padding:4px 16px;font-size:18px;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home .me b{margin-right:8px}.home .me small{font-size:15px;font-weight:400;text-decoration:underline}
+.home .me{position:absolute;top:0;left:0;z-index:2;min-height:44px;padding:4px 16px;font-size:18px;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.picks.lots{gap:4px}.bar .picks.lots button:not(.on){width:38px}@media(max-width:360px){.kb2 .in{gap:8px}.picks{gap:4px}.bar .picks .on{padding:0 9px;font-size:17px}}.home .me b{margin-right:8px}.home .me small{font-size:15px;font-weight:400;text-decoration:underline}
 .faces{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,170px));justify-content:center;gap:12px;width:100%;margin-block:auto}.faces>div{display:grid;gap:10px}.faces .yb{flex-direction:row;justify-content:center;gap:8px;padding:10px 8px;font-size:18px;font-weight:700}.faces .yb small{color:var(--hot,#b80f4c);text-decoration:underline}.join>.go{display:block;margin:16px auto 0}.join .ask{color:#b80f4c;font-weight:700}.faces button{padding:10px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:6px}.faces span{height:126px;display:grid;place-items:center}.faces img,.faces svg{height:126px;max-width:100%}.faces b{font-size:24px;overflow-wrap:anywhere}
-.picks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.picks button{font-size:18px;min-height:46px;padding:4px 18px}.picks .on{background:var(--gold)}
+/* children in the Grown-ups bar */
+.kb2{position:sticky;top:0;z-index:6}.bar:has(+.rep){position:sticky;top:0;z-index:6}.kb2 .in{gap:12px}.kb2 .in>button{width:44px;padding:0;display:grid;place-items:center}.picks{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.picks button:first-child{margin-left:auto}.bar .picks button{flex:none;width:44px;height:44px;border-radius:50%;padding:0;font-size:18px;font-weight:700}.bar .picks .on{flex:0 1 auto;width:auto;min-width:64px;border-radius:22px;padding:0 14px;background:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pe.one{grid-template-columns:minmax(0,1fr) 46px}.how{padding-left:24px;margin-top:8px}.how li{margin-block:6px}
 #gc{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}#gc text{font:14px Andika,sans-serif;fill:#5b5d66}#gv{margin-top:8px}
 /* while playing, a double tap or a second finger never zooms the page */
@@ -213,3 +214,5 @@ svg.coin{width:1.15em!important;height:1.15em!important;display:inline-block!imp
 /* practice letters: an orange ring, unlike the hearts, underlines and tiles that explain a word */
 .pl{box-shadow:0 0 0 .1em #e8590c;border-radius:.45em;padding:0 .14em;margin:0 .13em;-webkit-print-color-adjust:exact;print-color-adjust:exact}.spots b.pl{background:none;margin:3px 0 3px 3px;box-shadow:0 0 0 3px #e8590c;border-radius:12px}.lg{margin-top:12px}.lg>:first-child{display:inline-block;min-width:1.5em;text-align:center;margin-right:6px;font-size:1.15em}.tag.np{font-weight:400}
 .pzt{position:absolute;right:10px;top:10px;z-index:3}
+/* the voice is late or off */
+#vo{position:fixed;left:0;right:0;top:70px;display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none;z-index:10;font-size:20px}#vo b,#vo button{background:var(--paper);color:var(--ink);border-radius:16px;padding:8px 16px;box-shadow:0 3px 10px rgb(0 0 0/.3)}#vo button{pointer-events:auto;min-height:48px;background:var(--pink);color:#fff}

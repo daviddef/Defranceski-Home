@@ -193,28 +193,46 @@ const coins=()=>S.gem-S.spent,tickets=()=>S.tix-S.used;
 
 /* sound: recordings in voice/, played through one audio context. voice.js says where each clip starts. */
 let ac;const audio=()=>{if(!ac)try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ac=new(window.AudioContext||window.webkitAudioContext)}catch{}return ac};
-const banks=new Map;
+/* bytes: a file on its way or waiting. A failed download is tried three times. banks: files ready to play */
+const files=new Map,banks=new Map,wait=ms=>new Promise(y=>setTimeout(y,ms));
+function bytes(id){let p=files.get(id);if(p)return p;
+ const get=async()=>{const c=new AbortController,t=setTimeout(()=>c.abort(),45000);try{const r=await fetch(`voice/${id}.mp3`,{priority:'high',signal:c.signal});if(!r.ok)throw 0;return await r.arrayBuffer()}finally{clearTimeout(t)}};
+ p=get().catch(()=>wait(600).then(get)).catch(()=>wait(1500).then(get));files.set(id,p);p.catch(()=>{if(files.get(id)===p)files.delete(id)});return p}
 function bank(id){let b=banks.get(id);if(b){banks.delete(id);banks.set(id,b);return b}if(!audio())return Promise.reject();
- b=fetch(`voice/${id}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((y,n)=>ac.decodeAudioData(d,y,n)));
- b.catch(()=>banks.delete(id));banks.set(id,b);for(const k of banks.keys())if(banks.size>7&&k!=='sfx'&&k!=='extra')banks.delete(k);return b}
+ b=bytes(id).then(d=>{files.delete(id);return new Promise((y,n)=>ac.decodeAudioData(d,y,n))});
+ b.catch(()=>{if(banks.get(id)===b)banks.delete(id)});banks.set(id,b);
+ /* word files are small, so more of them stay ready than the long ones */
+ const small=k=>/w$/.test(k),old=[...banks.keys()].filter(k=>k!=='sfx'&&k!=='extra'&&small(k)===small(id));while(old.length>(small(id)?14:6))banks.delete(old.shift());return b}
+/* fetch the word files a game is about to need, one at a time and in order, so no word has to wait for its voice */
+let aheadN=0;async function ahead(l){const n=++aheadN;for(const id of [...new Set(l.map(x=>LEVELS[x.l].id+'w'))].slice(0,12)){if(n!==aheadN)return;if(!banks.has(id))try{await bytes(id)}catch{}}}
+/* A phone can leave the sound switched off or frozen, after a call or another app. True once it really runs. */
+let stuck=false;
+async function awake(){if(!audio())return false;const live=async()=>{if(ac.state!=='running')return false;const t=ac.currentTime;for(let k=0;k<6;k++){await wait(50);if(ac.currentTime>t)return true}return false};
+ if(await live())return true;try{await Promise.race([ac.resume(),wait(500)])}catch{}if(await live())return true;stuck=true;return false}
+/* a note under the bar when the voice is late or silent, with a button to try again */
+let again=null;const note=(t,b)=>{const o=$('vo');if(o)o.innerHTML=t?`<b>${t}</b>${b?`<button id="vb">${b}</button>`:''}`:''};
+document.addEventListener('click',e=>{if(e.target.id!=='vb')return;note('');const f=again;f?.()});
 function clipAt(buf,[s,len],when,o={}){const n=ac.createBufferSource(),g=ac.createGain();n.buffer=buf;n.playbackRate.value=o.rate||1;g.gain.value=o.vol||1;n.connect(g).connect(ac.destination);n.start(when,Math.max(0,s+(o.shift||0)),len+.1);return n}
 let sayN=0,playing=[];
-/* play clips one after another with a short breath between them. False means there is no recording to play. */
-async function speak(id,parts,gap=.32){const n=++sayN;quiet();if(!parts?.every(c=>c?.length>1)||!parts.length)return false;let bufs;
- try{bufs=await Promise.race([Promise.all(parts.map(c=>bank(c[2]||id))),new Promise((y,x)=>setTimeout(x,6000))])}catch{return n!==sayN}
- if(n!==sayN)return true;let t=ac.currentTime+.04;parts.forEach((c,i)=>{playing.push(clipAt(bufs[i],c,t));t+=c[1]+gap});return true}
+/* Play clips one after another with a short breath between them. The first clip starts as soon as its own file is in.
+   False means there is no recording to play. shy: say nothing when it fails, for cheers. */
+async function speak(id,parts,gap=.32,shy){const n=++sayN;quiet();if(!parts?.every(c=>c?.length>1)||!parts.length)return false;
+ const late=shy?0:setTimeout(()=>n===sayN&&note('The voice is loading…'),1800);let end=0,k=0;const all=parts.map(c=>bank(c[2]||id));all.forEach(b=>b.catch(()=>{}));
+ try{for(;k<parts.length;k++){const b=await all[k];if(n!==sayN)return true;if(!k&&!await awake()){if(n===sayN&&!shy)note('The sound is off.','Turn it on');return true}if(n!==sayN)return true;
+  clearTimeout(late);if(!shy)note('');const t=Math.max(end,ac.currentTime+.04);playing.push(clipAt(b,parts[k],t));end=t+parts[k][1]+gap}return true}
+ catch{return n!==sayN||k>0}finally{clearTimeout(late)}}
 function quiet(){playing.forEach(p=>{try{p.stop()}catch{}});playing=[];try{synth?.cancel();TTS?.stop?.()}catch{}}
-const hush=()=>{sayN++;quiet()};
+const hush=()=>{sayN++;aheadN++;note('');quiet()};
 /* without a recording: Claude's voice if the page has it, else the device's */
 let TTS=null;if(window.claude?.use)window.claude.use('tts').then(t=>{TTS=t},()=>{});
 const synth=window.speechSynthesis,nice=v=>(/premium|natural|neural/i.test(v.name+v.voiceURI)?8:/enhanced/i.test(v.name+v.voiceURI)?6:0)+(/en.AU/i.test(v.lang)?3:/en.GB/i.test(v.lang)?2:0)-(/compact|eloquence|espeak/i.test(v.voiceURI)?4:0);
 async function say(t,rate=.85){const n=++sayN;quiet();if(TTS)try{await TTS.speak(t,{language:'en',rate});return true}catch(e){if(n!==sayN||e?.code==='viewer_stopped')return true}
  try{const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return false;const u=new SpeechSynthesisUtterance(t);u.voice=vs.sort((a,b)=>nice(b)-nice(a))[0];u.lang=u.voice.lang;u.rate=rate;synth.speak(u);return true}catch{return false}}
-async function hear(x,short){const id=LEVELS[x.l].id,c=VOICE[id]?.w[x.w],n=sayN+1;if(c?.length===4){const one=[c[0],c[1],id+'w'];if(await speak(id,short?[one]:[one,c.slice(2),one],.42))return}
- if(n!==sayN)return;const ok=await say(short?x.w:`${x.w}. ${x.s.replace('___',x.w)} ${x.w}.`);if(!ok&&n+1===sayN)flash(x.w)}
-async function tell(i,b){const l=LEVELS[i],n=sayN+1;if(!await speak(l.id,[VOICE[l.id]?.b[b]])&&n===sayN)say(b<3?l.beats[b][1]:l.chant,.95)}
+async function hear(x,short){again=()=>hear(x);const id=LEVELS[x.l].id,c=VOICE[id]?.w[x.w],n=sayN+1;if(c?.length===4){const one=[c[0],c[1],id+'w'];if(await speak(id,short?[one]:[one,c.slice(2),one],.42))return}
+ if(n!==sayN)return;const ok=await say(short?x.w:`${x.w}. ${x.s.replace('___',x.w)} ${x.w}.`);if(n+1!==sayN)return;if(!ok)flash(x.w);note('The voice didn’t load.','Try again')}
+async function tell(i,b){again=()=>tell(i,b);const l=LEVELS[i],n=sayN+1;if(!await speak(l.id,[VOICE[l.id]?.b[b]])&&n===sayN)say(b<3?l.beats[b][1]:l.chant,.95)}
 const CHEER={yes:[0,1,2,3,4,5],no:[6,7,8,9],skip:[10],gold:[11]};
-const cheer=k=>{const c=CHEER[k];return speak('extra',[VOICE.extra?.c[c[Math.random()*c.length|0]]])};
+const cheer=k=>{const c=CHEER[k];return speak('extra',[VOICE.extra?.c[c[Math.random()*c.length|0]]],.32,1)};
 /* sound effects. The first sound in the file tells how far this browser's decoder shifts it. */
 let fxBuf=null,fxShift=0;const fxLoad=()=>fxBuf||bank('sfx').then(b=>{const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.03)i++;fxShift=Math.min(.08,Math.max(-.08,i/b.sampleRate-VOICE.sfx.on));fxBuf=b},()=>{});
 function fx(k,o={}){const c=VOICE.sfx?.[k];if(!c)return;if(!fxBuf){fxLoad();return}try{clipAt(fxBuf,c,ac.currentTime,{...o,shift:fxShift-.004}).addEventListener('ended',()=>{})}catch{}}
@@ -238,7 +256,7 @@ document.addEventListener('pointerdown',e=>{if(e.button!==0)return;let b=e.targe
  if(b&&!b.disabled){e.preventDefault();if(k){lift(e);b.classList.add('dn');down.set(e.pointerId,b)}keyFn?.(b.dataset.k)}});
 for(const n of['pointerup','pointercancel'])document.addEventListener(n,lift);
 /* phones only allow sound after a touch */
-for(const n of['pointerup','touchend','keydown'])document.addEventListener(n,()=>{if(audio()&&ac.state!=='running')ac.resume?.();if(!fxBuf&&!banks.has('sfx')){fxLoad();bank('extra').catch(()=>{})}},true);
+for(const n of['pointerup','touchend','keydown'])document.addEventListener(n,()=>{if(stuck&&ac){stuck=false;try{ac.close()}catch{}ac=null}if(audio()&&ac.state!=='running')ac.resume?.();if(!fxBuf&&!banks.has('sfx')){fxLoad();bank('extra').catch(()=>{})}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(b.dataset.go){const [v,...a]=b.dataset.go.split(' ');go(v,...a.map(x=>/^\d+$/.test(x)?+x:x))}
  else if(b.dataset.k!=null){if(!e.detail)keyFn?.(b.dataset.k)}
