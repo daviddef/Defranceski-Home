@@ -33,7 +33,9 @@ const players=()=>who.list.filter(p=>!p.x),many=()=>players().length>1,callName=
 const peek=id=>id===who.cur?S:mem[id]||={...blank(),...fair(read(slot(id)))};
 let S={...blank(),...fair(read(slot(who.cur)))},DB=null,refOf=null,whoRef=null,dbRef=null,dbT,dirty=false;
 const local=()=>write(slot(who.cur),S);
-function save(){S.u=Date.now();dirty=true;local();push()}
+/* what else to do after a save */
+const saved=[];
+function save(){S.u=Date.now();dirty=true;local();push();saved.forEach(f=>f())}
 async function send(r,s){dirty=false;try{await r.set({json:JSON.stringify(s)})}catch{if(r===dbRef)dirty=true}}
 function push(){if(!dbRef)return;clearTimeout(dbT);dbT=setTimeout(()=>send(dbRef,S),1200)}
 function flush(){clearTimeout(dbT);return dirty&&dbRef?send(dbRef,S):null}
@@ -45,10 +47,18 @@ async function dropPlayer(id){const p=who.list.find(q=>q.id===id);if(!p||!many()
 /* the same player list on two devices: the newest word on each player wins */
 function mergeWho(l){const m=new Map(who.list.map(p=>[p.id,p]));for(const p of l)if(!m.has(p.id)||(p.u||0)>(m.get(p.id).u||0))m.set(p.id,p);const was=who.cur;who.list=[...m.values()];
  for(const p of who.list)if(p.x&&p.id!==was)delete mem[p.id];if(!players().length)who.list[0].x=0;if(me().x)use(players()[0].id);write(WHO,who)}
+/* Coins on matched devices. cn = {device: [turn, coins earned, coins spent, perfect rounds]}, and each device writes only its own line,
+   so what two devices earn while apart adds up. ledger puts anything new here on this device's line. */
+const PURSE=['gem','spent','perf'];
+function ledger(s,dev){const cn=s.cn||={},l=cn[dev]||[0,0,0,0],n=PURSE.map((k,i)=>(s[k]||0)-Object.keys(cn).reduce((t,d)=>d===dev?t:t+cn[d][i+1],0));if(n.some((v,i)=>v!==l[i+1]))cn[dev]=[l[0]+1,...n]}
+/* two records of one word. The newer one wins, but a day it was learnt or turned golden, and the higher counts, are never lost */
+function bestWord(a,b){const[n,o]=(b.u||0)>(a.u||0)?[b,a]:[a,b],r={...o,...n},low=(x,y)=>x&&y?Math.min(x,y):x||y;if(a.g||b.g)r.g=1;for(const k of['l','gd'])if(low(a[k],b[k]))r[k]=low(a[k],b[k]);
+ for(const k of['n','m','a','c'])if(a[k]!=null||b[k]!=null)r[k]=Math.max(a[k]||0,b[k]||0);if((n.m||0)<=(o.m||0)&&(o.b||0)>(n.b||0)){r.b=o.b;r.d=Math.max(o.d||0,n.d||0)}return r}
 /* two devices: keep the best of both */
 function merge(o){fair(o);const n=(o.u||0)>(S.u||0)?o:S,r={...blank(),...n};
  for(const k of['gem','spent','tix','used','perf','five','gift'])r[k]=Math.max(S[k]||0,o[k]||0);
- r.w={...S.w};for(const k in o.w||{}){const a=S.w[k],b=o.w[k];r.w[k]=a?{...((b.u||0)>(a.u||0)?b:a),g:a.g||b.g||0}:b}
+ r.w={...S.w};for(const k in o.w||{}){const a=S.w[k],b=o.w[k];r.w[k]=a?bestWord(a,b):b}
+ delete r.cn;if(S.cn){r.cn={...S.cn};if(o.cn){ledger(S,read(KEY+'-match')?.dev||'d');r.cn={...S.cn};for(const d in o.cn)if(!r.cn[d]||o.cn[d][0]>r.cn[d][0])r.cn[d]=o.cn[d];PURSE.forEach((k,i)=>r[k]=Object.values(r.cn).reduce((t,l)=>t+l[i+1],0))}}
  r.lv={};for(const k of new Set([...Object.keys(S.lv),...Object.keys(o.lv||{})])){r.lv[k]={};for(const x of[S.lv[k]||{},o.lv?.[k]||{}])for(const y in x)r.lv[k][y]=Math.max(r.lv[k][y]||0,+x[y])}
  r.hatch=Math.max(S.hatch||0,o.hatch||0);r.hday=Math.max(S.hday||0,o.hday||0);r.egg=Math.max(0,...[S,o].filter(x=>(x.hatch||0)===r.hatch).map(x=>x.egg||0));
  if(S.pl||o.pl){r.pl={...S.pl};for(const k in o.pl||{}){const a=r.pl[k],b=o.pl[k];r.pl[k]=!a||b.t>a.t||b.t===a.t&&(b.md>a.md||b.md===a.md&&b.h.length>a.h.length)?b:a}}

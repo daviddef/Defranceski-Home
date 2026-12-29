@@ -25,7 +25,7 @@ V.toot=i=>{const plainW=x=>x.w===x.w.toLowerCase()&&/^[a-z]+$/.test(x.w)&&x.w.le
  const burst=(a,b,c,n=14)=>{if(calm)n=5;for(let j=0;j<n;j++){const q=Math.random()*7,v=70+Math.random()*200;G.bits.push({x:a,y:b,vx:Math.cos(q)*v,vy:Math.sin(q)*v-60,c,a:1,r:2+Math.random()*5})}};
  const shoot=()=>{if(G.over||G.cool>0)return;G.cool=.32;G.hop=.3;const big=Math.min(1.7,1+G.combo*.09);SFX.toot(G.combo>4);G.gas.push({x:G.x,y:h-sh*.72,s:big,r:Math.random()*6,t:0})};
  const hit=(m,c)=>{const X=mx(m),Y=ears()+mh*.62;
-  if(m.u===U[G.need]){m.out=.01;m.pose=2;m.vx=(Math.random()-.5)*160;m.vy=-150;m.X=X;m.Y=ears()+mh*.5;G.combo++;G.miss=0;SFX.thud();SFX.eat(G.need);burst(X,Y,'#b6ee4a',18);say(any(G.combo>4?['MEGA BONK!','KABOOM!','STINKY!']:['BONK!','POW!','SPLAT!','PARP!']),X,Y-20,.9);G.fly.push({u:m.u,x:X,y:Y,a:0});G.need++;slots();
+  if(m.u===U[G.need]){m.out=.01;m.pose=2;m.vx=(Math.random()-.5)*160;m.vy=-150;m.X=X;m.Y=ears()+mh*.5;G.combo++;G.miss=0;SFX.thud();SFX.eat(G.need);burst(X,Y,'#b6ee4a',18);if(!(G.king?.t<1.8))say(any(G.combo>4?['MEGA BONK!','KABOOM!','STINKY!']:['BONK!','POW!','SPLAT!','PARP!']),X,Y-20,.9);G.fly.push({u:m.u,x:X,y:Y,a:0});G.need++;slots();
    if(G.king){G.king.hp--;G.king.pose=2;G.king.pt=.7;later(()=>{if(G.king){burst(G.king.x,branch-mh*.5,'#ffd23f',10)}},120)}
    if(G.need===U.length)win();else fill()}
   else{m.pose=1;m.lt=1.1;G.combo=0;SFX.boing();say('Hee hee!',X,Y-24,.8);if(++G.miss===2){G.errs++;G.bad=1}}};
