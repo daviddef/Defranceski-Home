@@ -16,9 +16,12 @@ const KEY='sssspellbound-v1',GAP=[0,1,3,14,30];
    fit: what the snake has on beside its hat {face,neck,body,prop,ring}, gift: 1 once the free snake is picked
    perf: rounds with no mistakes, five: days with all five right, for the trophies
    fun: the game to play next as a treat after a quick check */
-const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',col:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,spd:3,pri:{},dc:null,dh:[],fit:{},gift:0,perf:0,five:0,v:9,u:0});
+const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',col:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,spd:3,pri:{},dc:null,dh:[],fit:{},gift:0,perf:0,five:0,sp:{},v:10,u:0});
+/* what one go of a bonus game costs. Bonus tickets were a separate reward before version 10: each one left over turned into the coins for one go */
+const GO=10;
 /* saves from before snakes could be decorated: lime, ocean and berry became free, so coins spent on them come back, and the last colour worn is remembered */
-const fair=o=>{if(!o)return o;if(COLOURS.includes(o.skin))o.col=o.skin;if(o.v>=9)return o;const own=o.own||{};o.spent=Math.max(0,(o.spent||0)-(own.lime?20:0)-(own.ocean?30:0)-(own.berry?70:0));if(!o.col)o.col='coral';o.v=9;return o};
+const fair=o=>{if(!o)return o;if(COLOURS.includes(o.skin))o.col=o.skin;if(!(o.v>=9)){const own=o.own||{};o.spent=Math.max(0,(o.spent||0)-(own.lime?20:0)-(own.ocean?30:0)-(own.berry?70:0));if(!o.col)o.col='coral'}
+ if(!(o.v>=10)){const c=Math.max(0,(o.tix||0)-(o.used||0))*GO;o.gem=(o.gem||0)+c;if(o.gs!=null)o.gs+=c;o.used=o.tix||0;o.v=10}return o};
 /* Players. who.list holds {id, n:name, u:changed, x:removed} and who.cur is the one playing on this device.
    The first player's progress stays under KEY, where it was before there were players, so old saves carry on. */
 const WHO=KEY+'-players',FIRST='p0',slot=id=>id===FIRST?KEY:KEY+'-'+id,mem={};
@@ -57,10 +60,10 @@ function merge(o){fair(o);const n=(o.u||0)>(S.u||0)?o:S,r={...blank(),...n};
  const p=(o.pu||0)>(S.pu||0)?o:S;r.prizes=p.prizes;r.pu=p.pu;r.all=p.all;r.pri=p.pri||{};r.skip1=p.skip1;r.from=p.from;r.yr=p.yr;return r}
 async function pull(r){const id=who.cur;try{const s=await r.get();if(s.metadata?.fromCache||id!==who.cur)return;if(s.exists)S=merge(JSON.parse(s.data().json));local();return true}catch{}}
 /* start saving the current player online, but only once what is there has been read and merged */
-async function attach(){const id=who.cur,r=refOf(id);if(await pull(r)&&id===who.cur){dbRef=r;push();if(['home','level','book','map','rewards','who'].includes(at[0]))go(...at);return true}}
+async function attach(){const id=who.cur,r=refOf(id);if(await pull(r)&&id===who.cur){dbRef=r;push();if(['home','level','book','map','rewards','who','hello'].includes(at[0]))go(...at);return true}}
 async function connect(){try{const c=window.claude;if(!c?.use)return;const [db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
  const base='data/users/'+id,w=db.doc(base+'/players'),l=await w.get();if(l.metadata?.fromCache)return;const had=many(),old=l.exists?l.data().json:'[]';mergeWho(JSON.parse(old));whoRef=w;if(JSON.stringify(who.list)!==old&&(many()||l.exists))saveWho();
- refOf=p=>db.doc(base+(p===FIRST?'/save':'/save-'+p));if(await attach())DB=db;if(!had&&many()&&at[0]==='home')go('who')}catch{}}
+ refOf=p=>db.doc(base+(p===FIRST?'/save':'/save-'+p));if(await attach())DB=db;if(!had&&many()&&['home','hello'].includes(at[0]))go('who')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden||dirty||!refOf)return;if(dbRef)pull(dbRef);else attach()});
 
 /* word records */
@@ -174,9 +177,13 @@ const treat=set=>{const i=any(set);return{g:other(i,S.last?.k),i}};
 function step(i){const s=lvl(i),z=puzzle(i),k=S.last?.k;if(quick(LEVELS[i])&&!s.chk&&!s.story)return['duel',i,1];if(!s.story)return['story',i];
  const todo=[!s.snake&&'snake',!s.potion&&!s.cross&&!s.jumble&&z].filter(Boolean);if(todo.length)return[todo.find(g=>g!==k&&(todo.length<2||g===todo[i%2]))||todo[0],i];
  return k==='duel'?[other(i),i]:['duel',i]}
-function playNext(){if(S.egg>=3)return go('hatch');if(S.jk>=3)return go('joke');if(S.fun)return go(S.fun.g,S.fun.i);const d=today(),n=nowLevel(),W=waiting(),k=S.last?.k;
+/* A child who has just started learns a rule and plays a game with it before anything is tested. The level keeps its own
+   place in the order, so nothing is skipped. From Year 3 on it is a rule from their own year, not one from the years before. */
+const fresh=(s=S)=>!s.last&&!Object.keys(s.w).length&&!Object.values(s.lv).some(o=>Object.keys(o).length)&&!s.hatch;
+const firstRule=()=>year()>2&&S.yr?LEVELS.find(l=>l.g===year()).i:nowLevel();
+function playNext(){if(fresh()){const i=firstRule();S.fun={g:'snake',i};return go('story',i)}if(S.egg>=3)return go('hatch');if(S.jk>=3)return go('joke');if(S.fun)return go(S.fun.g,S.fun.i);const d=today(),n=nowLevel(),W=waiting(),k=S.last?.k;
  /* today's five words, unless the child has done them already. Never the first thing, and never two spelling tests in a row */
- if(S.last?.d===d&&k!=='duel'&&fiveLeft().length)return go('duel','day');
+ if(S.last?.d===d&&k!=='duel'&&Object.keys(S.days).length&&fiveLeft().length)return go('duel','day');
  /* a short round of old words, once a day, but never the first thing */
  if(S.last?.d===d&&k!=='duel'&&S.rev!==d&&due().length>=6)return go('duel','due');
  const L=late().find(quick);if(L&&S.last?.d===d&&k!=='duel'&&S.lt!==d){S.lt=d;return go('duel',L.i,1)}
@@ -186,10 +193,10 @@ function playNext(){if(S.egg>=3)return go('hatch');if(S.jk>=3)return go('joke');
  const o=shuf(W).map(step);go(...o.find(q=>q[0]!==k&&q[1]!==S.last?.i)||o.find(q=>q[0]!==k)||o[0])}
 const did=(k,i)=>{S.last={k,i,d:today()};if(k!=='story')S.jk=(S.jk||0)+1};
 /* monsters caught because every word asked from their level is now right */
-const settle=()=>waiting().filter(i=>{const l=LEVELS[i].w,t=l.filter(x=>status(x.w)!=='none');if(t.length<3||!t.every(solid))return false;lvl(i).open=1;S.tix++;S.gem+=5;return true});
+const settle=()=>waiting().filter(i=>{const l=LEVELS[i].w,t=l.filter(x=>status(x.w)!=='none');if(t.length<3||!t.every(solid))return false;lvl(i).open=1;S.gem+=5;return true});
 /* Sssid's egg: three finished games make it ready, and one hatches a day. It never spoils, so a missed day costs nothing. */
 const eggOn=()=>S.egg>=3||S.hday!==today(),warm=()=>{if(eggOn())S.egg=Math.min(3,(S.egg||0)+1)};
-const coins=()=>S.gem-S.spent,tickets=()=>S.tix-S.used;
+const coins=()=>S.gem-S.spent;
 
 /* sound: recordings in voice/, played through one audio context. voice.js says where each clip starts. */
 let ac;const audio=()=>{if(!ac)try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ac=new(window.AudioContext||window.webkitAudioContext)}catch{}return ac};
@@ -202,7 +209,7 @@ function bank(id){let b=banks.get(id);if(b){banks.delete(id);banks.set(id,b);ret
  b=bytes(id).then(d=>{files.delete(id);return new Promise((y,n)=>ac.decodeAudioData(d,y,n))});
  b.catch(()=>{if(banks.get(id)===b)banks.delete(id)});banks.set(id,b);
  /* word files are small, so more of them stay ready than the long ones */
- const small=k=>/w$/.test(k),old=[...banks.keys()].filter(k=>k!=='sfx'&&k!=='extra'&&small(k)===small(id));while(old.length>(small(id)?14:6))banks.delete(old.shift());return b}
+ const small=k=>/w$/.test(k),old=[...banks.keys()].filter(k=>!/^(sfx|extra|sounds)$/.test(k)&&small(k)===small(id));while(old.length>(small(id)?14:6))banks.delete(old.shift());return b}
 /* fetch the word files a game is about to need, one at a time and in order, so no word has to wait for its voice */
 let aheadN=0;async function ahead(l){const n=++aheadN;for(const id of [...new Set(l.map(x=>LEVELS[x.l].id+'w'))].slice(0,12)){if(n!==aheadN)return;if(!banks.has(id))try{await bytes(id)}catch{}}}
 /* A phone can leave the sound switched off or frozen, after a call or another app. True once it really runs. */
@@ -230,6 +237,17 @@ async function say(t,rate=.85){const n=++sayN;quiet();if(TTS)try{await TTS.speak
  try{const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return false;const u=new SpeechSynthesisUtterance(t);u.voice=vs.sort((a,b)=>nice(b)-nice(a))[0];u.lang=u.voice.lang;u.rate=rate;synth.speak(u);return true}catch{return false}}
 async function hear(x,short){again=()=>hear(x);const id=LEVELS[x.l].id,c=VOICE[id]?.w[x.w],n=sayN+1;if(c?.length===4){const one=[c[0],c[1],id+'w'];if(await speak(id,short?[one]:[one,c.slice(2),one],.42))return}
  if(n!==sayN)return;const ok=await say(short?x.w:`${x.w}. ${x.s.replace('___',x.w)} ${x.w}.`);if(n+1!==sayN)return;if(!ok)flash(x.w);note('The voice didn’t load.','Try again')}
+/* One letter team's sound. VOICE.snd holds real recordings, made by tools/sounds.py. Until one exists the tile still lights up and a note says the sound. */
+const hasSnd=k=>VOICE.snd?.[k]?.length>1,sndClip=k=>[...VOICE.snd[k],'sounds'],SAYS={sh:'shh',ch:'ch',th:'a soft blowing sound',dh:'a buzzing sound',f:'f',k:'k',w:'w',kw:'kw',h:'h',ng:'ng',j:'j',n:'n',r:'r',m:'m'};
+const glow=(els,s=.9)=>{els=[...els];els.forEach(e=>e.classList.add('lit'));setTimeout(()=>els.forEach(e=>e.classList.remove('lit')),s*1000)};
+async function sound(k,els=()=>[]){again=()=>sound(k,els);if(!hasSnd(k)){glow(els());note(`These letters say: ${SAYS[k]}`);const n=sayN;later(()=>n===sayN&&note(''),2600);return}
+ const c=sndClip(k);if(await speak('sounds',[c]))glow(els(),c[1])}
+/* after a mistake in a letter team: its own sound with the tile lit, then the word again */
+async function teamAgain(x,t,els=()=>[]){const id=LEVELS[x.l].id,c=VOICE[id]?.w[x.w],k=sndOf(t);if(!hasSnd(k)||c?.length!==4){glow(els());return hear(x,1)}again=()=>teamAgain(x,t,els);
+ const s=sndClip(k);if(await speak(id,[s,[c[0],c[1],id+'w']],.35))glow(els(),s[1]);else hear(x,1)}
+/* a tap on any letter team tile, in a game or on a page, plays only that sound */
+document.addEventListener('click',e=>{const b=e.target.closest?.('.slots .tl,button.tm');const k=b&&/ s-(\w+)/.exec(b.className)?.[1];if(!k)return;
+ sound(k,()=>{if(b.matches('button'))return [b];const l=[...document.querySelectorAll('.slots>span')];let i=l.indexOf(b);if(i<0)return [];while(i>0&&!l[i].classList.contains('ta'))i--;const o=[l[i]];while(!l[i].classList.contains('tz')&&l[++i])o.push(l[i]);return o})});
 async function tell(i,b){again=()=>tell(i,b);const l=LEVELS[i],n=sayN+1;if(!await speak(l.id,[VOICE[l.id]?.b[b]])&&n===sayN)say(b<3?l.beats[b][1]:l.chant,.95)}
 const CHEER={yes:[0,1,2,3,4,5],no:[6,7,8,9],skip:[10],gold:[11]};
 const cheer=k=>{const c=CHEER[k];return speak('extra',[VOICE.extra?.c[c[Math.random()*c.length|0]]],.32,1)};
@@ -283,9 +301,11 @@ const teamed=(x,hot,P)=>{const H=[];x.c.forEach((c,k)=>{for(const _ of c.t)H.pus
  let o='',i=0;for(const [a,b] of G){o+=span(i,a)+`<span class="pl">${span(a,b)}</span>`;i=b}return o+span(i,x.w.length)};
 const hotWord=x=>teamed(x,1),ringWord=(x,P)=>teamed(x,1,S.w[x.w]?.a||S.w[x.w]?.m?P:null);
 /* for the boxes in a game: which team a letter is in, and whether it is joined to the next box */
-const joined=(x,j)=>{const t=x.t.find(t=>j>=t.i&&j<t.i+t.n);return t?` tl t-${t.c}${j===t.i?' ta':''}${j===t.i+t.n-1?' tz':''}`:''};
+const joined=(x,j)=>{const t=x.t.find(t=>j>=t.i&&j<t.i+t.n);return t?` tl t-${t.c} s-${sndOf(t)}${j===t.i?' ta':''}${j===t.i+t.n-1?' tz':''}`:''};
 const saysIt=s=>/^b(lows|uzz)/.test(s)?s:`says <b>${s}</b>`;
-const teamSays=x=>x.t.length?`<span class="ts">${x.t.slice(0,2).map(t=>`<span class="tm t-${t.c}">${t.k}</span> ${saysIt(t.say)}`).join(' &nbsp; ')}</span>`:'';
+/* the recording a letter team uses (qu shares its colour with wh, but not its sound), and a tile that plays it */
+const sndOf=t=>t.say==='kw'?'kw':t.c,tile=(t,k=t.k)=>`<button class="tm t-${t.c} s-${sndOf(t)}" aria-label="Hear the sound of ${t.k}">${k}</button>`;
+const teamSays=x=>x.t.length?`<span class="ts">${x.t.slice(0,2).map(t=>`${tile(t)} ${saysIt(t.say)}`).join(' &nbsp; ')}</span>`:'';
 const gapText=x=>esc(x.s).replace('___','<b aria-label="gap">_____</b>');
 const sentBox=x=>`<p class="sent" id="sent">${gapText(x)}</p>`;
 /* the speaker lives in the top corner of every spelling game */
