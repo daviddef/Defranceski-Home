@@ -77,7 +77,7 @@ const kbw=()=>`<div class="kb wkb">${keyRows(1,'<button data-k="Shift" class="sh
 let WD=null;
 V.write=i=>{const list=lineFor(i).slice(0,3);if(list.length<3)return go('snake',i);const W=LEVELS[i].world;world(W);let n=0,txt,up,fix,at1,v,miss,first,busy,errs=0,clean=0,ghost;const res=['','',''],s=()=>list[n],want=()=>s().t.split(' ');
  bank('silly').catch(()=>{});
- const say1=()=>{again=say1;const c=VOICE.silly?.s[s().k];speak('silly',[c]).then(ok=>{if(!ok)say(s().t,.8)})};
+ const say1=()=>{if(!s())return;again=say1;const c=VOICE.silly?.s[s().k];speak('silly',[c]).then(ok=>{if(!ok)say(s().t,.8)})};
  const tip=t=>{$('tip').innerHTML=t;$('tip').hidden=!t},shift=on=>{up=on;const b=document.querySelector('.shf');if(b){b.setAttribute('aria-pressed',!!on);b.closest('.kb').classList.toggle('up',!!on)}};
  show(bar('<span id="cnt"></span>','home',HEAR,1)+`<div class="game spell scn wrt">${place(W)}<div class="in"><div class="host" id="host"></div><p class="sent pg" id="sb" role="status"></p><p class="tell pillow" id="tip" role="status"></p><div id="kbx"></div></div></div>`);SS.mount($('host'));
  const page=()=>{$('sb').innerHTML=`${esc(txt)}<i class="car"></i>`||''};

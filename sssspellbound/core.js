@@ -173,7 +173,7 @@ function daily(){own();const d=today(),D=S.dc;if(D&&D.d>=d)return D;if(D)S.dh=[.
 /* the words still to ask today */
 const fiveLeft=()=>{const D=daily();return D.done?[]:D.w.filter(w=>D.r[w]!=='y'&&!D.f[w])};
 /* a treat after each quick check: a different game each time, mostly with words the check did not ask */
-const other=(i,not)=>any(['snake','jumble','potion','cross','feed','case','slip','write','write'].filter(g=>g!==not&&canPlay(g,i)));
+const other=(i,not)=>any(['snake','jumble','potion','cross','feed','case','slip','write','write','toot','line'].filter(g=>g!==not&&canPlay(g,i)));
 /* the level a crossword is made from: the one the child is up to, or the nearest one before or after it that has enough words */
 const crossAt=()=>{const n=nowLevel(),l=LEVELS.map(l=>l.i).filter(i=>unlocked(i)&&canPlay('cross',i)).sort((a,b)=>Math.abs(a-n)-Math.abs(b-n));return l[0]??LEVELS.findIndex((_,i)=>canPlay('cross',i))};
 const treat=set=>{const i=any(set);return{g:other(i,S.last?.k),i}};
