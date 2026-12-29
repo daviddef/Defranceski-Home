@@ -75,8 +75,9 @@ const smoothTrail=(P,c)=>{const out=[];let d=0,last=null,cut=true;const put=(x,y
  for(let j=0;j<P.length;j++){const p=P[j],n=P[j+1],b=P[j-1],far=q=>!q||Math.hypot(q[0]-p[0],q[1]-p[1])>c*2.3,s=far(b)?p:[(p[0]+b[0])/2,(p[1]+b[1])/2],e=far(n)?p:[(p[0]+n[0])/2,(p[1]+n[1])/2];if(far(b)&&j){last=null;cut=true}
   for(let k=0;k<=10;k++){const t=k/10,u=1-t;put(u*u*s[0]+2*u*t*p[0]+t*t*e[0],u*u*s[1]+2*u*t*p[1]+t*t*e[1])}}out.len=d;return out};
 /* The snake moves at the child's own pace, the same on every level: it tests spelling, not speed.
-   The slider beside the board sets it, 0 (slowest) to 10, and each player's choice is remembered. */
-const PACE=n=>760*.86**n,SPW=54;
+   The speed button stops the game and opens a slider, 0 (slowest) to 10. Each player's choice is remembered.
+   Steering is not spelling either: rocks and wrong turns cost nothing, and nothing here goes in the spelling record. */
+const PACE=n=>760*.86**n;
 const SNAIL='<svg viewBox="0 0 40 30" width="34" aria-hidden="true"><path d="M3 27h28c5 0 6-6 5-13" fill="none" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><path d="M35 13l-3-8M37 13l2-8" stroke="#8a5a2b" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="15" r="11" fill="#ff9a5c"/><path d="M16 15a3 3 0 1 1 3 3 6 6 0 1 1 5-6" fill="none" stroke="#a8481a" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const HARE='<svg viewBox="0 0 40 34" width="34" aria-hidden="true"><path d="M27 13L20 2M31 12L29 1" stroke="#8d94a6" stroke-width="5" stroke-linecap="round"/><ellipse cx="17" cy="21" rx="13" ry="8.500" fill="#aab1c2"/><circle cx="31" cy="16" r="6.500" fill="#aab1c2"/><circle cx="33" cy="15" r="1.500" fill="#1b1f2a"/><circle cx="4" cy="18" r="3.500" fill="#fff"/><path d="M10 28l-7 4M25 28l8 4" stroke="#8d94a6" stroke-width="5" stroke-linecap="round"/></svg>';
 /* The control stick, like the one in Loam Island: put a thumb down anywhere below the board and push the way to go. */
@@ -89,41 +90,52 @@ function stick(turn){const z=$('stk'),r=z.firstChild,k=r.firstChild;let o=null,l
   /* a touch on the stick pushes it that way at once. A touch beside it brings the stick to the thumb. */
   const x=near?cx:Math.max(q.left+w,Math.min(q.right-w,e.clientX));o=[x,cy,e.pointerId];r.style.transform=`translateX(${x-cx}px)`;z.classList.add('on');move(e)};
  z.onpointermove=e=>{if(o&&e.pointerId===o[2]){e.stopPropagation();move(e)}};z.onpointerup=z.onpointercancel=e=>{if(o&&e.pointerId===o[2]){e.stopPropagation();done()}}}
-function speedBar(set){const b=$('spd'),t=b.querySelector('.tr'),draw=()=>{$('spf').style.height=$('spk').style.bottom=S.spd*10+'%';b.setAttribute('aria-valuenow',S.spd);b.setAttribute('aria-valuetext',S.spd<4?'slow':S.spd<7?'medium':'fast')};
- const to=n=>{n=Math.max(0,Math.min(10,Math.round(n)));if(n===S.spd)return;S.spd=n;set(n);SFX.tick();draw();save()},at=e=>{const r=t.getBoundingClientRect();to((r.bottom-e.clientY)/r.height*10)};
+function speedBar(set){const b=$('spd'),t=b.querySelector('.tr'),draw=()=>{$('spf').style.width=$('spk').style.left=S.spd*10+'%';b.setAttribute('aria-valuenow',S.spd);b.setAttribute('aria-valuetext',S.spd<4?'slow':S.spd<7?'medium':'fast')};
+ const to=n=>{n=Math.max(0,Math.min(10,Math.round(n)));if(n===S.spd)return;S.spd=n;set(n);SFX.tick();draw();save()},at=e=>{const r=t.getBoundingClientRect();to((e.clientX-r.left)/r.width*10)};
  b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{}b.on=1;at(e)};b.onpointermove=e=>{if(b.on){e.stopPropagation();at(e)}};b.onpointerup=b.onpointercancel=()=>b.on=0;
- b.onkeydown=e=>{const d={ArrowUp:1,ArrowDown:-1}[e.key];if(d){e.preventDefault();e.stopPropagation();to(S.spd+d)}};draw()}
+ b.onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();e.stopPropagation();to(S.spd+d)}};draw()}
+/* These buttons act when a finger lands: a phone sends no click for a second finger while the first holds the stick. */
+function press(z){let t=0;z.onpointerdown=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();t=Date.now();b.click()};
+ z.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-t<900){e.stopPropagation();e.preventDefault()}},true)}
+/* how many of the word's letters are out at once: a long word would fill the board */
+const SOON=6;
 V.snake=i=>{const list=choose(i,5),w=LEVELS[i].world,W=WORLDS[w],[ca,cb,cc]=SKINS[S.skin]||SKINS.coral,img=headImg();ahead(list);world(w);
- show(bar('<span id="nth"></span>','home',HEAR,1)+`<div class="game sng"><div class="in"><div id="sb"></div><div class="slots" id="slots"></div><div class="brd"><canvas id="cv" aria-label="Snake board. Steer with the arrow keys."></canvas><div class="spd" id="spd" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Snake speed" aria-valuemin="0" aria-valuemax="10">${HARE}<div class="tr"><i id="spf"></i><b id="spk"></b></div>${SNAIL}</div></div><div class="stk" id="stk" aria-hidden="true"><div><i></i></div></div></div></div>`);$('app').querySelector('.game').style.touchAction='none';
- const cv=$('cv'),box=cv.parentElement.clientWidth-SPW,cols=box>=560?17:list.every(x=>x.w.length<8)?8:10,side=innerHeight<500&&innerWidth>innerHeight,free=side?innerHeight-172:Math.max(210,innerHeight-(innerHeight<620?372:innerHeight<700?392:418)),c=Math.floor(Math.min(box/cols,64,Math.max(side?22:26,free/8))),rows=Math.max(side?6:8,Math.min(12,Math.floor(free/c))),dpr=Math.min(2,devicePixelRatio||1);
+ show(bar('<span id="nth"></span>','home',undefined,1)+`<div class="game sng"><div class="in"><div class="hd"><div id="sb"></div><div class="slots" id="slots"></div></div><div class="brd"><canvas id="cv" aria-label="Snake board. Steer with the arrow keys."></canvas></div><div class="ctl"><div class="stk" id="stk" aria-hidden="true"><div><i></i></div></div><div class="tools" id="tools"><button class="spb" data-do="speed" aria-label="Snake speed">${HARE}</button>${HEAR}</div></div></div></div>
+ <div class="spo" id="spo" hidden><div class="card" role="dialog" aria-label="Snake speed"><h2>Snake speed</h2><div class="spd" id="spd" role="slider" tabindex="0" aria-label="Snake speed" aria-valuemin="0" aria-valuemax="10">${SNAIL}<div class="tr"><i id="spf"></i><b id="spk"></b></div>${HARE}</div><button class="go" data-do="play">Keep playing</button></div></div>`);$('app').querySelector('.game').style.touchAction='none';
+ /* the board takes the whole width, and all the height that the longest sentence leaves */
+ const cv=$('cv'),brd=cv.parentElement,side=innerHeight<500&&innerWidth>innerHeight;let tall=0;$('slots').innerHTML='<span></span>';for(const q of list){$('sb').innerHTML=sentBox(q);tall=Math.max(tall,$('sb').offsetHeight)}$('sb').style.minHeight=tall+'px';
+ const box=brd.clientWidth,free=innerHeight-(brd.getBoundingClientRect().top+scrollY)-(side?8:innerHeight<620?128:158),cols=Math.max(8,Math.floor(box/Math.max(34,Math.min(58,free/7.5)))),c=box/cols,rows=Math.max(side?5:6,Math.min(13,Math.floor(free/c))),dpr=Math.min(2,devicePixelRatio||1);
  cv.width=cols*c*dpr;cv.height=rows*c*dpr;cv.style.width=cols*c+'px';cv.style.height=rows*c+'px';const g=cv.getContext('2d');g.scale(dpr,dpr);
- const D=LEVELS[i].d,mid=rows>>1,g0={n:0,need:0,errs:0,clean:0,miss:0,tiles:[],rocks:[],segs:[],lets:[],dir:[1,0],q:[],wait:true,over:false,msg:'',shake:0,cols,rows};SN=g0;const G=g0,x=()=>list[G.n];let ms=PACE(S.spd);
+ const D=LEVELS[i].d,mid=rows>>1,g0={n:0,need:0,errs:0,clean:0,miss:0,tiles:[],rocks:[],segs:[],lets:[],dir:[1,0],q:[],wait:true,hold:false,over:false,shake:0,cols,rows};SN=g0;const G=g0,x=()=>list[G.n];let ms=PACE(S.spd);
  G.pace=()=>ms;speedBar(n=>{ms=PACE(n)});
  const taken=(a,b)=>G.tiles.some(t=>t.x===a&&t.y===b)||G.rocks.some(t=>t.x===a&&t.y===b)||G.segs.some(s=>Math.abs(s.x-a)+Math.abs(s.y-b)<3);
- const spot=()=>{for(let z=0;z<400;z++){const a=Math.random()*cols|0,b=Math.random()*rows|0;if(!taken(a,b))return{x:a,y:b}}return{x:0,y:0}};
+ /* letters keep a gap between them, so there is always a way past the ones that are not wanted yet */
+ const near=(a,b)=>[...G.tiles,...G.rocks].some(t=>Math.abs(t.x-a)<2&&Math.abs(t.y-b)<2),spot=()=>{for(let z=0;z<600;z++){const a=Math.random()*cols|0,b=Math.random()*rows|0;if(!taken(a,b)&&!(G.wait&&b>rows-3&&Math.abs(a+.5-cols/2)<130/c)&&(z>300||!near(a,b)))return{x:a,y:b}}return{x:0,y:0}};
  const home=()=>{const len=G.segs.length;G.segs=Array.from({length:len},()=>({x:3,y:mid,px:3,py:mid}));G.dir=[1,0];G.q=[];G.wait=true};
  G.segs=Array(3).fill(0);home();
- for(let r=0;r<Math.min(6,Math.floor(Math.max(0,D-5)/3));r++){let p;do p=spot();while(p.y===mid);G.rocks.push(p)}
+ for(let r=0;r<Math.min(3,Math.floor(Math.max(0,D-5)/4));r++){let p;do p=spot();while(p.y===mid);G.rocks.push(p)}
  const slots=()=>$('slots').innerHTML=[...x().w].map((ch,j)=>`<span class="${j<G.need?'ok'+joined(x(),j):''}">${j<G.need?esc(ch):''}</span>`).join('');
- const word=()=>{G.need=0;G.miss=0;G.lets=[];G.tiles=[];G.over=false;G.segs.length=Math.min(G.segs.length,3+G.n);G.wait=true;G.q=[];
-  const ww=x().w,dec=shuf([...'aeiourtnslkfgjy'].filter(q=>!ww.includes(q))).slice(0,1+Math.min(4,D/6|0));
-  for(const ch of[...ww,...dec])G.tiles.push({...spot(),ch,r:Math.random()*6});G.wrong=0;G.res??=Array(list.length).fill('');$('nth').innerHTML=dots(G.res,G.n);$('sb').innerHTML=sentBox(x());slots();hear(x());clock(10+x().w.length*Math.max(3,ms*.0075),()=>G.wait)};
+ const word=()=>{G.need=0;G.miss=0;G.lets=[];G.tiles=[];G.over=false;G.wait=true;G.segs.length=Math.min(G.segs.length,3+G.n);G.wait=true;G.q=[];
+  const ww=x().w,dec=shuf([...'aeiourtnslkfgjy'].filter(q=>!ww.includes(q))).slice(0,D<6?1:2);
+  for(const ch of[...ww.slice(0,SOON),...dec])G.tiles.push({...spot(),ch,r:Math.random()*6});G.res??=Array(list.length).fill('');$('nth').innerHTML=dots(G.res,G.n);$('sb').innerHTML=sentBox(x());slots();hear(x());clock(10+x().w.length*Math.max(3,ms*.0075),()=>G.wait||G.hold)};
  const step=()=>{const nd=G.q.shift();if(nd)G.dir=nd;const h=G.segs[0],nx=(h.x+G.dir[0]+cols)%cols,ny=(h.y+G.dir[1]+rows)%rows;
-  if(G.rocks.some(r=>r.x===nx&&r.y===ny)||G.segs.slice(1,-1).some(s=>s.x===nx&&s.y===ny&&!(s.x===h.x&&s.y===h.y))){G.errs++;G.shake=1;SFX.boing();G.msg='Ouch! Tap to go again.';home();return}
+  /* a rock only turns the snake aside. It can also cross its own body. */
+  const rock=(a,b)=>G.rocks.some(r=>r.x===(a+cols)%cols&&r.y===(b+rows)%rows);
+  if(rock(nx,ny)){SFX.boing();const [a,b]=G.dir,v=[[b,a],[-b,-a]].find(v=>!rock(h.x+v[0],h.y+v[1]));G.dir=v||[-a,-b];G.q=[];return step()}
   for(let j=G.segs.length-1;j>0;j--){const s=G.segs[j],p=G.segs[j-1];s.px=s.x;s.py=s.y;s.x=p.x;s.y=p.y}h.px=h.x;h.py=h.y;h.x=nx;h.y=ny;
   const t=G.tiles.find(t=>t.x===nx&&t.y===ny);if(!t)return;
-  if(t.ch===x().w[G.need]){G.tiles.splice(G.tiles.indexOf(t),1);G.need++;G.miss=0;G.lets.unshift(t.ch);const l=G.segs.at(-1);G.segs.push({...l,x:l.px,y:l.py});SFX.eat(G.need);slots();
+  if(t.ch===x().w[G.need]){G.tiles.splice(G.tiles.indexOf(t),1);G.need++;G.miss=0;G.lets.unshift(t.ch);const nl=x().w[G.need+SOON-1];if(nl)G.tiles.push({...spot(),ch:nl,r:Math.random()*6});const l=G.segs.at(-1);G.segs.push({...l,x:l.px,y:l.py});SFX.eat(G.need);slots();
    if(G.need===x().w.length){G.over=true;beat();met(x().w);if(!G.bad)G.clean++;G.res[G.n]=G.bad?'b':'a';G.bad=0;SFX.yes();flash(x().w);later(()=>{if(++G.n<list.length)word();else finish(i,'snake',G.errs,G.clean,2)},1700)}}
-  else{G.errs++;G.miss++;G.bad=1;G.shake=1;SFX.no();G.tiles.splice(G.tiles.indexOf(t),1);G.tiles.push({...spot(),ch:t.ch,r:t.r});
-   if(++G.wrong>2){G.over=true;G.bad=0;G.res[G.n]='c';park(x().w);flash(x().w);cheer('skip');later(()=>{if(++G.n<list.length)word();else finish(i,'snake',G.errs,G.clean,2)},2400)}}};
+  /* A letter that is not next just hops out of the way: the snake may only have been passing. The right one glows after two. */
+  else{SFX.boing();G.tiles.splice(G.tiles.indexOf(t),1);G.tiles.push({...spot(),ch:t.ch,r:t.r});if(++G.miss===2){G.errs++;G.bad=1}}};
  /* A turn happens almost at once: the snake finishes its step early instead of waiting for the next beat. */
  const turnNow=()=>{const f=Math.min(1,acc/ms),vis=G.segs.map(s=>[s.x,s.y].map((v,j)=>{const p=j?s.py:s.px;return Math.abs(v-p)>2.5?v:p+(v-p)*f}));step();if(!G.wait)vis.forEach(([a,b],j)=>{G.segs[j].px=a;G.segs[j].py=b});acc=0};
- const turn=d=>{const last=G.q.at(-1)||G.dir;if(G.over)return;if(G.wait){G.wait=false;G.msg='';if(d[0]!==-1||G.segs.every(s=>s.x===G.segs[0].x&&s.y===G.segs[0].y))G.dir=d;acc=ms;return}
+ const turn=d=>{const last=G.q.at(-1)||G.dir;if(G.over||G.hold)return;if(G.wait){G.wait=false;acc=ms;if(d[0]!==-G.dir[0]||d[1]!==-G.dir[1]||G.segs.every(s=>s.x===G.segs[0].x&&s.y===G.segs[0].y)){G.dir=d;return}}
   if(d[0]===last[0]&&d[1]===last[1]||G.q.length>1)return;
   if(d[0]===-last[0]&&d[1]===-last[1]){const h=G.segs[0],free=v=>{const a=(h.x+v[0]+cols)%cols,b=(h.y+v[1]+rows)%rows;return!G.rocks.some(r=>r.x===a&&r.y===b)&&!G.segs.some(s=>s.x===a&&s.y===b)},side=[[d[1],d[0]],[-d[1],-d[0]]];G.q.push(side.find(free)||side[0])}
   G.q.push(d)};
- stick(turn);G.turn=turn;keyFn=k=>{if(DIR[k])turn(DIR[k])};act={hear:()=>hear(x())};
- const area=$('app').querySelector('.game');let p0=null;area.onpointerdown=e=>{if(!e.target.closest('button,.spd,.stk'))p0=[e.clientX,e.clientY]};
+ stick(turn);G.turn=turn;keyFn=k=>{if(DIR[k])turn(DIR[k])};act={hear:()=>hear(x()),speed:()=>{G.hold=true;G.at=Date.now();$('spo').hidden=false;SFX.tick()},play:()=>{if(Date.now()-G.at<400)return;$('spo').hidden=true;G.hold=false;G.wait=true}};press($('tools'));$('spo').onclick=e=>{if(e.target===$('spo'))act.play()};
+ const area=$('app').querySelector('.game');let p0=null;area.onpointerdown=e=>{if(!e.target.closest('button,.stk,.tools'))p0=[e.clientX,e.clientY]};
  area.onpointermove=e=>{if(!p0)return;const a=e.clientX-p0[0],b=e.clientY-p0[1];if(Math.hypot(a,b)<13)return;turn(Math.abs(a)>Math.abs(b)?[Math.sign(a),0]:[0,Math.sign(b)]);p0=[e.clientX,e.clientY,1]};
  area.onpointercancel=()=>p0=null;area.onpointerup=e=>{if(p0&&!p0[2]&&e.target===cv){const r=cv.getBoundingClientRect(),h=G.segs[0],a=(e.clientX-r.left)/c-h.x-.5,b=(e.clientY-r.top)/c-h.y-.5;
    if(G.wait)turn(Math.abs(a)>Math.abs(b)?[Math.sign(a)||1,0]:[0,Math.sign(b)||1]);else turn(G.dir[0]?[0,Math.sign(b)||1]:[Math.sign(a)||1,0])}p0=null};
@@ -133,7 +145,7 @@ V.snake=i=>{const list=choose(i,5),w=LEVELS[i].world,W=WORLDS[w],[ca,cb,cc]=SKIN
  const stone=pic('r'+w),sk=S.skin,coat=SS.ready?SS.coat(S.fit?.body):null,band=TROPHY[S.fit?.ring]?.c;
  const hs=c*1.35/100,hd=document.createElement('canvas');let hdOk=false;const mkHead=()=>{if(!img.complete||!img.naturalWidth)return;hd.width=Math.ceil(120*hs*dpr);hd.height=Math.ceil(150*hs*dpr);hd.getContext('2d').drawImage(img,0,0,hd.width,hd.height);hdOk=true};
  const R=(a,b,ww,h,r,f)=>{g.fillStyle=f;g.beginPath();g.roundRect(a,b,ww,h,r);g.fill()};
- const frame=t=>{raf=requestAnimationFrame(frame);const dt=Math.min(100,t-lastT);lastT=t;if(!G.wait&&!G.over){acc+=dt;if(G.q.length&&acc>=ms*.3)turnNow();while(acc>=ms){acc-=ms;step();if(G.wait||G.over)break}}
+ const frame=t=>{raf=requestAnimationFrame(frame);const dt=Math.min(100,t-lastT);lastT=t;if(!G.wait&&!G.hold&&!G.over){acc+=dt;if(G.q.length&&acc>=ms*.3)turnNow();while(acc>=ms){acc-=ms;step();if(G.wait||G.over)break}}
   const f=G.wait||G.over?1:Math.min(1,acc/ms);g.save();if(G.shake>.05){g.translate(Math.sin(t/18)*7*G.shake,0);G.shake*=.9}
   g.drawImage(bg,0,0,cols*c,rows*c);
   for(const r of G.rocks){if(stone.naturalWidth){g.fillStyle='rgb(0 0 0/.28)';g.beginPath();g.ellipse(r.x*c+c*.6,r.y*c+c*.66,c*.46,c*.34,0,0,7);g.fill();g.drawImage(stone,r.x*c-c*.2,r.y*c-c*.22,c*1.4,c*1.4);continue}g.fillStyle='#4a4f5c';g.beginPath();g.ellipse(r.x*c+c/2,r.y*c+c*.56,c*.46,c*.38,0,0,7);g.fill();g.fillStyle='#8b91a1';g.beginPath();g.ellipse(r.x*c+c*.43,r.y*c+c*.43,c*.28,c*.2,-.3,0,7);g.fill()}
@@ -147,7 +159,7 @@ V.snake=i=>{const list=choose(i,5),w=LEVELS[i].world,W=WORLDS[w],[ca,cb,cc]=SKIN
   {const top=SS.ready?SS.top(S.skin,fitOf(S)):null,[x,y]=P[0],[a,b]=G.dir;if(top){const k=c*2.5,to=Math.atan2(b,a);face+=Math.atan2(Math.sin(to-face),Math.cos(to-face))*Math.min(1,dt/70);g.save();g.translate(x,y);g.rotate(face);g.drawImage(top,-k*.5,-k*.5,k,k);g.restore()}
    else{if(!hdOk)mkHead();if(hdOk){g.save();g.translate(x,y);if(a<0)g.scale(-1,1);else if(b)g.rotate(b*Math.PI/2*.55);g.drawImage(hd,-60*hs,-95*hs,120*hs,150*hs);g.restore()}}}
   g.restore();
-  if(G.wait){const m=G.msg||'Push the stick to go';g.textAlign='center';g.textBaseline='middle';g.font=`700 ${Math.max(17,c*.42)}px Andika,sans-serif`;const ww=g.measureText(m).width+34;R(cols*c/2-ww/2,rows*c-c*1.35,ww,c*.95,c*.4,'#1b1f2a');g.fillStyle='#fff';g.fillText(m,cols*c/2,rows*c-c*.86)}};
+  if(G.wait){const m='Push the stick to go';g.textAlign='center';g.textBaseline='middle';g.font=`700 ${Math.max(17,c*.42)}px Andika,sans-serif`;const ww=g.measureText(m).width+34;R(cols*c/2-ww/2,rows*c-c*1.35,ww,c*.95,c*.4,'#1b1f2a');g.fillStyle='#fff';g.fillText(m,cols*c/2,rows*c-c*.86)}};
  raf=requestAnimationFrame(frame);stops.push(()=>{cancelAnimationFrame(raf);SN=null});word()};
 
 /* ---------- Crossword ---------- */
