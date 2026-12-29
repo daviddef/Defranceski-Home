@@ -1476,7 +1476,8 @@ gn:{say:'The G is asleep. You only hear n.',by:[['n','n']]},
 mb:{say:'The B is asleep. You only hear m.',by:[['m','m']]}};
 /* words where the letters are only neighbours and each keeps its own sound */
 const APART='dishonest yacht change dangerous jungle angrily triangle kangaroo fungi darkness recognise magnify remember ambitious wombat embarrass queue'.split(' ');
-WORDS.forEach(x=>{const w=x.w.toLowerCase();x.t=[];if(APART.includes(w))return;for(let i=0;i<w.length;i++){const k=['tch','dge',...Object.keys(TEAMS)].find(k=>w.startsWith(k,i));if(!k)continue;const T=TEAMS[k],b=T.by.find(b=>b[2]?.split(' ').includes(w))||(T.only?null:T.by[0]);if(b){x.t.push({k,i,n:k.length,c:b[0],say:b[1]});i+=k.length-1}}});
+const setTeams=x=>{const w=x.w.toLowerCase();x.t=[];if(APART.includes(w))return;for(let i=0;i<w.length;i++){const k=['tch','dge',...Object.keys(TEAMS)].find(k=>w.startsWith(k,i));if(!k)continue;const T=TEAMS[k],b=T.by.find(b=>b[2]?.split(' ').includes(w))||(T.only?null:T.by[0]);if(b){x.t.push({k,i,n:k.length,c:b[0],say:b[1]});i+=k.length-1}}};
+WORDS.forEach(setTeams);
 /* Say it with Sssid: sound practice, one sound at a time. The mouth cues are ours and no speech pathologist has checked them.
    k: letters. as: a word with it. hold: how to write the sound. pairs: this sound against its near miss, both words in the game.
    join: first piece, second piece, the name of the recording, a word that has it (and which part). words: start first, then the end. line: brackets mark the sound. */
