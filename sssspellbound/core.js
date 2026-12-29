@@ -18,7 +18,7 @@ const KEY='sssspellbound-v1',GAP=[0,1,3,14,30];
    fun: the game to play next as a treat after a quick check */
 const blank=()=>({w:{},lv:{},days:{},gem:0,spent:0,tix:0,used:0,own:{coral:1,none:1,wizard:1},skin:'coral',col:'coral',hat:'wizard',prizes:PRIZES.map(([n,t])=>({n,t})),pu:0,claim:{},given:{},all:false,best:{},egg:0,hatch:0,hday:0,spd:3,pri:{},dc:null,dh:[],fit:{},gift:0,perf:0,five:0,v:9,u:0});
 /* saves from before snakes could be decorated: lime, ocean and berry became free, so coins spent on them come back, and the last colour worn is remembered */
-const fair=o=>{if(!o||o.v>=9)return o;const own=o.own||{};o.spent=Math.max(0,(o.spent||0)-(own.lime?20:0)-(own.ocean?30:0)-(own.berry?70:0));if(!o.col)o.col=SNAKES[o.skin]?'coral':o.skin||'coral';o.v=9;return o};
+const fair=o=>{if(!o)return o;if(COLOURS.includes(o.skin))o.col=o.skin;if(o.v>=9)return o;const own=o.own||{};o.spent=Math.max(0,(o.spent||0)-(own.lime?20:0)-(own.ocean?30:0)-(own.berry?70:0));if(!o.col)o.col='coral';o.v=9;return o};
 /* Players. who.list holds {id, n:name, u:changed, x:removed} and who.cur is the one playing on this device.
    The first player's progress stays under KEY, where it was before there were players, so old saves carry on. */
 const WHO=KEY+'-players',FIRST='p0',slot=id=>id===FIRST?KEY:KEY+'-'+id,mem={};
