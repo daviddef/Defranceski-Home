@@ -18,7 +18,7 @@ function perfect(ok,five){if(!ok)return{};S.perf=(S.perf||0)+1;if(five)S.five=(S
 
 /* ---------- Potion: build the word from sound chunks ---------- */
 const potSvg=(f,c)=>`<div class="cauldron"><img src="img/c0.webp" alt=""><svg viewBox="0 0 480 480" aria-hidden="true"><defs><radialGradient id="brew"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="${c}" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient><radialGradient id="bub" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></radialGradient></defs><ellipse cx="240" cy="141" rx="129" ry="24" fill="${c}"/><ellipse cx="240" cy="141" rx="129" ry="24" fill="url(#brew)"/>${[[170,136,20],[300,132,24],[236,120,17],[200,96,12],[284,84,14]].slice(0,1+f*4|0).map(([x,y,r],i)=>`<circle class="bubble" style="animation-delay:${-i*.37}s" cx="${x}" cy="${y}" r="${r}" fill="url(#bub)"/>`).join('')}</svg></div>`;
-V.potion=i=>{const L=LEVELS[i],list=choose(i,5);let n=0,k,miss,tiles,res=[],errs=0,clean=0,bad=0,hintT='';const cols=['#8fd62e','#ffd23f','#ff4f7b','#2fb6e8','#c08bff'];world(L.world);
+V.potion=i=>{const L=LEVELS[i],list=choose(i,5);ahead(list);let n=0,k,miss,tiles,res=[],errs=0,clean=0,bad=0,hintT='';const cols=['#8fd62e','#ffd23f','#ff4f7b','#2fb6e8','#c08bff'];world(L.world);
  const x=()=>list[n];
  /* a long word is cut into fewer, bigger pieces, so the tiles fit on a phone */
  let pt=[],ptw='';const part=()=>{if(ptw===x().w)return pt;ptw=x().w;pt=x().c.map(c=>({...c}));for(const most of[2,3])while(pt.length>7){const j=pt.findIndex((c,i)=>i&&!c.hot&&!pt[i-1].hot&&(c.t+pt[i-1].t).length<=most);if(j<0)break;pt.splice(j-1,2,{t:pt[j-1].t+pt[j].t})}return pt};
@@ -35,7 +35,7 @@ const RUDE=/shit|fuck|tits|piss|cunt|arse|crap|cock|dick|slut|twat|wank/i;
 /* the order with the fewest letters already in place */
 const mix=w=>{let best=null,few=99;for(let z=0;z<80&&few;z++){const m=shuf([...w].map((ch,id)=>({ch,id}))),n=m.filter((t,j)=>t.ch===w[j]).length;if(n<few&&!RUDE.test(m.map(t=>t.ch).join(''))){best=m;few=n}}return best};
 let JU=null;
-V.jumble=i=>{const L=LEVELS[i],list=choose(i,5,x=>x.w.length>2);world(L.world);
+V.jumble=i=>{const L=LEVELS[i],list=choose(i,5,x=>x.w.length>2);ahead(list);world(L.world);
  let n=0,arr,lock,miss,sel,busy,drag=null,skip=0,res=[],errs=0,clean=0;const x=()=>list[n],calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
  show(bar('<span id="cnt"></span>','home',HEAR,1)+`<div class="game spell scn">${place(L.world)}<div class="in"><div class="host" id="host"></div><div id="sb"></div><div class="jum" id="jum"></div><p class="tell pillow" id="tip" role="status"></p></div></div>`);SS.mount($('host'));const J=$('jum');
  JU={get arr(){return arr},get lock(){return lock},word:()=>x().w,busy:()=>busy};
@@ -93,7 +93,7 @@ function speedBar(set){const b=$('spd'),t=b.querySelector('.tr'),draw=()=>{$('sp
  const to=n=>{n=Math.max(0,Math.min(10,Math.round(n)));if(n===S.spd)return;S.spd=n;set(n);SFX.tick();draw();save()},at=e=>{const r=t.getBoundingClientRect();to((r.bottom-e.clientY)/r.height*10)};
  b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{}b.on=1;at(e)};b.onpointermove=e=>{if(b.on){e.stopPropagation();at(e)}};b.onpointerup=b.onpointercancel=()=>b.on=0;
  b.onkeydown=e=>{const d={ArrowUp:1,ArrowDown:-1}[e.key];if(d){e.preventDefault();e.stopPropagation();to(S.spd+d)}};draw()}
-V.snake=i=>{const list=choose(i,5),w=LEVELS[i].world,W=WORLDS[w],[ca,cb,cc]=SKINS[S.skin]||SKINS.coral,img=headImg();world(w);
+V.snake=i=>{const list=choose(i,5),w=LEVELS[i].world,W=WORLDS[w],[ca,cb,cc]=SKINS[S.skin]||SKINS.coral,img=headImg();ahead(list);world(w);
  show(bar('<span id="nth"></span>','home',HEAR,1)+`<div class="game sng"><div class="in"><div id="sb"></div><div class="slots" id="slots"></div><div class="brd"><canvas id="cv" aria-label="Snake board. Steer with the arrow keys."></canvas><div class="spd" id="spd" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Snake speed" aria-valuemin="0" aria-valuemax="10">${HARE}<div class="tr"><i id="spf"></i><b id="spk"></b></div>${SNAIL}</div></div><div class="stk" id="stk" aria-hidden="true"><div><i></i></div></div></div></div>`);$('app').querySelector('.game').style.touchAction='none';
  const cv=$('cv'),box=cv.parentElement.clientWidth-SPW,cols=box>=560?17:list.every(x=>x.w.length<8)?8:10,side=innerHeight<500&&innerWidth>innerHeight,free=side?innerHeight-172:Math.max(210,innerHeight-(innerHeight<620?372:innerHeight<700?392:418)),c=Math.floor(Math.min(box/cols,64,Math.max(side?22:26,free/8))),rows=Math.max(side?6:8,Math.min(12,Math.floor(free/c))),dpr=Math.min(2,devicePixelRatio||1);
  cv.width=cols*c*dpr;cv.height=rows*c*dpr;cv.style.width=cols*c+'px';cv.style.height=rows*c+'px';const g=cv.getContext('2d');g.scale(dpr,dpr);
@@ -160,7 +160,7 @@ function weave(ws){let best=null;for(let z=0;z<260;z++){const cells={},put=[];co
    if(opts.length){const [a,b,d]=opts[0];put.push({x,a,b,d});for(let j=0;j<w.length;j++)cells[(d?a:a+j)+','+(d?b+j:b)]=w[j]}}
   const sc=put.length;if(!best||sc>best.sc)best={sc,put,cells};if(sc>=6)break}return best}
 let CW=null;
-V.cross=i=>{world(LEVELS[i].world);const {put,cells}=weave(choose(i,10,x=>x.w.length>1&&x.w===x.w.toLowerCase())),ks=Object.keys(cells).map(k=>k.split(',').map(Number)),x0=Math.min(...ks.map(k=>k[0])),y0=Math.min(...ks.map(k=>k[1])),cols=Math.max(...ks.map(k=>k[0]))-x0+1,rows=Math.max(...ks.map(k=>k[1]))-y0+1;
+V.cross=i=>{world(LEVELS[i].world);const {put,cells}=weave(choose(i,10,x=>x.w.length>1&&x.w===x.w.toLowerCase())),_=ahead(put.map(p=>p.x)),ks=Object.keys(cells).map(k=>k.split(',').map(Number)),x0=Math.min(...ks.map(k=>k[0])),y0=Math.min(...ks.map(k=>k[1])),cols=Math.max(...ks.map(k=>k[0]))-x0+1,rows=Math.max(...ks.map(k=>k[1]))-y0+1;
  const C={};ks.forEach(([a,b])=>C[a+','+b]={ch:cells[a+','+b],v:'',ok:0,bad:0});put.forEach(p=>{p.k=[...p.x.w].map((_,j)=>(p.d?p.a:p.a+j)+','+(p.d?p.b+j:p.b));p.miss=0;p.done=0;p.res=''});
  let cur=put[0],pos=0,errs=0,busy=false;CW={put,cur:()=>cur};
  const ap=put.some(p=>p.x.w.includes("'"));
@@ -197,7 +197,7 @@ const checkWords=set=>{const d=today(),b=shuf(WORDS.filter(x=>!set.includes(x.l)
 const duelWords=i=>{const l=shuf(LEVELS[i].w.filter(x=>!solid(x))),n=Math.min(8,l.length+3);return shuf([...l.slice(0,l.length>7?l.length:n),...choose(i,l.length>7?2:n-l.length,x=>x.l!==i)])};
 /* words that still need practice, the ones wrong last time and not yet tried today first */
 const needsWork=()=>{const d=today(),r=x=>(S.w[x.w].t===d?2:0)+(stand(x.w)==='part');return shuf(WORDS.filter(toDo)).sort((a,b)=>r(a)-r(b))};
-V.duel=(i,chk)=>{const day=i==='day'?daily():null,rev=!!day||i==='due'||i==='fix',set=chk?checkSet(i):[i],list=(day?fiveLeft().map(w=>BY[w]):i==='fix'?needsWork().slice(0,8):rev?shuf([...new Set([...teacher(2),...shuf(due())])].slice(0,8)):chk?checkWords(set):duelWords(i)).map((x,at)=>({x,at:day?day.w.indexOf(x.w):at,first:!day||!day.r[x.w]}));if(!list.length)return go('home');
+V.duel=(i,chk)=>{const day=i==='day'?daily():null,rev=!!day||i==='due'||i==='fix',set=chk?checkSet(i):[i],list=(day?fiveLeft().map(w=>BY[w]):i==='fix'?needsWork().slice(0,8):rev?shuf([...new Set([...teacher(2),...shuf(due())])].slice(0,8)):chk?checkWords(set):duelWords(i)).map((x,at)=>({x,at:day?day.w.indexOf(x.w):at,first:!day||!day.r[x.w]}));if(!list.length)return go('home');ahead(list.map(o=>o.x));
  const lv=day?nowLevel():rev?list[0].x.l:i;world(LEVELS[lv].world);const total=day?day.w.length:list.length;if(i==='due')S.rev=today();const k0=known(yearWords(LEVELS[lv].g));let q=[...list],cur,v,ok,won=0,ghost=0,busy=false,solo=0,res=day?day.w.map(w=>day.r[w]==='y'?'a':day.f[w]?'b':''):Array(total).fill(''),missed=[],golds=[],later2=[];
  DU={cur:()=>cur.x,busy:()=>busy,left:()=>[...cur.x.w].filter((_,j)=>!ok[j]).join('')};
  show(bar('<span id="cnt"></span>','home',HEAR,1)+`<div class="game spell scn">${place(LEVELS[lv].world)}<div class="in"><div class="host" id="host"></div><div id="sb"></div><div class="slots big" id="slots" role="status"></div>${kb(list.some(o=>o.x.w.includes("'")))}</div></div>`);SS.mount($('host'));
