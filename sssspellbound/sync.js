@@ -81,7 +81,7 @@ function joinUp(pick){const J=JOIN,here=players().map(p=>({p,s:peek(p.id)})),emp
  for(const{p}of here)try{localStorage.removeItem(slot(p.id))}catch{}
  for(const k in mem)delete mem[k];who={list,cur:cur||J.kids[0].id};for(const id in sv){mem[id]=sv[id];write(slot(id),sv[id])}S=mem[who.cur];write(WHO,who);
  M={code:J.code,dev:newDev(),rev:J.rev,h:''};JOIN=null;keepM();sync();go('match','names')}
-const snakePic=o=>SS.ready?SS.pic(o.skin,fitOf(o)):'';
+const snakePic=o=>SS.ready?SS.pic(o.skin,fitOf(o)):SS.off?hero(o.skin,fitOf(o)):'';
 const kidLine=o=>`${snakePic(o)}<span>Year ${year(o)}<small>${Object.values(o.w||{}).filter(r=>r.n).length} words tried</small></span>`;
 V.match=(m,x)=>{if(!grown)return go('gate');if(!canMatch)return go('parent','set');
  if(m==='which'&&JOIN){inMatch('Who is who?',`<h2>Is this the same child?</h2><p>Your other device has ${JOIN.kids.length===1?'one child':JOIN.kids.length+' children'}. Pick the snake that belongs to each child here.</p>${players().map((p,i)=>`<fieldset class="card wh"><legend>${esc(callName(p))}</legend>${JOIN.kids.map(q=>`<label><input type="radio" name="w${i}" value="${q.id}">${kidLine({...blank(),...JOIN.o.saves[q.id]})}</label>`).join('')}<label><input type="radio" name="w${i}" value="new"><span>Not on the other device</span></label></fieldset>`).join('')}${says}<button class="go" data-do="joinup">Join them</button>`);

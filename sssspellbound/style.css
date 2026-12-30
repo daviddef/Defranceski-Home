@@ -43,7 +43,7 @@ mark.h{position:relative;text-decoration:none!important;color:#c4114f!important}
 .home .sn{width:100%;flex:1 1 min(260px,33vh);min-height:150px;max-height:460px;position:relative}.home .sn svg{display:block;height:100%;margin:auto}
 .home #play{font-size:clamp(34px,10vw,48px);padding:20px 24px;border-radius:30px}
 .home .card{width:min(100%,440px);padding:12px 18px;text-align:left}.home .card b{font-size:clamp(16px,5vw,20px)}.home .meter{margin-top:6px}
-.quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,2.2vw,14px);width:min(100%,480px)}.quad button{padding:6px 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:clamp(14px,3.9vw,18px);line-height:1.2;white-space:nowrap;position:relative}.quad img{width:min(78%,92px);height:auto;aspect-ratio:1}@media(max-height:600px){.quad img{width:min(60%,60px)}.home .in{gap:9px;padding-block:14px}.home #play{padding-block:14px}}
+.quad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2.2vw,14px);width:min(100%,480px)}.quad button{padding:6px 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:clamp(14px,3.9vw,18px);line-height:1.2;white-space:nowrap;position:relative}.quad img{width:min(78%,92px);height:auto;aspect-ratio:1}@media(max-height:600px){.quad img{width:min(60%,60px)}.home .in{gap:9px;padding-block:14px}.home #play{padding-block:14px}}
 .quad i{position:absolute;top:-9px;right:-5px;min-width:28px;height:28px;border-radius:14px;background:var(--pink);color:#fff;font-style:normal;font-size:17px;line-height:28px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:16px 0}.two button{display:flex;align-items:center;gap:12px;text-align:left;font-size:20px;min-height:100px}.two svg,.two img{width:88px;flex:none}
 /* level */
@@ -362,3 +362,10 @@ button.tm{font:inherit;font-weight:700;min-height:0;box-shadow:none;border-radiu
 #curtain i{width:64px;height:16px;background:radial-gradient(circle at 8px 8px,#fff 7px,transparent 8px) 0 0/24px 16px;animation:dots 1s infinite steps(3)}@keyframes dots{from{clip-path:inset(0 66% 0 0)}to{clip-path:inset(0 -34% 0 0)}}
 .soon{position:absolute;left:50%;bottom:12%;width:150px;height:26px;margin-left:-75px;border-radius:50%;background:rgb(0 0 0/.2);animation:soon 1.2s ease-in-out infinite alternate}@keyframes soon{from{transform:scale(.7)}}.sss.rise{animation:rise .35s}@keyframes rise{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#curtain i,.soon,.sss.rise{animation:none}}
+
+.lk2{position:absolute;z-index:3;left:12px;top:72px;display:flex;padding:3px;border:0;border-radius:99px;background:rgb(255 255 255/.92);box-shadow:0 3px 0 rgb(0 0 0/.18);min-height:44px}.lk2 i{font:700 15px/38px Andika,sans-serif;padding:0 11px;border-radius:99px;color:var(--ink)}.lk2 i.on{background:var(--good);color:#fff}
+/* the words learnt card on the first screen opens My words */
+.home .wl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;color:var(--dark);border-radius:22px;font-weight:400}.wl small{display:flex;align-items:center;gap:7px;font-weight:700;font-size:clamp(15px,4.2vw,18px);color:#0b5f8f;white-space:nowrap}.wl svg{height:.85em}.wl .meter{grid-column:1/-1;display:flex}
+/* a standing monster is one of five in a file */
+.mon.st{position:relative;overflow:hidden}.mon.st img{position:absolute;left:0;top:0;width:100%!important;height:500%!important;max-height:none!important;max-width:none!important;margin:0!important;object-fit:fill;display:block}.grid .mon{width:120px;margin:0 auto 6px}
+.two .mon.st{width:88px;flex:none}@media(max-width:520px){.two .mon.st{width:62px}}.gm .shot>.mon.st{width:118px;margin:auto auto 0}
