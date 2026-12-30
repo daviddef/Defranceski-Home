@@ -4,8 +4,8 @@
    M = {code, dev: this device, rev: the record last seen, h: a print of what was in it, t: when, gone: 1 when the code stopped working}. */
 const STORE='https://sssspellbound-sync.defranceski.workers.dev',MKEY=KEY+'-match',ABC32='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const canMatch=!window.claude&&!!globalThis.crypto?.subtle;
-let M=canMatch?read(MKEY):null,INV=read(MKEY+'-inv'),JOIN=null,syncing=null,syncT,matchAt=read(MKEY+'-on');
-{const m=/^#match=([\w-]{6,40})$/.exec(location.hash);if(m&&canMatch){INV=m[1];matchAt=1;write(MKEY+'-inv',INV);write(MKEY+'-on',1);history.replaceState(null,'',location.pathname+location.search)}}
+let M=canMatch?read(MKEY):null,INV=read(MKEY+'-inv'),JOIN=null,syncing=null,syncT;
+{const m=/^#match=([\w-]{6,40})$/.exec(location.hash);if(m&&canMatch){INV=m[1];write(MKEY+'-inv',INV);history.replaceState(null,'',location.pathname+location.search)}}
 const keepM=()=>{if(M)write(MKEY,M);else try{localStorage.removeItem(MKEY)}catch{}};
 const newCode=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>ABC32[b&31]).join('');
 /* what a parent types: any case, spaces or dashes, and O, I or L where 0 or 1 is meant */
@@ -54,7 +54,7 @@ saved.push(()=>syncSoon());addEventListener('online',()=>sync());document.addEve
 
 /* ---------- Settings ---------- */
 const matchSays=()=>!M?'':M.gone?'This code no longer works. It was changed or the online copy was deleted. Progress on this device is safe.':M.t?`Matched ${new Date(M.t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}.`:'Waiting for internet.';
-const matchCard=()=>!canMatch||!M&&!matchAt?'':`<section id="mt"><h2>Match my devices</h2>${M?`<p id="mst" role="status" style="margin-top:8px">${matchSays()}</p><button data-go="match">${M.gone?'Fix matching':'Family code and options'}</button>`:`<p style="margin-top:8px">Keep the same progress on your iPhone and iPad.</p><button class="go" data-go="match">Set up</button>`}</section>`;
+const matchCard=()=>!canMatch?'':`<section id="mt"><h2>Match my devices</h2>${M?`<p id="mst" role="status" style="margin-top:8px">${matchSays()}</p><button data-go="match">${M.gone?'Fix matching':'Family code and options'}</button>`:`<p style="margin-top:8px">Share progress between your iPhone and iPad by itself, whenever there is internet.</p><button class="go" data-go="match">Set up</button>`}</section>`;
 const inMatch=(t,h)=>{world(4);show(bar(t,'parent set')+`<div class="in rep match" style="padding-block:18px 40px">${h}</div>`)},tellM=s=>{const n=$('mm2');if(n)n.textContent=s};
 const LATE='No internet, or the store is not answering. Nothing has changed. Please try again.';
 const field=(id,l,v='')=>`<label class="fl" for="${id}">${l}</label><input id="${id}" value="${esc(v)}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40">`;
@@ -95,6 +95,6 @@ V.match=(m,x)=>{if(!grown)return go('gate');if(!canMatch)return go('parent','set
   act={now:work(async()=>{await sync();tellM('')}),
    recode:work(async()=>{await sync();if(!M||M.gone)return go('match');const old=await keysOf(M.code),code=newCode(),k=await keysOf(code),t=record0(),r=await ask(`/f/${old.id}/move`,old,'POST',{id:k.id,token:k.token,rev:M.rev,body:await lockUp(t,k)});if(r.s!==200)return tellM(LATE);M={...M,code,rev:r.rev,h:await stamp(t),t:Date.now()};keepM();go('match','new')}),
    wipe:work(async()=>{const k=await keysOf(M.code),r=await ask('/f/'+k.id,k,'DELETE');if(r.s!==200&&r.s!==404)return tellM(LATE);M=null;keepM();players().forEach(p=>{delete peek(p.id).cn;write(slot(p.id),peek(p.id))});go('match')})};return}
- inMatch('Match my devices',`${M?.gone?`<p>${matchSays()}</p>`:''}<section class="card"><h2>I have a family code</h2><p>Type the code from your other device.</p>${field('mc','Family code')}<button class="go" data-do="find">Find my progress</button></section>
-  <section class="card"><h2>This is the first device</h2><p>Progress is locked on this device before it goes online. Names and voice recordings are never sent.</p>${INV?'':field('mi','Setup code')}<button data-do="begin">Make a family code</button></section>${says}`);
+ inMatch('Match my devices',`${M?.gone?`<p>${matchSays()}</p>`:''}<section class="card"><h2>This is the first device</h2><p>Progress is locked on this device before it goes online. Names and voice recordings are never sent.</p>${INV?'':`<p>Making a new family code needs a setup code. Matching is only open to families who were given one.</p>${field('mi','Setup code')}`}<button data-do="begin">Make a family code</button></section>
+  <section class="card"><h2>Matching is already on another device</h2><p>All you need is the family code. It is in Settings on that device, under Match my devices.</p>${field('mc','Family code')}<button class="go" data-do="find">Find my progress</button></section>${says}`);
  act={find,begin};if($('mc'))$('mc').onkeydown=e=>{if(e.key==='Enter')find()}};
