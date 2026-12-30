@@ -341,7 +341,7 @@ button.tm{font:inherit;font-weight:700;min-height:0;box-shadow:none;border-radiu
 @media(max-width:360px){.gm em{font-size:16px;padding:5px 10px;white-space:nowrap}.gm .tx{padding:10px 12px}}
 /* Fart Back and One Line */
 .shoot{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}.shoot .in{flex:none;padding-bottom:4px}.shoot canvas{position:relative;border-radius:0;touch-action:none}.shoot .hd,.oneline .hd{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
-.oneline canvas{position:relative;margin:auto;border-radius:0;overflow:visible;touch-action:none}.oneline #tip{min-height:0;margin:0 auto}
+.oneline #tip{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);min-height:0;margin:0;pointer-events:none}
 .gm .mk{place-items:start center}.gm .mk i{width:84px;height:101px;background:url(img/k0.webp) 0 0/252px auto}.gm .ol{width:88%;align-self:center}
 @media(max-height:499px) and (orientation:landscape){.shoot .hd,.oneline .hd{flex-direction:row;justify-content:center}.shoot .hd .sent,.oneline .hd .sent{font-size:19px;padding:5px 12px}.shoot .hd #sb,.oneline .hd #sb{flex:0 1 auto;min-width:0;min-height:0!important}.shoot .hd .slots,.oneline .hd .slots{flex:none;width:auto}.oneline #tip{font-size:16px;padding:3px 14px}}
 .spo{position:fixed;inset:0;z-index:20;background:rgb(10 16 34/.6);display:grid;place-items:center;padding:16px}.spo[hidden]{display:none}.spo .card{width:min(100%,420px);display:grid;gap:18px;justify-items:center;text-align:center;padding:20px}.spo h2{margin:0}
@@ -355,3 +355,4 @@ button.tm{font:inherit;font-weight:700;min-height:0;box-shadow:none;border-radiu
 .wh{border:0;margin-inline:0;min-width:0}.wh legend{font-weight:800;font-size:20px;float:left;width:100%}.wh label{display:flex;align-items:center;gap:12px;min-height:56px;clear:both}.wh canvas,.wh img{width:64px;height:64px;object-fit:contain;flex:none}.wh small{display:block;font-size:16px}.wh .kl{display:flex;align-items:center;gap:12px}.sayb:empty{display:none}.sayb{font-weight:700}
 /* the hint for a vowel on an empty box, the same blue as the keyboard */
 .slots .vb.vb:not(.ok):not(.bad){background:#a9dcff!important;color:#1b1f2a}
+@media(max-width:349px){.bar:has(+.oneline) .dots{display:none}}

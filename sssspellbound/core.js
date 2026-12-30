@@ -305,8 +305,8 @@ const renew=e=>{const old=ac;quiet();ac=null;setTimeout(()=>{try{old.close()}cat
    first touch after the game was away, and when someone asks to hear a word again within a few seconds. */
 let earAt=0,earN=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ac)stuck=true});addEventListener('pageshow',e=>{if(e.persisted&&ac)stuck=true});
-document.addEventListener('pointerup',e=>{if(!e.target.closest?.('.ear[data-do=hear]'))return;const t=Date.now();earN=t-earAt<8000?earN+1:0;earAt=t;if(earN)stuck=true},true);
-document.addEventListener('click',e=>{if(earN>1&&e.target.closest?.('.ear[data-do=hear]')){const n=sayN;setTimeout(()=>{if(sayN<=n+1){note('No sound? Turn the volume up.');setTimeout(()=>{if($('vo')?.textContent.startsWith('No sound'))note('')},5000)}},1200)}});
+document.addEventListener('pointerup',e=>{if(!e.target.closest?.('.ear[data-do=hear]'))return;const t=Date.now();earN=t-earAt<8000?earN+1:0;earAt=t;if(earN)stuck=true;
+ if(earN>1)setTimeout(()=>{if(earAt!==t)return;note('No sound? Turn the volume up.');setTimeout(()=>{if($('vo')?.textContent.startsWith('No sound'))note('')},5000)},1200)},true);
 for(const n of['pointerup','touchend','keydown'])document.addEventListener(n,e=>{if(stuck&&ac){stuck=false;renew(e)}if(audio()&&ac.state!=='running')ac.resume?.();if(!fxBuf&&!banks.has('sfx')){fxLoad();bank('extra').catch(()=>{})}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(b.dataset.go){const [v,...a]=b.dataset.go.split(' ');go(v,...a.map(x=>/^\d+$/.test(x)?+x:x))}
