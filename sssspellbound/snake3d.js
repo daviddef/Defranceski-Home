@@ -1,9 +1,13 @@
 /* Sssid in 3D: scaly skin, springy neck, blinking eyes, and silly reactions.
-   SS.mount(el) puts him in a box, SS.do('yes'|'no'|name) makes him react. Without WebGL the flat drawing stays. */
+   SS.mount(el) puts him in a box, SS.do('yes'|'no'|name) makes him react. Until he is ready there is only his shadow.
+   The flat drawing is for a browser that cannot show him at all, and never comes up first. */
 const SS={ready:false,host:null,opt:{},
 /* what to show: {} is the snake the child plays as, {skin:s,hat:h} tries another one on, {egg:n} puts his egg beside him with n cracks, {egg:n,big:i} is the egg of baby i alone, {baby:i} is a hatched baby */
-mount(el,opt={}){SS.host=el;SS.opt=opt;SS.onTap=null;if(!el)return;if(SS.ready)SS.place();else el.innerHTML=opt.big!=null?eggArt():opt.baby!=null?hero('b'+opt.baby,'none'):hero(S.skin,fitOf(S))},do(){return ''},yes(){return ''},watch(){},rest(){},loud:()=>false,time:()=>1750,crack(){},hatch(){},babyPic:i=>hero('b'+i,'none'),pic:(s,h)=>hero(s,h)};
-{const sc=document.createElement('script');sc.src='three.min.js';sc.async=true;sc.onload=()=>{try{build3d()}catch(e){console.warn('3D off',e)}};document.head.append(sc)}
+mount(el,opt={}){SS.host=el;SS.opt=opt;SS.onTap=null;if(!el)return;if(SS.ready)SS.place();else if(!SS.off)el.innerHTML='<i class="soon"></i>';else el.innerHTML=opt.big!=null?eggArt():opt.baby!=null?hero('b'+opt.baby,'none'):hero(S.skin,fitOf(S))},do(){return ''},yes(){return ''},watch(){},rest(){},loud:()=>false,time:()=>1750,crack(){},hatch(){},babyPic:i=>hero('b'+i,'none'),pic:(s,h)=>hero(s,h)};
+{const sc=document.createElement('script');sc.src='three.min.js';sc.async=true;const flat=e=>{if(SS.ready||SS.off)return;if(e)console.warn('3D off',e);SS.off=true;if(SS.host?.isConnected)SS.mount(SS.host,SS.opt)};sc.onload=()=>{try{build3d();SS.off=false}catch(e){SS.ready=false;flat(e)}};sc.onerror=()=>flat('no file');setTimeout(flat,15000);document.head.append(sc)}
+/* the curtain hides the game while its picture and the snake arrive, so nothing half drawn is seen. It never stays longer than 4 seconds. */
+{const t0=performance.now(),up=()=>{const c=document.getElementById('curtain');if(!c)return;c.classList.add('up');setTimeout(()=>c.remove(),450)},pic=()=>{const p=document.querySelector('.plc');if(!p)return document.getElementById('app').firstChild?Promise.resolve():null;const u=getComputedStyle(p).backgroundImage.match(/url\("?([^")]+)/)?.[1];if(!u)return Promise.resolve();const m=new Image;m.src=u;return m.decode().catch(()=>{})};
+ let seen1=null,ok=false;const look1=()=>{if(!seen1&&(seen1=pic()))seen1.then(()=>ok=true);if(ok&&(SS.ready||SS.off)||performance.now()-t0>4000)return up();setTimeout(look1,60)};look1()}
 function build3d(){
 const T=THREE,V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
 const lin=c=>new T.Color(c).convertSRGBToLinear();
@@ -353,4 +357,4 @@ SS.top=(s,h)=>{const k=s+h;if(tops[k])return tops[k];const o=A,was=SS.opt,wo=ope
 SS.step=dt=>{frame(dt);rd.render(scene,cam)};
 SS.ready=true;dress(S.skin,fitOf(S));for(let i=0;i<60;i++)frame(.033);
 const loop=t=>{requestAnimationFrame(loop);if(SS.stop||!el.isConnected||document.hidden){pt=t;return}resize();const dt=Math.min(.05,(t-pt)/1000);pt=t;SS.step(dt)};
-requestAnimationFrame(loop);SS.place();SS.after?.()}
+requestAnimationFrame(loop);el.classList.add('rise');setTimeout(()=>el.classList.remove('rise'),900);SS.place();SS.after?.()}
