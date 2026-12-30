@@ -188,7 +188,7 @@ V.slip=i=>{const old=shuf(WORDS.filter(x=>S.w[x.w]?.x?.length&&slipFit(x)&&LEVEL
  const tip=t=>{$('tip').innerHTML=t;$('tip').hidden=!t};
  /* the sentence, a button for each word. The marks around a word stay outside it */
  const read=()=>{$('sb').innerHTML=toks.map((t,j)=>`${esc(t.a)}<button data-do="spot ${j}" class="${t.no?'fine':''} ${off>1&&j===at1?'hint':''}">${esc(t.w)}</button>${esc(t.z)}`).join(' ')};
- const cells=cls=>$('slots').innerHTML=v?[...x().w].map((c,j)=>`<span class="${v[j]?cls||'f':''}">${v[j]?esc(v[j]):ghost?`<i>${esc(c)}</i>`:''}</span>`).join(''):'';
+ const cells=cls=>$('slots').innerHTML=v?[...x().w].map((c,j)=>`<span class="${v[j]?cls||'f':''}${miss&&cls!=='ok'?boxOf(x(),j):''}">${v[j]?esc(v[j]):ghost?`<i>${esc(c)}</i>`:''}</span>`).join(''):'';
  const next=()=>{if(n>=list.length)return finish(i,'slip',errs,clean,2);bad=slipOf(x());miss=0;off=0;ghost=0;v=null;busy=false;const s=x().s.trim();at1=-1;
   toks=s.split(/\s+/).map((q,j)=>{const m=/^([^A-Za-z_0-9]*)(.*?)([^A-Za-z_0-9]*)$/.exec(q);if(m[2].includes('___')){at1=j;return{a:m[1],w:m[2].replace(/_+/,bad),z:m[3]}}return{a:m[1],w:m[2],z:m[3]}});
   $('cnt').innerHTML=dots(res,n);$('kbx').innerHTML='';document.querySelector('.slip').classList.remove('typing');cells();read();tip('One word is spelt wrong. Tap it.');clock(14+toks.length)};

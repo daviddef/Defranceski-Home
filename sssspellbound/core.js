@@ -333,6 +333,10 @@ const teamed=(x,hot,P)=>{const H=[];x.c.forEach((c,k)=>{for(const _ of c.t)H.pus
 const hotWord=x=>teamed(x,1),ringWord=(x,P)=>teamed(x,1,S.w[x.w]?.a||S.w[x.w]?.m?P:null);
 /* for the boxes in a game: which team a letter is in, and whether it is joined to the next box */
 const joined=(x,j)=>{const t=x.t.find(t=>j>=t.i&&j<t.i+t.n);return t?` tl t-${t.c} s-${sndOf(t)}${j===t.i?' ta':''}${j===t.i+t.n-1?' tz':''}`:''};
+/* Hints on the empty boxes: letters that team up share one box, and vowels are blue like the keyboard.
+   They show while a word is new or was wrong last time, and again after a mistake. A first try that counts for the report never has them. */
+const boxOf=(x,j)=>joined(x,j)||(/[aeiou]/i.test(x.w[j])?' vb':''),needsBox=(x,miss)=>miss>0||!solid(x);
+const boxTip=()=>{if(S.bx)return;S.bx=1;save();const t='Joined boxes make one sound. Blue boxes are vowels.';note(t);setTimeout(()=>{if($('vo')?.textContent===t)note('')},6000)};
 const saysIt=s=>/^b(lows|uzz)/.test(s)?s:`says <b>${s}</b>`;
 /* the recording a letter team uses (qu shares its colour with wh, but not its sound), and a tile that plays it */
 const sndOf=t=>t.say==='kw'?'kw':t.c,tile=(t,k=t.k)=>`<button class="tm t-${t.c} s-${sndOf(t)}" aria-label="Hear the sound of ${t.k}">${k}</button>`;
