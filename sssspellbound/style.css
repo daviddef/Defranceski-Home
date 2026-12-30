@@ -177,7 +177,7 @@ h1{text-wrap:balance}.home h1,.stage h1,.hat h1{paint-order:stroke;-webkit-text-
 .faces small{font-size:16px;font-weight:400}
 .join form{display:grid;gap:14px;justify-items:center}.join section{width:100%;max-width:560px}.join p{margin:8px 0 0}.join input{width:100%;margin-top:8px}.yrs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.yrs button{flex:1 0 28%}.yrs .on{background:var(--gold)}
 .pe select{font:700 18px Andika,sans-serif;min-height:46px;border-radius:12px;border:2px solid #b9b6a8;background:#fff;color:var(--ink);padding:0 6px}
-.pe.one{grid-template-columns:minmax(0,1fr) 98px 46px}.join section{margin:0}
+.pe.one{grid-template-columns:minmax(0,1fr) 112px 46px}.join section{margin:0}
 @media(max-height:619px){.spell .host{min-height:100px}}
 /* long words need more tiles, so they get smaller on a phone */
 @media(max-width:600px){.tiles.many{gap:8px}.tiles.many button{min-width:56px;height:58px;font-size:31px;padding:0 9px}}
@@ -369,3 +369,6 @@ button.tm{font:inherit;font-weight:700;min-height:0;box-shadow:none;border-radiu
 /* a standing monster is one of five in a file */
 .mon.st{position:relative;overflow:hidden}.mon.st img{position:absolute;left:0;top:0;width:100%!important;height:500%!important;max-height:none!important;max-width:none!important;margin:0!important;object-fit:fill;display:block}.grid .mon{width:120px;margin:0 auto 6px}
 .two .mon.st{width:88px;flex:none}@media(max-width:520px){.two .mon.st{width:62px}}.gm .shot>.mon.st{width:118px;margin:auto auto 0}
+/* the pencil stands for "change" */
+.pen{width:26px;height:26px;flex:none;display:block}.home .me{display:flex;align-items:center;justify-content:center;gap:8px;min-width:50px;padding:4px 12px}.home .me b{margin:0;overflow:hidden;text-overflow:ellipsis}.faces .yb .pen{width:28px;height:28px}.faces .yb i{font-style:normal;white-space:nowrap}
+.pe select,.who2 select{-webkit-appearance:none;appearance:none;padding:0 32px 0 12px;white-space:nowrap;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 18' fill='none' stroke='%231b1f2a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 7l4-4 4 4M2 11l4 4 4-4'/%3E%3C/svg%3E") right 11px center/12px 18px no-repeat}

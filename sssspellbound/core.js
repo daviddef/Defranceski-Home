@@ -289,7 +289,7 @@ function go(v,...a){own();S.gs??=S.gem;stops.forEach(f=>f());stops=[];keyFn=null
 /* the look this child has chosen: 'toon' for the cartoon one */
 const toony=()=>S.look!=='real';
 const older=()=>year()>3,seen=w=>older()&&w<5?[5,7,6,4,7][w]:w;
-const world=q=>{const w=seen(q);document.documentElement.classList.toggle('older',older());document.documentElement.classList.toggle('toon',toony());const s=document.documentElement.style,W=WORLDS[w];s.setProperty('--sky',W.sky);s.setProperty('--mid',W.mid);s.setProperty('--deep',W.deep);s.setProperty('--dark',W.ink)};
+const world=q=>{SC.lane=null;const w=seen(q);document.documentElement.classList.toggle('older',older());document.documentElement.classList.toggle('toon',toony());const s=document.documentElement.style,W=WORLDS[w];s.setProperty('--sky',W.sky);s.setProperty('--mid',W.mid);s.setProperty('--deep',W.deep);s.setProperty('--dark',W.ink)};
 const show=h=>{$('app').innerHTML=h;ring();SC.wake()};
 const ARROW='<svg viewBox="0 0 30 24" width="28" height="22" aria-hidden="true"><path d="M13 3L4 12l9 9M5 12h21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const bar=(title,back='home',right='<span style="width:64px"></span>',html)=>`<div class="bar"><div class="in"><button class="bk" data-go="${back}" aria-label="Back">${ARROW}</button><b>${html?title:esc(title)}</b>${right}</div></div>`;
