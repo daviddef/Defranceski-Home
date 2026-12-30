@@ -21,7 +21,7 @@ V.duogame=ids=>{const home=who.cur,kid=ids.find(id=>id!==GROWN);stops.push(()=>{
  const pass=()=>{const k=t>>1;if(k>=DUO_N)return end();p=P[t%2];hush();TM=null;$('flash').innerHTML='';if(p.id!==GROWN)use(p.id);x=p.list[k];busy=true;world(3);keyFn=q=>{if(q==='Enter')turn()};act={ready:turn};
   show(bar('Play together','duo')+`<div class="stage duo">${place(3)}<div class="in">${track()}<div class="host" id="host"></div><h2 class="pillow">${esc(p.name)}, it’s your turn!</h2><button class="go huge" data-do="ready">I’m ready</button></div></div>`);sit()};
  const sit=()=>{const [skin,hat]=duoSkin(p.id);SS.mount($('host'),{skin,hat})};
- const cells=(cls='')=>{$('slots').innerHTML=[...x.w].map((c,j)=>`<span class="${ok[j]?'ok':v[j]?'f':''} ${cls&&!ok[j]?cls:''}">${v[j]?esc(v[j]):''}</span>`).join('')};
+ const cells=(cls='')=>{$('slots').innerHTML=[...x.w].map((c,j)=>`<span class="${ok[j]?'ok':v[j]?'f':''} ${cls&&!ok[j]?cls:''}${miss&&!ok[j]?boxOf(x,j):''}">${v[j]?esc(v[j]):''}</span>`).join('')};
  const turn=()=>{v=[...x.w].map(()=>'');ok=v.map(()=>0);miss=0;busy=false;DG={x:()=>x,busy:()=>busy,P,who:()=>p.id};
   show(bar(dots(p.res,t>>1),'duo',HEAR,1)+`<div class="game spell scn duo">${place(3)}<div class="in">${track()}<div class="host" id="host"></div><div id="sb">${sentBox(x)}</div><div class="slots big" id="slots" role="status"></div>${kb(x.w.includes("'"))}</div></div>`);sit();cells();
   act={hear:()=>hear(x)};keyFn=key;hear(x);clock(14+3.5*x.w.length,()=>!!WY)};
