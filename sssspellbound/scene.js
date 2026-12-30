@@ -41,7 +41,7 @@ if(w==4.){vec2 p=vec2(u.x*asp*15.+t*.35+sin(t*.7+u.y*9.)*.4,u.y*15.-t*.55),i2=fl
 if(w==6.)for(int i=0;i<16;i++){float z=float(i),s=fract(t*(.05+.06*h(vec2(z,4.)))+h(vec2(z,6.)));vec2 a=vec2(h(vec2(z,1.))+.03*sin(t*(.6+h(vec2(z,2.)))+z*3.),(tall>.5?.62:.9)-s*(tall>.5?.5:.75));float x=length((u-a)*vec2(asp,1.));c+=vec3(1.,.45,.1)*(1.-s)*(.55+.45*sin(t*5.+z*2.))*(smoothstep(.004,.001,x)+.25*smoothstep(.02,0.,x));}
 if((w==1.||w==4.)&&L.z>.1)for(int i=0;i<11;i++){float z=float(i);vec2 a=vec2(h(vec2(z,1.))+.05*sin(t*(.3+h(vec2(z,2.))*.4)+z),(tall>.5?.27:.42)+(tall>.5?.25:.35)*h(vec2(z,3.))+.03*sin(t*.5+z*2.));float x=length((u-a)*vec2(asp,1.));c+=vec3(.85,1.,.35)*L.z*(.5+.5*sin(t*1.4+z*2.4))*(smoothstep(.0045,.001,x)+.28*smoothstep(.03,0.,x));}
 gl_FragColor=vec4(c,1.);}`;
-let gl,cv,pr,U,host=null,cur=null,raf=0,last=0,slow=0,cr=null,wait=4,prev=-1;const sets={};
+let tick=0,gl,cv,pr,U,host=null,cur=null,raf=0,last=0,slow=0,cr=null,wait=4,prev=-1;const sets={};
 const init=()=>{if(cv)return !!gl;cv=document.createElement('canvas');cv.className='lv';gl=cv.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});if(!gl)return false;
  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(pr,o)};
  try{pr=gl.createProgram();sh(gl.VERTEX_SHADER,VS);sh(gl.FRAGMENT_SHADER,FS);gl.linkProgram(pr);gl.useProgram(pr)}catch(e){console.warn(e);gl=null;return false}
@@ -69,7 +69,7 @@ const frame=ms=>{raf=requestAnimationFrame(frame);if(!host?.isConnected){cancelA
  s.tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)});gl.uniform4f(U.F,-f.x/f.w,-f.y/f.h,W/f.w,H/f.h);gl.uniform3f(U.L,...l);gl.uniform1f(U.t,(me.at??ms/1000)%3000+(me.at!=null?ms/1000:0));gl.uniform1f(U.w,cur.w);gl.uniform1f(U.tall,cur.tall?1:0);gl.drawArrays(gl.TRIANGLES,0,3);if(!cv.classList.contains('on'))cv.classList.add('on')};
 const css=(w,g)=>`--t:url(img/p${w}${g}.webp);--w:url(img/w${w}${g}.webp)`;
 /* called after every screen change: move the one canvas into the new place */
-const wake=()=>{host=document.querySelector('.plc');if(!host)return;if(still()){return}const w=+host.dataset.w,tall=matchMedia('(max-aspect-ratio:1/1)').matches&&!!host.closest('.home,.hat,.full,.game'),key=(tall?'p':'w')+w;if(cr&&cur?.w!==w){cr.el.remove();cr=null;wait=2}
+const wake=()=>{host=document.querySelector('.plc');if(!host)return;if(host.classList.contains('tn')){if(cr){cr.el.remove();cr=null}clearInterval(tick);const h=host;tick=setInterval(()=>{if(!h.isConnected)return clearInterval(tick);h.dataset.g=tag()},3000);host=null;return}if(still()){return}const w=+host.dataset.w,tall=matchMedia('(max-aspect-ratio:1/1)').matches&&!!host.closest('.home,.hat,.full,.game'),key=(tall?'p':'w')+w;if(cr&&cur?.w!==w){cr.el.remove();cr=null;wait=2}
  cur={w,tall,g:tag(),set:init()?load(key):null};if(gl){const ok=cur.set.n>3;cv.classList.toggle('on',ok);host.prepend(cv)}if(cr)host.appendChild(cr.el);if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}};
 addEventListener('resize',()=>{if(host?.isConnected)wake()});
 const me={wake,tag,light,k:1,at:null,LIVE,css,get cr(){return cr},get gl(){return !!gl},get cur(){return cur}};return me})();
