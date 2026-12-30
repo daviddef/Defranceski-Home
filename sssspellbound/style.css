@@ -356,3 +356,9 @@ button.tm{font:inherit;font-weight:700;min-height:0;box-shadow:none;border-radiu
 /* the hint for a vowel on an empty box, the same blue as the keyboard */
 .slots .vb.vb:not(.ok):not(.bad){background:#a9dcff!important;color:#1b1f2a}
 @media(max-width:349px){.bar:has(+.oneline) .dots{display:none}}
+
+/* while the game opens */
+#curtain{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle at 50% 42%,#35ae5c,#0c5a3c);color:#ffd23f;transition:opacity .4s}#curtain.up{opacity:0;pointer-events:none}#curtain b{font:800 clamp(38px,11vw,84px)/1 Grandstander,Andika,sans-serif}
+#curtain i{width:64px;height:16px;background:radial-gradient(circle at 8px 8px,#fff 7px,transparent 8px) 0 0/24px 16px;animation:dots 1s infinite steps(3)}@keyframes dots{from{clip-path:inset(0 66% 0 0)}to{clip-path:inset(0 -34% 0 0)}}
+.soon{position:absolute;left:50%;bottom:12%;width:150px;height:26px;margin-left:-75px;border-radius:50%;background:rgb(0 0 0/.2);animation:soon 1.2s ease-in-out infinite alternate}@keyframes soon{from{transform:scale(.7)}}.sss.rise{animation:rise .35s}@keyframes rise{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){#curtain i,.soon,.sss.rise{animation:none}}
