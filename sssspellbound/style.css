@@ -351,7 +351,7 @@ button.tm{font:inherit;font-weight:700;min-height:0;box-shadow:none;border-radiu
 @media(max-height:499px) and (orientation:landscape){.shoot .hd .slots span,.oneline .hd .slots span,.slith .hd .slots span{flex:0 0 38px;height:44px;font-size:24px}.shoot .hd .slots .w,.oneline .hd .slots .w,.slith .hd .slots .w{flex:0 0 auto;padding:0 9px}.slith .hd{flex-direction:row;justify-content:center}.slith .hd #sb,.slith .hd .slots{flex:0 1 auto;width:auto;min-height:0!important}.slith .hd .sent{font-size:19px;padding:5px 12px}}
 /* matching two devices */
 .match>*+*{margin-top:14px}.match .card>*+*{margin-top:10px}.match .code{font:700 clamp(15px,5vw,28px)/1.5 ui-monospace,Menlo,monospace;background:#fff;border-radius:14px;padding:14px;text-align:center;user-select:all;-webkit-user-select:all;word-spacing:.1em}
-.match input[type=radio]{width:26px;height:26px;min-height:0;flex:none}.match .card input:not([type=radio]){width:100%;font-size:18px}.fl{display:block;font-weight:700}
+.match input[type=radio]{width:26px;height:26px;min-height:0;flex:none}.match .card input:not([type=radio]){width:100%;font-size:18px}label.fl{display:block;font-weight:700}
 .wh{border:0;margin-inline:0;min-width:0}.wh legend{font-weight:800;font-size:20px;float:left;width:100%}.wh label{display:flex;align-items:center;gap:12px;min-height:56px;clear:both}.wh canvas,.wh img{width:64px;height:64px;object-fit:contain;flex:none}.wh small{display:block;font-size:16px}.wh .kl{display:flex;align-items:center;gap:12px}.sayb:empty{display:none}.sayb{font-weight:700}
 /* the hint for a vowel on an empty box, the same blue as the keyboard */
 .slots .vb.vb:not(.ok):not(.bad){background:#a9dcff!important;color:#1b1f2a}
