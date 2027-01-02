@@ -2,6 +2,7 @@
    A grown-up judges, or the child does. No microphone and no score: nothing here touches words, coins, levels or the egg.
    Single sounds and part-words are real recordings (VOICE.snd). Without one, a grown-up says it first.
    Words come from SPEECH in speech.js, not from the spelling book.
+   Memory match is three identical pairs, one sound and one place. The child says each card. A pair is a memory result, not a speech score.
    Sssid's hidden board is a grown-up barrier game. The grown-up speaks and listens. The game never plays a computer voice for a word the child copies. */
 /* a mouth seen from the front. ch and sh: round lips, teeth close. th: the tongue tip rests between the teeth.
    These pictures and the tips beside them have not been checked by a speech pathologist. */
@@ -17,8 +18,12 @@ const wordCard=w=>`<span class="spk">${speechPic(w)}<b>${esc(w)}</b></span>`;
 const unchecked='These mouth tips have not been checked by a speech pathologist.';
 /* choose who listens, then a sound */
 V.talk=(solo=0)=>{world(0);show(bar('Say it with Sssid','book')+`<div class="in" style="padding-block:20px 40px;display:grid;gap:16px"><section class="card"><h2>Who is listening?</h2><div class="row" style="margin-top:12px" role="group">${['A grown-up','Just me'].map((t,j)=>`<button data-go="talk ${j}" aria-pressed="${+solo===j}" class="${+solo===j?'go':''}">${t}</button>`).join('')}</div><p style="margin:12px 0 0">${solo?'Hear it, say it, then decide if yours sounds the same. A grown-up is the better listener.':'Sit together. The child says it, and you tap Got it or Nearly.'}</p></section>
- <section class="card"><h2>Pick a sound</h2><div class="pks">${Object.keys(SPEECH).map(k=>`<button data-go="sayit ${k} ${solo}"><span class="tm t-${k}">${SPEECH[k].k}</span><span>as in <b>${SPEECH[k].as}</b></span></button>`).join('')}</div></section>
+ <section class="card"><h2>Pick a sound</h2><div class="pks">${Object.keys(SPEECH).map(k=>`<button data-go="pick ${k} ${solo}"><span class="tm t-${k}">${SPEECH[k].k}</span><span>as in <b>${SPEECH[k].as}</b></span></button>`).join('')}</div></section>
  ${solo?'':`<section class="card"><h2>Sssid’s hidden board</h2><p>A grown-up game. One of you says where a picture goes, and the other listens. Then you swap.</p><div class="pks">${Object.keys(SPEECH).map(k=>`<button data-go="hide ${k}"><span class="tm t-${k}">${SPEECH[k].k}</span><span>hidden board</span></button>`).join('')}</div></section>`}
+ <p class="pillow">This is sound practice, just for fun. It never changes a spelling score. ${unchecked}</p></div>`)};
+/* after who is listening and which sound: the usual round, or memory match */
+V.pick=(k,solo=0)=>{const D=SPEECH[k];if(!D)return go('talk',solo);solo=+solo||0;world(0);
+ show(bar(SAYT(k),'talk '+solo)+`<div class="in" style="padding-block:20px 40px;display:grid;gap:16px"><section class="card"><h2>What shall we play?</h2><p style="margin-top:10px">${solo?'A grown-up is the better listener.':'Sit together. The child says it, and you tap Got it or Nearly.'}</p><div class="row" style="margin-top:14px"><button class="go huge" data-go="sayit ${k} ${solo}">Say it with Sssid</button><button class="huge" data-go="memory ${k} ${solo}">Memory match</button></div><p style="margin:12px 0 0">Memory match uses three pairs of the same picture. Say each card. Finding a pair is not a speech score.</p></section>
  <p class="pillow">This is sound practice, just for fun. It never changes a spelling score. ${unchecked}</p></div>`)};
 V.sayit=(k,solo)=>{const D=SPEECH[k];if(!D)return go('talk',solo);const rec=n=>hasSnd(n);
  const sayList=['start','middle','end'].flatMap(p=>D.words[p].map(w=>({w,p})));
@@ -58,6 +63,42 @@ V.sayit=(k,solo)=>{const D=SPEECH[k];if(!D)return go('talk',solo);const rec=n=>h
  const end=()=>{const q=R();q.n++;q.t=today();q.grown=solo?0:1;q.place='words';save();hush();SFX.win();confetti(40);head();$('tk').innerHTML=`<h2>${near>1?'That was a great try!':'You said it all!'}</h2><p>${near>1?`Some sounds take a while to grow. Come back to <b>${SAYT(k)}</b> another day.`:`You practised <b>${SAYT(k)}</b>.`}</p><p class="fine">This is practice for fun, not a speech check.</p>`;$('tb').innerHTML=`<button data-go="talk ${solo}">Another sound</button><button class="go huge" data-go="home">Done</button>`;act={hear(){}};SS.do('dance')};
  TK={want:()=>want,step:()=>st(),busy:()=>busy,n:()=>n};draw()};
 let TK=null;
+/* Memory match: six large cards, three identical pairs, one sound and one place.
+   The child says each card. A grown-up says the word first when no human recording exists. No computer voice, no speech score. */
+V.memory=(k,solo=0)=>{const D=SPEECH[k],M=D?.mem;if(!M?.w?.length)return go('talk',solo);solo=+solo||0;
+ const words=M.w.filter(w=>PIC[w]&&speechPlace(k,w)===M.p);if(words.length<3)return go('pick',k,solo);
+ const cards=shuf(words.flatMap(w=>[w,w])).map(w=>({w,up:0,got:0}));
+ let first=null,now=null,wait=0,busy=0,said=0,pairs=0;
+ const R=()=>(S.sp??={})[k]??={n:0,t:0,near:{}};
+ /* a copied speech word is never modelled by the spelling voice. A human word recording would play here when one exists. */
+ const humanWord=w=>hasSnd(w);
+ world(0);show(bar('Memory match','talk '+solo)+`<div class="game talk mem scn">${place(0)}<div class="in"><div class="host" id="host"></div><div class="card tk" id="tk"></div><div class="row mid tb" id="tb"></div></div></div>`);SS.mount($('host'));
+ const face=(c,i)=>{const open=c.up||c.got;return `<button class="mc ${open?'up':''} ${c.got?'got':''}" data-do="flip ${i}" aria-label="${open?esc(c.w):`Card ${i+1}, face down`}">${open?`${speechPic(c.w)}<b>${esc(c.w)}</b>`:'<span>S</span>'}</button>`};
+ const model=w=>solo?(humanWord(w)?'':`<p class="ask">If you need to hear <b>${esc(w)}</b> first, ask a grown-up to say it.</p>`):(humanWord(w)?'':`<p class="ask">Grown-up, say it first: <b>${esc(w)}</b></p>`);
+ const talkB=()=>{if(!wait){$('tb').innerHTML='';return}if(!solo){$('tb').innerHTML='<button class="huge" data-do="no">Nearly</button><button class="go huge" data-do="yes">Got it</button>';return}$('tb').innerHTML=said?'':'<button class="go huge" data-do="said">I said it</button>'};
+ const draw=()=>{const w=now!=null?cards[now].w:'';
+  $('tk').innerHTML=`<h2>${pairs===3?'You found the pairs':wait?'Say the word':first==null?'Turn a card':'Turn another card'}</h2>
+   <p class="fine">${D.k} ${PLACE[M.p]}. Same picture twice. ${solo?'A grown-up is the better listener.':''}</p>
+   <div class="mcs">${cards.map(face).join('')}</div>
+   ${wait?`<div class="spk big">${speechPic(w)}<b>${esc(w)}</b></div>${model(w)}`:''}
+   <p class="fine">This is practice for fun, not a speech check.</p>`;
+  talkB()};
+ const hearModel=async w=>{if(!humanWord(w))return;await speak('sounds',[sndClip(w)])};
+ const afterSay=()=>{wait=0;said=0;const i=now;now=null;
+  if(first==null){first=i;draw();return}
+  const a=cards[first],b=cards[i];
+  if(a.w===b.w){a.got=b.got=1;pairs++;first=null;SFX.yes();SS.do(any(['proud','dance','bow','twirl']));
+   if(pairs===3)return end();draw();return}
+  busy=1;draw();later(()=>{a.up=b.up=0;first=null;busy=0;draw()},1100)};
+ const end=()=>{const q=R();q.mem=(q.mem||0)+1;q.t=today();q.grown=solo?0:1;save();hush();SFX.win();confetti(28);
+  $('tk').innerHTML=`<h2>You found the three pairs</h2><p>You practised saying <b>${SAYT(k)}</b> words. Finding the pairs is remembering, not a speech score.</p><p class="fine">This is practice for fun, not a speech check.</p>`;
+  $('tb').innerHTML=`<button data-go="memory ${k} ${solo}">Play again</button><button data-go="talk ${solo}">Another sound</button><button class="go huge" data-go="home">Done</button>`;
+  act={};SS.do('dance')};
+ act={flip(i){i=+i;if(busy||wait||cards[i].up||cards[i].got)return;SFX.pop();cards[i].up=1;now=i;wait=1;said=0;draw();hearModel(cards[i].w)},
+  said(){if(!wait||!solo)return;said=1;afterSay()},
+  yes(){if(!wait||solo)return;SFX.pop();SS.do(any(['proud','stare','bow','peer']));afterSay()},
+  no(){if(!wait||solo)return;SFX.pop();SS.do('peer');afterSay()}};
+ draw()};
 /* Sssid's hidden board: two boards, a curtain, and a grown-up. No microphone, no score, no computer voice. */
 V.hide=k=>{const D=SPEECH[k];if(!D)return go('talk');
  const pics=D.board,spots=['on','under'];
@@ -86,4 +127,4 @@ V.hide=k=>{const D=SPEECH[k];if(!D)return go('talk');
    child={};grown={};if(turn<3){wantW=pics[turn%pics.length];wantS=spots[turn%2];phase='peek'}else phase='childsay';draw()}};
  draw()};
 /* in the report: which sounds were practised and where the grown-up tapped Nearly. No score and no ages. */
-const talkCard=()=>{const l=Object.keys(SPEECH).filter(k=>S.sp?.[k]);return l.length?`<section class="card"><h2>Sounds practised</h2><p style="margin-top:8px">From Say it with Sssid and Sssid’s hidden board. This is practice for fun, not a speech check.</p>${l.map(k=>{const q=S.sp[k],m=Object.entries(q.near||{});return `<div class="wk"><h3><span class="tm t-${k}">${SPEECH[k].k}</span> as in ${SPEECH[k].as}</h3><p>${q.n||0} round${q.n===1?'':'s'}${q.hide?`, and ${q.hide} hidden-board game${q.hide===1?'':'s'}`:''}${q.t?`, last on ${dayName(q.t,{weekday:'long',day:'numeric',month:'long'})}`:''}. ${q.grown?'A grown-up was listening. ':''}${m.length?`You tapped Nearly at: ${m.map(([s,c])=>`<b>${STEPS[s]}</b> (${c})`).join(', ')}.`:''}</p></div>`}).join('')}</section>`:''};
+const talkCard=()=>{const l=Object.keys(SPEECH).filter(k=>S.sp?.[k]);return l.length?`<section class="card"><h2>Sounds practised</h2><p style="margin-top:8px">From Say it with Sssid, memory match, and Sssid’s hidden board. This is practice for fun, not a speech check.</p>${l.map(k=>{const q=S.sp[k],m=Object.entries(q.near||{});return `<div class="wk"><h3><span class="tm t-${k}">${SPEECH[k].k}</span> as in ${SPEECH[k].as}</h3><p>${q.n||0} round${q.n===1?'':'s'}${q.mem?`, ${q.mem} memory game${q.mem===1?'':'s'}`:''}${q.hide?`, and ${q.hide} hidden-board game${q.hide===1?'':'s'}`:''}${q.t?`, last on ${dayName(q.t,{weekday:'long',day:'numeric',month:'long'})}`:''}. ${q.grown?'A grown-up was listening. ':''}${m.length?`You tapped Nearly at: ${m.map(([s,c])=>`<b>${STEPS[s]}</b> (${c})`).join(', ')}.`:''}</p></div>`}).join('')}</section>`:''};
