@@ -29,7 +29,7 @@ V.snake=i=>{const list=choose(i,5),k=seen(LEVELS[i].world);ahead(list);world(k);
  const eat=t=>{G.tiles.splice(G.tiles.indexOf(t),1);G.need++;G.miss=0;G.gulp=1;G.lets.unshift({ch:t.ch,d:0});G.want+=th*.95;G.ring.push({x:t.x,y:t.y,a:1});burst(t.x,t.y,['#ffe14a','#fffdf4','#7be08a'],14);SFX.eat(G.need);later(()=>SFX.gulp(),70);slots();const nl=x().w[G.need+SOON-1];if(nl)put(nl);
   if(G.need===x().w.length)return win();if(G.need===2&&x().w.length>4&&(G.n%2||G.n===0)&&!G.chilli){const [a,b]=spot();G.chilli={x:a,y:b,a:0}}if(!(G.need%4))later(()=>SN===G&&SFX.burp(1),260)};
  const win=()=>{G.over=true;G.go=false;G.aim=null;G.chilli=null;G.t0=G.t;beat();met(x().w);if(!G.bad)G.clean++;G.res[G.n]=G.bad?'b':'a';$('nth').innerHTML=dots(G.res,G.n);SFX.yes();for(const t of G.tiles){burst(t.x,t.y,'#fffdf4',5);}G.tiles=[];later(()=>{if(SN!==G)return;SFX.toot(1);const q=G.body[Math.min(G.body.length-1,G.len/4|0)];puff(q[0],q[1],9,1.6)},620);
-  const ms=popWord(x().w);moment(()=>{$('flash').innerHTML='';if(++G.n<list.length)word();else finish(i,'snake',G.errs,G.clean,2)},ms||1900)};
+  afterSpell(x());const ms=popWord(x().w);moment(()=>{$('flash').innerHTML='';if(++G.n<list.length)word();else finish(i,'snake',G.errs,G.clean,2)},ms||1900)};
  /* a letter that is not next tastes awful: he spits it out and it hops somewhere else. The right one glows after two */
  const spit=t=>{const [a,b]=spot();Object.assign(t,{fx:t.x,fy:t.y,tx:a,ty:b,fly:.001});G.aim=G.pick=null;G.v=0;G.yuck=1;SFX.boing();say(any(['Yuck!','Bleh!','Ptooey!']),G.x,G.y-s*.9);if(++G.miss===2){G.errs++;G.bad=1}};
  const step=dt=>{G.t+=dt;for(const q of['gulp','yuck'])G[q]=Math.max(0,G[q]-dt*2.6);G.turbo=Math.max(0,G.turbo-dt);

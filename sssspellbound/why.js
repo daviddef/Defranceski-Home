@@ -102,7 +102,7 @@ const pairRows=(w,t)=>{const {at,more}=pairUp(w.toLowerCase(),t.toLowerCase()),t
 let WY=null;
 function whyShow(x,t,then){const q=why(x,t),r=pairRows(x.w,t);document.querySelector('.why')?.remove();const d=document.createElement('div');d.className='why';d.setAttribute('role','dialog');d.setAttribute('aria-label','What happened');
  d.innerHTML=`<div class="card" style="--n:${Math.max(7,r.n)}"><div class="rows" aria-label="You wrote ${esc(t)}. It is ${esc(x.w)}."><small>You</small><p aria-hidden="true">${r.top}</p><small>It is</small><p aria-hidden="true">${r.low}</p></div><p class="wl">${q.line}</p>${q.tip?`<p class="wt2">${esc(q.tip)}</p>`:''}<button class="go huge" data-do="why">I’ve got it!</button></div>`;
- document.querySelector('.game').append(d);WY={x,t,k:q.k};const shut=()=>{if(!WY)return;WY=null;d.remove();hush();delete act.why;act.hear=was;then()},was=act.hear,talk=()=>{again=talk;const c=VOICE[LEVELS[x.l].id]?.w[x.w],l=VOICE.why?.l[q.k];if(l&&c?.length===4)speak('why',[l,[c[0],c[1],LEVELS[x.l].id+'w']],.35);else hear(x,1)};
+ document.querySelector('.game').append(d);WY={x,t,k:q.k};const shut=()=>{if(!WY)return;WY=null;d.remove();hush();delete act.why;act.hear=was;then()},was=act.hear,talk=()=>{again=talk;const c=VP()[LEVELS[x.l].id]?.w[x.w],l=VP().why?.l[q.k];if(l&&c?.length===4)speak('why',[l,[c[0],c[1],LEVELS[x.l].id+'w']],.45);else hear(x,1)};
  act.why=shut;act.hear=talk;talk();stops.push(()=>{WY=null})}
 
 /* ---------- Feed the monsters: which spelling does this word need? ---------- */

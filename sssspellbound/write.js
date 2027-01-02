@@ -75,9 +75,22 @@ function matchUp(want,got){const a=want.map(plain),b=got.map(plain),n=a.length,m
  const out=Array(n).fill(null);let i=n,j=m,extra=0;while(i||j){if(i&&j&&Math.abs(D[i][j]-D[i-1][j-1]-far(a[i-1],b[j-1]))<1e-9){out[i-1]=got[j-1];i--;j--}else if(i&&Math.abs(D[i][j]-D[i-1][j]-1)<1e-9)i--;else{j--;extra++}}return{out,extra}}
 const kbw=()=>`<div class="kb wkb">${keyRows(1,'<button data-k="Shift" class="shf" aria-label="Capital letter" aria-pressed="false">Aa</button>')}<div>${swk()}${['.','?','!'].map(c=>`<button data-k="${c}">${c}</button>`).join('')}<button data-k=" " class="spc">space</button><button data-k="Enter" class="ent">Done</button></div></div>`;
 let WD=null;
-V.write=i=>{const list=lineFor(i).slice(0,3);if(list.length<3)return go('snake',i);const W=LEVELS[i].world;world(W);let n=0,txt,up,fix,at1,v,miss,first,busy,errs=0,clean=0,ghost;const res=['','',''],s=()=>list[n],want=()=>s().t.split(' ');
+/* Year 1: hear a short word, see the picture or sentence, spell it, then hear it again. Full sentences stay for children who are ready. */
+const year1Write=i=>{const W=LEVELS[i].world,short=choose(i,8,x=>x.w.length<=6),list=(short.length>=3?short:choose(i,3)).slice(0,3);if(list.length<3)return go('snake',i);ahead(list);world(W);let n=0,v,ok,miss,busy=false,errs=0,clean=0,ghost=0;const res=['','',''],x=()=>list[n];
+ const cells=(cls='')=>{$('slots').innerHTML=[...x().w].map((c,j)=>`<span class="${ok[j]?'ok':v[j]?'f':''} ${cls&&!ok[j]?cls:''}${miss?boxOf(x(),j):''}">${v[j]?esc(v[j]):ghost?`<i>${esc(c)}</i>`:''}</span>`).join('')};
+ show(bar('<span id="cnt"></span>','home',HEAR,1)+`<div class="game spell scn">${place(W)}<div class="in"><div class="host" id="host"></div><div id="sb"></div><div class="slots big" id="slots" role="status"></div>${lineFor(i).length>2?'<button data-do="full">Write the whole sentence</button>':''}${kb(list.some(q=>q.w.includes("'")))}</div></div>`);SS.mount($('host'));
+ const next=()=>{if(n>=3)return finish(i,'write',errs,clean,5);v=[...x().w].map(()=>'');ok=v.map(()=>0);miss=0;ghost=0;busy=false;$('cnt').innerHTML=dots(res,n);$('sb').innerHTML=sentBox(x());cells();hear(x());clock(12+3.5*x().w.length,()=>!!WY)};
+ const check=()=>{const ww=x().w,all=v.join('')===ww;busy=true;if(S.w[ww]?.s!==today())recall(ww,all,v.join(''));else if(!all)park(ww);if(all){if(!miss)clean++;res[n]='a';$('cnt').innerHTML=dots(res,n);cells();SFX.yes();afterSpell(x());n++;moment(next,1400);return}
+  cells('bad');SFX.no();miss++;errs++;const typed=v.join('');
+  if(miss>2){park(ww);res[n]='c';later(()=>{v=[...ww];ok=v.map(()=>0);cells();n++;later(next,900)},900);return}
+  later(()=>whyShow(x(),typed,()=>{v=v.map(()=>'');ok=v.map(()=>0);if(miss>1)ghost=1;busy=false;cells();hear(x(),1)}),1100)};
+ WD={s:()=>x().w,fixing:()=>'',busy:()=>busy};stops.push(()=>WD=null);
+ act={hear:()=>hear(x()),full(){go('write',i,'full')}};
+ keyFn=k=>{if(WY&&k==='Enter')return act.why();if(busy||k==='Enter')return;if(k==='Backspace'){for(let j=v.length-1;j>=0;j--)if(v[j]&&!ok[j]){v[j]='';SFX.tick();break}cells();return}if(k.length>1)return;const j=v.indexOf('');if(j<0)return;v[j]=tall(x().w,j,k);SFX.tick();cells();if(!v.includes(''))check()};
+ next()};
+V.write=(i,full)=>{if(year()===1&&full!=='full')return year1Write(i);const list=lineFor(i).slice(0,3);if(list.length<3)return go('snake',i);const W=LEVELS[i].world;world(W);let n=0,txt,up,fix,at1,v,miss,first,busy,errs=0,clean=0,ghost;const res=['','',''],s=()=>list[n],want=()=>s().t.split(' ');
  bank('silly').catch(()=>{});
- const say1=()=>{if(!s())return;again=say1;const c=VOICE.silly?.s[s().k];speak('silly',[c]).then(ok=>{if(!ok)say(s().t,.8)})};
+ const say1=()=>{if(!s())return;again=say1;const c=VOICE.silly?.s[s().k];speak('silly',[c]).then(ok=>{if(!ok)say(s().t,.78)})};
  const tip=t=>{$('tip').innerHTML=t;$('tip').hidden=!t},shift=on=>{up=on;const b=document.querySelector('.shf');if(b){b.setAttribute('aria-pressed',!!on);b.closest('.kb').classList.toggle('up',!!on)}};
  show(bar('<span id="cnt"></span>','home',HEAR,1)+`<div class="game spell scn wrt">${place(W)}<div class="in"><div class="host" id="host"></div><p class="sent pg" id="sb" role="status"></p><p class="tell pillow" id="tip" role="status"></p><div id="kbx"></div></div></div>`);SS.mount($('host'));
  const page=()=>{$('sb').innerHTML=`${esc(txt)}<i class="car"></i>`||''};

@@ -44,7 +44,7 @@ V.ticket=key=>{const p=prizeOf(key),c=S.claim[key];if(!p&&!c?.t)return go('rewar
  SS.mount($('host'));if(first){SFX.win();confetti();later(()=>SS.do('proud'),250)}};
 /* ---------- For the grown-up: ideas, then how it is won ---------- */
 let DR=null;
-V.ideas=id=>{if(!grown)return go('gate');world(4);const old=S.prizes.find(p=>p.id===id);DR=old?{...old}:null;
+V.ideas=id=>{if(!grown)return go('gate','set');world(4);const old=S.prizes.find(p=>p.id===id);DR=old?{...old}:null;
  const draw=()=>{if(!DR){show(bar('Add a reward','parent set')+`<div class="in rep ids" style="padding-block:14px 40px"><button class="go" data-do="own">Write my own</button>${IDEAS.map(([h,l],i)=>`<section><h2>${h}</h2><div class="idl">${l.map((t,j)=>`<button data-do="idea ${i} ${j}">${t}</button>`).join('')}</div></section>`).join('')}</div>`);return}
   const k=DR.k||'gold',g=golden(),won=old&&(k==='gold'||k==='both')&&prizeAt(old).won,num=(q,n,max,lab)=>`<input type="number" inputmode="numeric" min="1" max="${max}" id="n-${q}" value="${n}" aria-label="${lab}">`,
    o=(q,h,body)=>`<label class="opt"><input type="radio" name="how" value="${q}" ${k===q?'checked':''}><span><b>${h}</b><br>${body}</span></label>`;

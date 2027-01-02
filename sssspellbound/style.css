@@ -19,6 +19,7 @@ button.huge{font:800 clamp(22px,4.5vw,28px)/1.1 Grandstander,Andika,sans-serif;p
 .bar button,.bar .in>span{flex:none}.bar button{box-shadow:none;min-height:44px;padding:6px 14px}.bar b{text-align:center}
 .pill{background:rgb(0 0 0/.28);color:#fff;border-radius:99px;padding:6px 14px;font-weight:700;white-space:nowrap}
 .card{background:var(--paper);border-radius:22px;padding:18px}
+.quiz{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:14px}.quiz button{flex:1 1 160px;min-height:64px;font:800 clamp(22px,4.5vw,28px)/1.15 Grandstander,Andika,sans-serif;padding:16px 22px;border-radius:22px}
 /* home */
 .top{position:relative;overflow:hidden;color:var(--dark);flex:none}
 .top .in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,36%);align-items:end;gap:8px;padding-block:14px 0}
@@ -35,7 +36,11 @@ mark.h{position:relative;text-decoration:none!important;color:#c4114f!important}
 .node:active:not(:disabled){transform:translate(-50%,-44%)}
 .node.done{background:var(--gold)}.node.wait{background:#bfe3f5}.node.now{background:var(--pink);color:#fff;animation:pulse 1.2s infinite alternate}
 .node:disabled{opacity:1;background:#e5e4da;color:#6b6c70;box-shadow:none}
-.node small{position:absolute;left:50%;top:104%;transform:translateX(-50%);font-size:clamp(13px,2.4vw,16px);white-space:nowrap;background:var(--paper);color:var(--ink);border-radius:9px;padding:2px 7px}
+.node small{position:absolute;left:50%;top:108%;transform:translateX(-50%);width:min(19.5vw,140px);font-size:clamp(11px,2.8vw,15px);line-height:1.15;white-space:normal;text-align:center;background:var(--paper);color:var(--ink);border-radius:9px;padding:3px 5px 5px;display:grid;gap:1px;justify-items:center;z-index:1}
+.node small i{font-style:normal;font-size:clamp(12px,2.4vw,15px);opacity:.7}
+.lvn{margin:8px 0 0;font-size:16px;opacity:.8}
+.sent.y1{display:grid;gap:6px;justify-items:center}.sent.y1 small{font-size:.78em;font-weight:400;line-height:1.25}
+.sayw{width:min(100%,520px);text-align:center;display:grid;gap:10px;justify-items:center}.sayw p{margin:0}.sayw .row{justify-content:center}
 .meter{height:20px;border-radius:99px;background:rgb(0 0 0/.18);overflow:hidden;display:flex}.meter i{background:var(--gold)}.meter i+i{background:#5fd3f5}
 /* the one-button home */
 .home{flex:1;position:relative;overflow:hidden;color:var(--dark);display:flex;flex-direction:column}
@@ -182,10 +187,10 @@ h1{text-wrap:balance}.home h1,.stage h1,.hat h1{paint-order:stroke;-webkit-text-
 /* long words need more tiles, so they get smaller on a phone */
 @media(max-width:600px){.tiles.many{gap:8px}.tiles.many button{min-width:56px;height:58px;font-size:31px;padding:0 9px}}
 /* every word, for grown-ups */
-.tabs button{padding-inline:8px;white-space:nowrap}.fl{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.fl button{font-size:16px;min-height:44px;padding:6px 10px;box-shadow:none;background:#f1eedd;display:flex;align-items:center;gap:7px}.fl .on{background:var(--ink);color:#fff}.fl i,.tag i{width:12px;height:12px;border-radius:3px;flex:none}
+.tabs button{padding-inline:6px;white-space:normal;line-height:1.15;font-size:16px}.fl{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.fl button{font-size:16px;min-height:44px;padding:6px 10px;box-shadow:none;background:#f1eedd;display:flex;align-items:center;gap:7px}.fl .on{background:var(--ink);color:#fff}.fl i,.tag i{width:12px;height:12px;border-radius:3px;flex:none}
 .rep summary{font-size:21px;font-weight:700;cursor:pointer;padding:6px 0}.rep details h3{margin-top:18px}.tag{display:flex;align-items:center;gap:7px}.ct{display:inline-flex;gap:12px}.aw{margin-bottom:4px}.aw .wt{flex-basis:100%}.nt{margin:6px 0 0}
 .hs{display:inline-flex;gap:4px}.hs i{font:700 15px/24px Andika,sans-serif;width:24px;text-align:center;border-radius:6px}.hs .y{background:#d5f2dc;color:#0d5c2c}.hs .n{background:#ffe1d6;color:#8d0f2b}
-.sc{display:flex;align-items:center;gap:16px;margin:8px 0}.sc b{font:800 60px/1 Grandstander,sans-serif}.sc span{flex:1}.ys{list-style:none;padding:0;margin:14px 0 0}.ys li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin-top:10px}.ys .seg{flex:1 0 100%}.rep h3 small{font:400 17px Andika,sans-serif;margin-left:10px}
+.sc{display:flex;align-items:center;gap:16px;margin:8px 0}.sc b{font:800 60px/1 Grandstander,sans-serif}.sc.cnt b{font-size:42px;line-height:1.05}.sc span{flex:1}.ys{list-style:none;padding:0;margin:14px 0 0}.ys li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin-top:10px}.ys .seg{flex:1 0 100%}.rep h3 small{font:400 17px Andika,sans-serif;margin-left:10px}
 .tw ul,.pk ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:10px 0 14px}.tw li{background:#f1eedd;border-radius:12px;padding:3px 12px;font-size:22px;font-weight:700}.tw .dn{background:#d5f2dc}.tw li b{color:#0d5c2c}.tw li i{color:#8d0f2b;font-style:normal}.st{color:#a96b00;font-size:.8em}
 #pm button{margin:10px 8px 0 0}.pk button{font-size:21px;min-height:46px;padding:5px 14px;box-shadow:none;background:#f1eedd}.pk [aria-pressed=true]{background:var(--gold)}.pk [aria-pressed=true]::before{content:'★ '}.tp{position:sticky;top:64px;z-index:5;box-shadow:0 6px 16px rgb(0 0 0/.16)}.tp input{width:100%}.tp #pm:empty{display:none}[hidden]{display:none!important}
 /* letter teams: one tile for letters that make one sound. The same sound always has the same colour */
@@ -249,7 +254,7 @@ button.tm{font:inherit;font-weight:700;min-height:0;box-shadow:none;border-radiu
 .spell .in>.tell,.spell .in>.jum,.spell .in>#ja,.spell .in>#jb{grid-column:2}.spell .in>.tell{min-height:0}
 .game .in:has(>.pot){display:grid;grid-template-columns:minmax(130px,28%) minmax(0,1fr);justify-items:center;align-content:center}.game .in>.pot{grid-row:1/6;grid-column:1;width:100%;max-width:210px}.game .in:has(>.pot)>:not(.pot){grid-column:2}.tiles button{height:54px;min-width:56px;font-size:30px}
 .game .in:has(>.cw){display:grid;max-width:none;grid-template-columns:minmax(0,38%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:center;padding-bottom:0}.game .in>.cw{grid-row:1/3;grid-column:1;max-width:min(100%,calc(var(--cr,1)*76vh))!important}.game .in:has(>.cw)>.kb{margin:0 -16px 0 0!important;border-radius:14px 0 0 0;align-self:end}.game .in:has(>.cw)>.kb,.game .in:has(>.cw)>#sb{grid-column:2}
-.tale .in{gap:10px!important}.tale .beat{min-height:0;padding-top:12px}.tale .ltr{flex-basis:min(74px,100%/var(--n,4) - 6px)}.tale .tell{font-size:19px;padding:8px 16px;max-width:44em}.tale h2.card{font-size:21px;padding:8px 16px;max-width:none!important}.tale button{min-height:42px}.tale button.huge{padding:9px 22px;font-size:22px}.tale .card .tell{padding:0}.tale .card .row{margin-top:6px!important}.tale div.card{padding:10px 16px}.tale #done{min-height:0!important}
+.tale .in{gap:10px!important}.tale .beat{min-height:0;padding-top:12px}.tale .ltr{flex-basis:min(74px,100%/var(--n,4) - 6px)}.tale .tell{font-size:19px;padding:8px 16px;max-width:44em}.tale h2.card{font-size:21px;padding:8px 16px;max-width:none!important}.tale button{min-height:42px}.tale button.huge{padding:9px 22px;font-size:22px}.tale .card .tell{padding:0}.tale .card .row{margin-top:6px!important}.tale div.card{padding:10px 16px}.tale #done{min-height:0!important}.quiz{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:14px}.tale .quiz button,.quiz button{flex:1 1 160px;min-height:64px;font:800 clamp(22px,4.5vw,28px)/1.15 Grandstander,Andika,sans-serif;padding:16px 22px;border-radius:22px}
 .stage.hat:not(.shop) .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;padding-block:6px;align-content:center}.stage.hat:not(.shop) .host{grid-row:1/3;grid-column:1;min-height:0;height:calc(100vh - 80px);max-height:300px;justify-self:stretch;margin:0}.stage.hat:not(.shop) .in>:not(.host){grid-column:2}.stage.hat #hb{min-height:0}.stage.hat #hb button.huge{padding:9px 24px}
 }
 /* why a try was wrong */
