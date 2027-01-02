@@ -226,12 +226,13 @@ const teachId=id=>!id||id.startsWith('me:')||id.startsWith('alt/')||HOLD(id)?id:
 function setVoice(k){write(VKEY,k==='alt'&&altReady()?'alt':'emma');files.clear();banks.clear();fxBuf=null}
 let ac;const audio=()=>{if(!ac)try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ac=new(window.AudioContext||window.webkitAudioContext);const c=ac;c.addEventListener('statechange',()=>{if(c===ac&&c.state==='interrupted')stuck=true})}catch{}return ac};
 /* unpacking a voice file does not need the live context, so that one can be closed at any time */
-const unpack=d=>new Promise((y,n)=>new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100).decodeAudioData(d,y,n));
+const unpack=d=>Promise.race([new Promise((y,n)=>new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100).decodeAudioData(d.slice(0),y,n)),wait(8000).then(()=>{throw 0})]);
+const mp3=d=>{const b=new Uint8Array(d);return b.length>3&&(b[0]==73&&b[1]==68&&b[2]==51||b[0]==255&&(b[1]&224)==224)};
 /* bytes: a file on its way or waiting. A failed download is tried three times. banks: files ready to play */
 const files=new Map,banks=new Map,wait=ms=>new Promise(y=>setTimeout(y,ms));
 function bytes(id){id=teachId(id);let p=files.get(id);if(p)return p;
  if(id.startsWith('me:')){p=clipGet(id.slice(3));files.set(id,p);p.catch(()=>files.delete(id));return p}
- const get=async()=>{const c=new AbortController,t=setTimeout(()=>c.abort(),45000);try{const r=await fetch(`voice/${id}.mp3`,{priority:'high',signal:c.signal});if(!r.ok)throw 0;return await r.arrayBuffer()}finally{clearTimeout(t)}};
+ const get=async()=>{const c=new AbortController,t=setTimeout(()=>c.abort(),45000);try{const r=await fetch(`voice/${id}.mp3`,{priority:'high',credentials:'include',signal:c.signal});if(!r.ok||/text\/html/i.test(r.headers.get('content-type')||''))throw 0;const d=await r.arrayBuffer();if(!mp3(d))throw 0;return d}finally{clearTimeout(t)}};
  p=get().catch(()=>wait(600).then(get)).catch(()=>wait(1500).then(get));files.set(id,p);p.catch(()=>{if(files.get(id)===p)files.delete(id)});return p}
 function bank(id){id=teachId(id);let b=banks.get(id);if(b){banks.delete(id);banks.set(id,b);return b}
  b=bytes(id).then(d=>{files.delete(id);return unpack(d)});
@@ -257,15 +258,17 @@ function joinUp1(l,gap){const R=l[0][0].sampleRate,n=l.map(([,c])=>Math.ceil((c[
  s(0,'RIFF');v.setUint32(4,36+N*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,N*2,true);
  let at=Math.ceil(.12*R);l.forEach(([b,c],k)=>{const d=b.getChannelData(0),o=Math.round(c[0]*R),m=Math.min(d.length-o,Math.ceil((c[1]+.1)*R),N-at);for(let i=0;i<m;i++)v.setInt16(44+(at+i)*2,Math.max(-1,Math.min(1,d[o+i]))*32767,true);at+=n[k]});return new Blob([v.buffer],{type:'audio/wav'})}
 async function tagPlay(blob){tag||=new Audio;const u=URL.createObjectURL(blob);tag.src=u;if(tagUrl)URL.revokeObjectURL(tagUrl);tagUrl=u;await tag.play()}
+/* If the phone cannot unpack the recording, play that clip from the file itself. */
+async function playPart(id,part){tag||=new Audio;if(tagUrl){URL.revokeObjectURL(tagUrl);tagUrl=''}tag.src=`voice/${teachId(id)}.mp3`;await new Promise((y,n)=>{tag.onloadedmetadata=y;tag.onerror=()=>n(0)});tag.currentTime=Math.max(0,part[0]);await tag.play();await wait((part[1]+.12)*1000);try{tag.pause()}catch{}}
 let sayN=0,playing=[];
 /* Play clips one after another with a short breath between them. The first clip starts as soon as its own file is in.
    False means there is no recording to play. shy: say nothing when it fails, for cheers. */
 async function speak(id,parts,gap=.42,shy){const n=++sayN;quiet();if(!parts?.every(c=>c?.length>1)||!parts.length)return false;
  const late=shy?0:setTimeout(()=>n===sayN&&note('The voice is loading…'),1800);let end=0,k=0;const all=parts.map(c=>bank(c[2]||id));all.forEach(b=>b.catch(()=>{}));
  try{if(viaTag){const B=await Promise.all(all);if(n!==sayN)return true;clearTimeout(late);if(!shy)note('');const ok=await tagPlay(joinUp1(B.map((b,j)=>[b,parts[j]]),gap)).then(()=>1,e=>e?.name==='AbortError');if(ok)return true;viaTag=false}
-  for(;k<parts.length;k++){const b=await all[k];if(n!==sayN)return true;if(!k&&!await awake()){if(n===sayN&&!shy)note('The sound is off.','Turn it on');return true}if(n!==sayN)return true;
+  for(;k<parts.length;k++){let b;try{b=await all[k]}catch{if(n!==sayN)return true;if(!k&&!await awake()){if(n===sayN&&!shy)note('The sound is off.','Turn it on');return true}clearTimeout(late);if(!shy)note('');await playPart(parts[k][2]||id,parts[k]);if(n!==sayN)return true;continue}if(n!==sayN)return true;if(!k&&!await awake()){if(n===sayN&&!shy)note('The sound is off.','Turn it on');return true}if(n!==sayN)return true;
   clearTimeout(late);if(!shy)note('');const t=Math.max(end,ac.currentTime+.04);playing.push(clipAt(b,parts[k],t));end=t+parts[k][1]+gap}return true}
- catch{return n!==sayN||k>0}finally{clearTimeout(late)}}
+ catch{if(n===sayN&&!shy)note('');return n!==sayN||k>0}finally{clearTimeout(late)}}
 function quiet(){playing.forEach(p=>{try{p.stop()}catch{}});playing=[];try{tag?.pause();synth?.cancel();TTS?.stop?.()}catch{}}
 const hush=()=>{sayN++;aheadN++;note('');quiet()};
 /* without a recording: Claude's voice if the page has it, else the device's */
@@ -290,7 +293,7 @@ async function teamAgain(x,t,els=()=>[]){const id=LEVELS[x.l].id,c=VP()[id]?.w[x
 /* a tap on any letter team tile, in a game or on a page, plays only that sound */
 document.addEventListener('click',e=>{const b=e.target.closest?.('.slots .tl,button.tm');const k=b&&/ s-(\w+)/.exec(b.className)?.[1];if(!k)return;
  sound(k,()=>{if(b.matches('button'))return [b];const l=[...document.querySelectorAll('.slots>span')];let i=l.indexOf(b);if(i<0)return [];while(i>0&&!l[i].classList.contains('ta'))i--;const o=[l[i]];while(!l[i].classList.contains('tz')&&l[++i])o.push(l[i]);return o})});
-async function tell(i,b){again=()=>tell(i,b);const l=LEVELS[i],n=sayN+1;if(!await speak(l.id,[VP()[l.id]?.b[b]])&&n===sayN)say(b<3?l.beats[b][1]:l.chant,.86)}
+async function tell(i,b){again=()=>tell(i,b);const l=LEVELS[i],n=sayN+1;if(!await speak(l.id,[VP()[l.id]?.b[b]])&&n===sayN){say(b<3?l.beats[b][1]:l.chant,.86);note('The voice didn’t load.','Try again')}}
 const CHEER={yes:[0,1,2,3,4,5],no:[6,7,8,9],skip:[10],gold:[11]};
 const cheer=k=>{const c=older()?CHEER[k].filter(j=>![3,4,9].includes(j)):CHEER[k];return speak('extra',[VP().extra?.c[c[Math.random()*c.length|0]]],.42,1)};
 /* sound effects. The first sound in the file tells how far this browser's decoder shifts it. */
