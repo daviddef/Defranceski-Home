@@ -1,32 +1,37 @@
-/* Speech targets for Say it with Sssid and Sssid's hidden board.
+/* Speech targets for Say it with Sssid, memory match, and Sssid's hidden board.
    These words are chosen for the sound and for where it sits in the word.
    They are not the spelling book. A word may also be a spelling word, and the two records stay separate.
-   The mouth tips below have not been checked by a speech pathologist. */
+   The mouth tips below have not been checked by a speech pathologist.
+   Memory sets are three words from one sound and one place. A speech pathologist has not checked these sets. */
 const SPEECH={
 sh:{k:'sh',as:'ship',hold:'shhh',cue:'Push your lips out round. Keep your teeth close. Now blow softly.',
  pairs:[['ship','chip'],['shoe','chew'],['shell','sell'],['fish','fit']],
  join:[['sh','oo','shoo','shoe'],['sh','ee','shee','sheep'],['a','sh','ash','dish','the end of']],
  words:{start:['ship','shoe','shop','shell'],middle:['fishing','washing','ocean'],end:['fish','dish','bush']},
  line:'[Sh]e shook the [sh]iny [sh]ell.',
- board:['ship','shoe','fish','shell','chip']},
+ board:['ship','shoe','fish','shell','chip'],
+ mem:{p:'start',w:['ship','shoe','shop']}},
 ch:{k:'ch',as:'chip',hold:'ch!',cue:'Push your lips out round. Tongue up behind your teeth. Let it pop out like a sneeze.',
  pairs:[['chip','ship'],['chop','shop'],['chin','shin'],['cheese','shoes']],
  join:[['ch','oo','choo','chew'],['ch','ee','chee','cheese','the start of'],['a','tch','atch','match','the end of']],
  words:{start:['chip','chin','chick','cheese'],middle:['teacher','kitchen','matches'],end:['lunch','match','peach']},
  line:'The [ch]eeky [ch]ick ate [ch]ips for lun[ch].',
- board:['chip','chick','cheese','lunch','ship']},
+ board:['chip','chick','cheese','lunch','ship'],
+ mem:{p:'start',w:['chip','chin','chick']}},
 th:{k:'th',as:'think',hold:'thhh',cue:'Rest the tip of your tongue between your teeth. Now blow softly.',
  pairs:[['thin','fin'],['thumb','sum'],['bath','bat'],['tooth','toot']],
  join:[['th','in','thor','thin','the start of'],['th','umb','thee','thumb','the start of'],['ba','th','arth','bath','the end of']],
  words:{start:['thumb','thin','think','thank'],middle:['bathtub','nothing','birthday'],end:['bath','tooth','mouth']},
  line:'[Th]ank you for the [th]in [th]umb and the ba[th].',
- board:['thumb','bath','tooth','mouth','thin']},
+ board:['thumb','bath','tooth','mouth','thin'],
+ mem:{p:'start',w:['thumb','thin','thank']}},
 dh:{k:'th',as:'this',hold:'thhh, with a buzz',cue:'Rest the tip of your tongue between your teeth. Turn your voice on and feel it buzz.',
  pairs:[['they','day'],['then','ten'],['this','hiss'],['that','fat']],
  join:[['th','is','dhee','this','the start of'],['th','at','dha','that','the start of'],['wi','th','eedh','with','the end of']],
  words:{start:['this','that','they','them'],middle:['mother','feather','weather'],end:['with','smooth','bathe']},
  line:'[Th]is mo[th]er and [th]at fa[th]er play toge[th]er.',
- board:['this','that','mother','feather','they']}};
+ board:['this','that','mother','feather','they'],
+ mem:{p:'middle',w:['mother','feather','weather']}}};
 const TALK=SPEECH;
 const speechWords=k=>{const D=SPEECH[k];return D?[...D.words.start,...D.words.middle,...D.words.end]:[]};
 const speechPlace=(k,w)=>{const D=SPEECH[k];if(!D)return'';if(D.words.start.includes(w))return'start';if(D.words.middle.includes(w))return'middle';if(D.words.end.includes(w))return'end';return''};
