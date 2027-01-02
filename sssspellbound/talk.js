@@ -12,7 +12,7 @@ const lineOf=k=>TALK[k].line.replace(/\[(\w+)\]/g,`<span class="tm t-${k}">$1</s
 /* choose who listens, then a sound */
 V.talk=(solo=0)=>{world(0);show(bar('Say it with Sssid','teams sh')+`<div class="in" style="padding-block:20px 40px;display:grid;gap:16px"><section class="card"><h2>Who is listening?</h2><div class="row" style="margin-top:12px" role="group">${['A grown-up','Just me'].map((t,j)=>`<button data-go="talk ${j}" aria-pressed="${+solo===j}" class="${+solo===j?'go':''}">${t}</button>`).join('')}</div><p style="margin:12px 0 0">${solo?'Hear it, say it, then decide if yours sounds the same.':'Sit together. The child says it, and you tap Got it or Nearly.'}</p></section>
  <section class="card"><h2>Pick a sound</h2><div class="pks">${Object.keys(TALK).map(k=>`<button data-go="sayit ${k} ${solo}"><span class="tm t-${k}">${TALK[k].k}</span><span>as in <b>${TALK[k].as}</b></span></button>`).join('')}</div></section><p class="pillow">This is sound practice, just for fun. It takes about three minutes and never changes a spelling score.</p></div>`)};
-V.sayit=(k,solo)=>{const D=TALK[k],rec=n=>hasSnd(n),W2=w=>WORDS.find(x=>x.w===w),wc=w=>{const x=W2(w),id=LEVELS[x.l].id,c=VOICE[id]?.w[w];return c?.length===4?[c[0],c[1],id+'w']:null};
+V.sayit=(k,solo)=>{const D=TALK[k],rec=n=>hasSnd(n),W2=w=>WORDS.find(x=>x.w===w),wc=w=>{const x=W2(w),id=LEVELS[x.l].id,c=VP()[id]?.w[w];return c?.length===4?[c[0],c[1],id+'w']:null};
  /* on their own a child needs something to copy, so steps without a recording are left out */
  const set=[[...shuf(D.pairs),...shuf(D.pairs)].slice(0,6),Array(5).fill(0),[...D.join,...D.join],D.words,[0,0,0]],can=[1,rec(k),D.join.every(j=>rec(j[2])),1,1],steps=[0,1,2,3,4].filter(s=>can[s]||!solo);
  let p=0,n=0,near=0,left=0,back=0,hard=null,want=null,busy=true,said=false;const R=()=>(S.sp??={})[k]??={n:0,t:0,near:{}};
@@ -24,7 +24,7 @@ V.sayit=(k,solo)=>{const D=TALK[k],rec=n=>hasSnd(n),W2=w=>WORDS.find(x=>x.w===w)
  const play=async()=>{again=play;const s=st(),i=item();if(s===0)return speak('x',[wc(want)]);
   if(s===1){if(rec(k)&&await speak('sounds',[sndClip(k)]))glow(lit(),VOICE.snd[k][1]);else glow(lit());return}
   if(s===2){const j=i[2];$('tk').querySelector('.jn')?.getAnimations?.({subtree:true}).forEach(a=>{a.cancel();a.play()});if(rec(j))await speak('sounds',[sndClip(j)]);return}
-  if(s===3){glow(lit(),1.2);return hear(W2(i),1)}const c=VOICE.lines?.l[k];if(!c||!await speak('lines',[c]))say(D.line.replace(/[[\]]/g,''),.85)};
+  if(s===3){glow(lit(),1.2);return hear(W2(i),1)}const c=VP().lines?.l[k];if(!c||!await speak('lines',[c]))say(D.line.replace(/[[\]]/g,''),.80)};
  const first=t=>solo?'':`<p class="ask">Grown-up, say it first: <b>${t}</b></p>`;
  const talkB=()=>{$('tb').innerHTML=!solo?'<button class="huge" data-do="no">Nearly</button><button class="go huge" data-do="yes">Got it</button>':said?'<button class="huge" data-do="no">Try again</button><button class="go huge" data-do="yes">Same</button>':'<button class="go huge" data-do="said">I said it</button>'};
  const draw=()=>{busy=false;said=false;head();const s=st(),i=item(),h=t=>`<h2>${t}</h2>`;document.querySelector('.talk').dataset.s=s;
@@ -43,7 +43,7 @@ V.sayit=(k,solo)=>{const D=TALK[k],rec=n=>hasSnd(n),W2=w=>WORDS.find(x=>x.w===w)
  const ok=y=>{if(busy)return;SFX.pop();SS.do(any(['proud','stare','bow','peer']));if(!y){near++;if(!solo){const q=R();q.near[st()]=(q.near[st()]||0)+1;q.t=today();save()}}next()};
  act={hear:()=>{if(!busy)play()},yes:()=>ok(1),no:()=>ok(0),said(){said=true;talkB();play()},
   pick(w){if(busy)return;const b=[...$('tb').children].find(q=>q.dataset.do==='pick '+w);if(w===want){busy=true;b.classList.add('ok');SFX.yes();later(next,700);return}
-   b.classList.add('off');b.disabled=true;SFX.tick();$('tk').innerHTML=`<h2>That one is ${esc(w)}. Hear them both.</h2>`;again=play;speak('x',[wc(w),wc(want)],.6)}};
+   b.classList.add('off');b.disabled=true;SFX.tick();$('tk').innerHTML=`<h2>That one is ${esc(w)}. Hear them both.</h2><p>Tap the other word.</p>`;again=play;speak('x',[wc(w),wc(want)],.6)}};
  const end=()=>{const q=R();q.n++;q.t=today();save();hush();SFX.win();confetti(40);head();$('tk').innerHTML=`<h2>${near>1?'That was a great try!':'You said it all!'}</h2><p>${near>1?`Some sounds take a while to grow. Come back to <b>${SAYT(k)}</b> another day.`:`You practised <b>${SAYT(k)}</b>.`}</p>`;$('tb').innerHTML=`<button data-go="talk ${solo}">Another sound</button><button class="go huge" data-go="home">Done</button>`;act={hear(){}};SS.do('dance')};
  TK={want:()=>want,step:()=>st(),busy:()=>busy,n:()=>n};draw()};
 let TK=null;

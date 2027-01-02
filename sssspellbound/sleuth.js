@@ -148,10 +148,10 @@ CASES.forEach(c=>c.w=c.w.split('\n').map(l=>{const [a,clue]=l.split(' | '),[b,fa
 const FRONT='re un dis in im de pre ex trans inter con sub'.split(' '),BACK='ful less ness ment able ion ous ly ive al er ity'.split(' ');
 const casePick=()=>{const y=year(),d=today(),s=c=>S.cs?.[c.r]||0,ok=CASES.filter(c=>c.y<=y);return shuf(ok).sort((a,b)=>(s(a)===d)-(s(b)===d)||s(a)-s(b)||b.y-a.y)[0]};
 let CD=null;
-V.case=i=>{const F=casePick();if(!F)return go('snake',i);const W=LEVELS[i].world,old=shuf(CASES.filter(c=>c!==F&&S.cs?.[c.r])).slice(0,2);world(W);bank('case'+(VOICE.cases?.[F.r]?.f??0)).catch(()=>{});
+V.case=i=>{const F=casePick();if(!F)return go('snake',i);const W=LEVELS[i].world,old=shuf(CASES.filter(c=>c!==F&&S.cs?.[c.r])).slice(0,2);world(W);bank('case'+(VP().cases?.[F.r]?.f??0)).catch(()=>{});
  const list=[...F.w.map(o=>({o,c:F})),...old.map(c=>({o:any(c.w),c}))],res=Array(list.length).fill('');let n=0,cur,put,tiles,miss,busy,mode,errs=0,clean=0;(S.cs??={})[F.r]=today();
  show(bar('<span id="cnt"></span>','home',HEAR,1)+`<div class="game spell scn case">${place(W)}<div class="in"><div class="host" id="host"></div><p class="file">Case of <b>${esc(F.r)}</b>: ${esc(F.m)}</p><p class="sent" id="clue"></p><div class="pcs" id="pcs" role="status"></div><p class="tell pillow" id="tip" role="status"></p><div class="ptl" id="ptl"></div><p class="found" id="found"></p></div></div>`);SS.mount($('host'));
- const tip=t=>$('tip').innerHTML=t,o=()=>cur.o,part1=k=>{const c=VOICE.cases?.[cur.c.r],l=c?.[o().w];again=()=>part1(k);if(l)speak('case'+c.f,[l[k]])},say1=()=>part1(0),sayW=()=>part1(1);
+ const tip=t=>$('tip').innerHTML=t,o=()=>cur.o,part1=k=>{const c=VP().cases?.[cur.c.r],l=c?.[o().w];again=()=>part1(k);if(l)speak('case'+c.f,[l[k]])},say1=()=>part1(0),sayW=()=>part1(1);
  const slots=cls=>$('pcs').innerHTML=o().parts.map((p,j)=>`<span class="${put[j]==null?'':cls&&tiles[put[j]].t!==p?'bad':tiles[put[j]].ok?'ok':'f'}">${put[j]==null?'':esc(tiles[put[j]].t)}</span>`).join('<i>+</i>');
  const draw=()=>{slots();$('ptl').innerHTML=tiles.map((t,j)=>`<button data-do="part ${j}" ${put.includes(j)?'disabled':''} class="${miss>1&&o().parts.includes(t.t)?'hint':''}">${esc(t.t)}</button>`).join('')};
  const next=()=>{if(n>=list.length)return finish(i,'case',errs,clean,2);cur=list[n];miss=0;busy=false;mode='parts';put=o().parts.map(()=>null);

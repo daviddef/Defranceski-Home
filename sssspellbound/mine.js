@@ -17,12 +17,12 @@ let REC=null;
 const recStop=()=>{if(REC){const r=REC;REC=null;r.stop()}};
 /* say() gets short messages for the grown-up. True once a recording is kept. */
 async function record(w,tell){quiet();if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){tell('This page can’t use the microphone. The word will use your device’s own voice.');return false}
- let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){tell(e?.name==='NotAllowedError'?'The microphone is switched off for this page. The word will use your device’s own voice until you allow it.':'No microphone was found. The word will use your device’s own voice.');return false}
- const free=()=>st.getTracks().forEach(t=>t.stop());let buf;
+ const mode=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};mode('play-and-record');let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){mode('playback');tell(e?.name==='NotAllowedError'?'The microphone is switched off for this page. The word will use your device’s own voice until you allow it.':'No microphone was found. The word will use your device’s own voice.');return false}
+ const free=()=>{st.getTracks().forEach(t=>t.stop());mode('playback')};let buf;
  try{const m=new MediaRecorder(st),parts=[];m.ondataavailable=e=>e.data.size&&parts.push(e.data);const end=new Promise((y,n)=>{m.onstop=y;m.onerror=n});let t;
   REC={w,stop(){clearTimeout(t);if(m.state!=='inactive')m.stop()}};t=setTimeout(recStop,12000);m.start();tell('Listening. Say the word, use it in a sentence, then say it again. Tap Stop when you are done.');await end;buf=await new Blob(parts,{type:m.mimeType}).arrayBuffer()}
  catch{tell('That did not record. Please try again.');return false}finally{REC=null;free()}
- try{if(!audio())throw 0;const b=await new Promise((y,n)=>ac.decodeAudioData(buf.slice(0),y,n)),c=voiced(b);if(!c){tell('I couldn’t hear anything. Hold the phone closer and try again.');return false}
+ try{const b=await unpack(buf.slice(0)),c=voiced(b);if(!c){tell('I couldn’t hear anything. Hold the phone closer and try again.');return false}
   await clipPut(w,buf);banks.delete('me:'+w);files.delete('me:'+w);if(!S.mine?.[w])return false;S.mine={...S.mine,[w]:{...S.mine[w],c}};S.pu=Date.now();save();return true}
  catch{tell('This device could not keep the recording.');return false}}
 function addOwn(l){const m={...S.mine};S.pri={...S.pri};for(const w of l){m[w]??={u:today()};S.pri[w]=today()}S.mine=m;S.pu=Date.now();save()}
